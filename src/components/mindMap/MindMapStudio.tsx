@@ -318,6 +318,13 @@ export function MindMapStudio() {
       return { doc: { ...h.doc, root: h.future[0] }, past: [...h.past, h.doc.root], future: h.future.slice(1), lastKey: null };
     });
 
+  /** Anything worth keeping: more than an empty centre. */
+  const hasWork = (d: Doc | null) => Boolean(d && (countNodes(d.root) > 1 || d.root.text.trim()));
+  /** Only one map is kept, so starting another throws this one away: ask first, every time. */
+  const mayReplace = (what: string) =>
+    !hasWork(doc) ||
+    window.confirm(`${what} replaces the map you have open, "${doc?.root.text.trim() || 'Untitled'}", and it cannot be undone. To keep it, choose Save as > Mind map (.mm) first. Carry on?`);
+
   const replaceDoc = (next: Doc) => {
     setHist({ doc: next, past: [], future: [], lastKey: null });
     setSelectedId(next.root.id);
@@ -523,7 +530,7 @@ export function MindMapStudio() {
     if (!file) return;
     try {
       const root = await readMindMapFile(file);
-      if (doc && countNodes(doc.root) > 1 && !showStart && !window.confirm(`Replace this map with "${file.name}"? This cannot be undone.`)) return;
+      if (!mayReplace(`Opening "${file.name}"`)) return;
       replaceDoc({ modelKey: doc?.modelKey ?? 'backlog', root });
       toast.success(`Opened ${file.name}: ${countNodes(root)} ideas`);
     } catch (err) {
@@ -542,6 +549,7 @@ export function MindMapStudio() {
 
   const start = (modelKey: string, example: boolean) => {
     const m = modelByKey(modelKey) ?? MIND_MAP_MODELS[0];
+    if (!mayReplace(example ? `The ${m.name} example` : `A new ${m.name}`)) return;
     const root = example ? cloneFresh(exampleFor(m.key)) : mindNode('');
     replaceDoc({ modelKey: m.key, root });
     if (!example) {
