@@ -1,0 +1,101 @@
+// The models a mind map can follow. In each one the level of a node says what it is: on a Product
+// Backlog map the first branch out from the centre is an Epic, the next a Feature, and so on. The
+// centre is the purpose everything else serves. Adding a model is adding an entry here.
+// `tool` names the App artifact a model converts into, where there is one (src/config/pipeline.ts).
+
+export interface MindMapLevel {
+  label: string;
+  /** The open question that draws out the next node at this level. */
+  question: string;
+}
+
+export interface MindMapModel {
+  key: string;
+  name: string;
+  summary: string;
+  centre: MindMapLevel;
+  levels: MindMapLevel[];
+  tool?: 'story-map' | 'impact-map';
+}
+
+export const MIND_MAP_MODELS: MindMapModel[] = [
+  {
+    key: 'backlog',
+    name: 'Product Backlog',
+    summary: 'Epics broken into Features, Features into User Stories, and Stories into the tasks of a Sprint plan.',
+    centre: { label: 'Product Goal', question: 'What is the Product Goal this backlog moves towards?' },
+    levels: [
+      { label: 'Epic', question: 'What large piece of value moves us towards the goal?' },
+      { label: 'Feature', question: 'What capability makes up this Epic?' },
+      { label: 'User Story', question: 'Who needs what from this Feature, and why?' },
+      { label: 'Task', question: 'What would the Developers do to get this story Done?' },
+    ],
+  },
+  {
+    key: 'story-map',
+    name: 'User Story Map',
+    summary: 'The journey as a backbone, stories under each step, smaller stories under those. Tag a smaller story [Now], [Next] or [Later] to slice it.',
+    centre: { label: 'Product', question: 'Whose journey is this, and what are they trying to get done?' },
+    levels: [
+      { label: 'Backbone step', question: 'What does the user do next, in their words?' },
+      { label: 'Story', question: 'What do they need at this step?' },
+      { label: 'Smaller story', question: 'Could this be smaller and still be useful on its own?' },
+    ],
+    tool: 'story-map',
+  },
+  {
+    key: 'journey',
+    name: 'User Journey',
+    summary: 'Stages of the journey, the steps in each, and what the person does, thinks and feels, the pains and the opportunities.',
+    centre: { label: 'Persona', question: 'Who is on this journey, and what are they trying to achieve?' },
+    levels: [
+      { label: 'Stage', question: 'What stage of the journey comes next?' },
+      { label: 'Step', question: 'What do they do at this stage?' },
+      { label: 'Thought, feeling or pain', question: 'What goes through their mind here, and what gets in the way?' },
+      { label: 'Opportunity', question: 'What could we do here that would actually help?' },
+    ],
+  },
+  {
+    key: 'impact-map',
+    name: 'Impact Map',
+    summary: 'Gojko Adzic: the goal, the actors who can help or hinder it, the impacts we want from them, and the deliverables that might cause them.',
+    centre: { label: 'Goal', question: 'What is the measurable goal?' },
+    levels: [
+      { label: 'Actor', question: 'Who can help or hinder the goal?' },
+      { label: 'Impact', question: 'How should their behaviour change?' },
+      { label: 'Deliverable', question: 'What could we do to support that?' },
+      { label: 'User Story', question: 'What is the smallest story that tests this deliverable?' },
+    ],
+    tool: 'impact-map',
+  },
+  {
+    key: 'ost',
+    name: 'Opportunity Solution Tree',
+    summary: 'Teresa Torres: the outcome, the opportunities to reach it, solutions to each, and the tests of their assumptions.',
+    centre: { label: 'Outcome', question: 'What outcome are we trying to change?' },
+    levels: [
+      { label: 'Opportunity', question: 'What need, pain or desire, if met, would move the outcome?' },
+      { label: 'Sub-opportunity', question: 'What smaller, more specific opportunity sits inside this one?' },
+      { label: 'Solution', question: 'What could we try for this opportunity?' },
+      { label: 'Assumption test', question: 'What must be true for this to work, and how would we test it quickly?' },
+    ],
+  },
+  {
+    key: 'okr',
+    name: 'OKRs',
+    summary: 'Objectives, the Key Results that show progress, the initiatives that might move them, and their tasks.',
+    centre: { label: 'Mission', question: 'What mission or strategic theme do these objectives serve?' },
+    levels: [
+      { label: 'Objective', question: 'What do we want to achieve, in words that inspire?' },
+      { label: 'Key Result', question: 'How will we know, as a number that moves?' },
+      { label: 'Initiative', question: 'What might we do to move it?' },
+      { label: 'Task', question: 'What is the first piece of work?' },
+    ],
+  },
+];
+
+export const modelByKey = (key: string): MindMapModel | undefined => MIND_MAP_MODELS.find((m) => m.key === key);
+
+/** What a node at this depth is on this model; the centre is depth 0. Beyond the last level, the last level. */
+export const levelAt = (model: MindMapModel, depth: number): MindMapLevel =>
+  depth === 0 ? model.centre : model.levels[Math.min(depth, model.levels.length) - 1];
