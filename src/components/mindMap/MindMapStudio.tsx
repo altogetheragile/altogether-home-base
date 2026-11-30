@@ -21,8 +21,8 @@ import {
   setNote, setText, toggleFold,
 } from '@/lib/mindMap/edit';
 import { layoutMindMap, Layout, exportBox } from '@/lib/mindMap/layout';
-import { MIND_MAP_MODELS, MindMapModel, levelAt, modelByKey } from '@/lib/mindMap/models';
-import { exampleFor } from '@/lib/mindMap/examples';
+import { MIND_MAP_MODELS, MindMapLevel, MindMapModel, levelAt, levelFor, levelsOn, modelByKey } from '@/lib/mindMap/models';
+import { EXAMPLE_CONTEXTS, exampleFor } from '@/lib/mindMap/examples';
 import { READABLE, WRITERS, MindMapFormat, readMindMapFile } from '@/lib/mindMap/files';
 import { mindMapToStoryMap } from '@/lib/mindMap/adapters/storyMap';
 import {
@@ -90,7 +90,7 @@ const downloadBlob = (blob: Blob, filename: string) => {
 };
 
 /** The map as a standalone SVG document, on its paper. */
-const svgDocument = (layout: Layout, labelFor: (d: number) => string, showLabels: 'all' | 'selected'): { svg: string; w: number; h: number } => {
+const svgDocument = (layout: Layout, labelFor: (d: number, id?: string) => string, showLabels: 'all' | 'selected'): { svg: string; w: number; h: number } => {
   const box = exportBox(layout);
   const svg = renderToStaticMarkup(
     <svg xmlns="http://www.w3.org/2000/svg" width={Math.ceil(box.w)} height={Math.ceil(box.h)} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}>
@@ -139,9 +139,9 @@ const MapPreview = ({ root, model }: { root: MindNode; model: MindMapModel }) =>
 const CENTRE_RING = colors.orange;
 const LEVEL_SHADES = [colors.deepTeal, colors.heroTeal, '#0E7F80', '#2F9898', '#5AAEAE', '#7FC0C0'];
 
-const LevelChain = ({ model, active }: { model: MindMapModel; active?: number }) => (
+const LevelChain = ({ model, levels, active }: { model: MindMapModel; levels?: MindMapLevel[]; active?: number }) => (
   <div className="flex flex-wrap items-center gap-1">
-    {[model.centre, ...model.levels].map((l, i) => {
+    {[model.centre, ...(levels ?? model.levels)].map((l, i) => {
       const c = LEVEL_SHADES[Math.min(i, LEVEL_SHADES.length - 1)];
       const on = active === undefined || active === i;
       return (
@@ -213,6 +213,9 @@ interface StartScreenProps {
   canClose: boolean;
   onClose: () => void;
   onStart: (modelKey: string, example: boolean) => void;
+  /** Which product the examples are about. */
+  context: string;
+  onContext: (key: string) => void;
   onImport: () => void;
   maps: SavedMap[];
   openId: string | null;
@@ -223,7 +226,9 @@ interface StartScreenProps {
   toNew: boolean;
 }
 
-const StartScreen = ({ canClose, onClose, onStart, onImport, maps, openId, onOpenMap, onDuplicate, onDelete, toNew }: StartScreenProps) => {
+const StartScreen = ({ canClose, onClose, onStart, onImport, maps, openId, onOpenMap, onDuplicate, onDelete, toNew, context, onContext }: StartScreenProps) => {
+  const examples = useMemo(() => new Map(MIND_MAP_MODELS.map((m) => [m.key, exampleFor(m.key, context)])), [context]);
+  const ctx = EXAMPLE_CONTEXTS.find((c) => c.key === context) ?? EXAMPLE_CONTEXTS[0];
   const newRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -287,6 +292,29 @@ const StartScreen = ({ canClose, onClose, onStart, onImport, maps, openId, onOpe
         </div>
       </div>
 
+      {/* The examples' context: one product across every model */}
+      <div className="mb-6 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Examples from">
+        <span className="mr-1 text-sm font-semibold text-muted-foreground">Examples from</span>
+        {EXAMPLE_CONTEXTS.map((c, i) => {
+          const on = c.key === context;
+          const colour = BRANCH_COLOURS[i % BRANCH_COLOURS.length];
+          return (
+            <button
+              key={c.key}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => onContext(c.key)}
+              className={cn('rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-all', on ? 'shadow-sm' : 'bg-white hover:shadow-sm')}
+              style={on ? { background: colour, borderColor: colour, color: '#FFFFFF' } : { borderColor: tint(colour, 0.6), color: shade(colour, 0.3) }}
+            >
+              {c.name}
+            </button>
+          );
+        })}
+        <span className="text-sm text-muted-foreground">· {ctx.product}</span>
+      </div>
+
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {MIND_MAP_MODELS.map((m, i) => (
           <article key={m.key} className="group flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg">
@@ -298,7 +326,7 @@ const StartScreen = ({ canClose, onClose, onStart, onImport, maps, openId, onOpe
               aria-label={`See an example ${m.name}`}
             >
               <div className="absolute inset-3 transition-transform duration-500 group-hover:scale-[1.04]">
-                <MapPreview root={exampleFor(m.key)} model={m} />
+                <MapPreview root={examples.get(m.key)!} model={m} />
               </div>
             </button>
             <div className="flex flex-1 flex-col gap-3 p-5">
@@ -361,6 +389,21 @@ export function MindMapStudio() {
   const doc = hist.doc;
   const [showStart, setShowStart] = useState(() => hist.doc === null);
   const [startAtNew, setStartAtNew] = useState(false);
+  const [exampleContext, setExampleContext] = useState(() => {
+    try {
+      return localStorage.getItem('mindMaps.exampleContext') ?? 'zoo';
+    } catch {
+      return 'zoo';
+    }
+  });
+  const chooseContext = (key: string) => {
+    setExampleContext(key);
+    try {
+      localStorage.setItem('mindMaps.exampleContext', key);
+    } catch {
+      /* the choice just is not remembered */
+    }
+  };
   const [selectedId, setSelectedId] = useState<string | null>(() => hist.doc?.root.id ?? null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const editingRef = useRef<{ id: string; original: string } | null>(null);
@@ -378,7 +421,20 @@ export function MindMapStudio() {
   const storyMapReachable = Boolean(settings?.show_ai_tools) || role === 'admin';
 
   const model = modelByKey(doc?.modelKey ?? 'backlog') ?? MIND_MAP_MODELS[0];
-  const labelFor = useCallback((d: number) => levelAt(model, d).label, [model]);
+  /** Each node's first branch, for models whose branches can mean different things. */
+  const branchOf = useMemo(() => {
+    const m = new Map<string, string>();
+    const walk = (n: MindNode, branch: string) => {
+      m.set(n.id, branch);
+      n.children.forEach((c) => walk(c, branch));
+    };
+    doc?.root.children.forEach((b) => walk(b, b.text));
+    return m;
+  }, [doc]);
+  const labelFor = useCallback(
+    (d: number, id?: string) => levelFor(model, d, id ? branchOf.get(id) : undefined).label,
+    [model, branchOf],
+  );
   const layout = useMemo(() => (doc ? layoutOf(doc.root, model, showLabels === 'all' ? 12 : 0) : null), [doc, model, showLabels]);
   const colourById = useMemo(() => new Map(layout?.nodes.map((n) => [n.id, n.color]) ?? []), [layout]);
 
@@ -659,7 +715,7 @@ export function MindMapStudio() {
 
   const start = (modelKey: string, example: boolean) => {
     const m = modelByKey(modelKey) ?? MIND_MAP_MODELS[0];
-    const root = example ? cloneFresh(exampleFor(m.key)) : mindNode('');
+    const root = example ? cloneFresh(exampleFor(m.key, exampleContext)) : mindNode('');
     replaceDoc({ id: crypto.randomUUID(), modelKey: m.key, root });
     if (!example) {
       // A blank map starts by asking for the centre
@@ -671,9 +727,11 @@ export function MindMapStudio() {
   // ── What the chosen idea is, and the question that draws out the next ones ──
   const selected = doc && selectedId ? findNode(doc.root, selectedId) : null;
   const depth = selected?.depth ?? 0;
-  const here = levelAt(model, depth);
-  const nextLevel = levelAt(model, depth + 1);
-  const atLast = depth >= model.levels.length;
+  const branch = selectedId ? branchOf.get(selectedId) : undefined;
+  const chain = levelsOn(model, branch);
+  const here = levelFor(model, depth, branch);
+  const nextLevel = levelFor(model, depth + 1, branch);
+  const atLast = depth >= chain.length;
   const selColour = depth === 0 ? CENTRE.from : colourById.get(selectedId ?? '') ?? CENTRE.from;
 
   return (
@@ -685,6 +743,8 @@ export function MindMapStudio() {
           canClose={Boolean(doc)}
           onClose={() => setShowStart(false)}
           onStart={start}
+          context={exampleContext}
+          onContext={chooseContext}
           onImport={() => fileRef.current?.click()}
           maps={savedMaps}
           openId={doc?.id ?? null}
@@ -778,7 +838,7 @@ export function MindMapStudio() {
                 <div className="absolute bottom-4 left-4 z-10 w-[min(380px,calc(100%-2rem))] overflow-hidden rounded-2xl border border-white/60 bg-white/90 shadow-xl shadow-black/5 backdrop-blur-md">
                   <div className="h-1" style={{ background: `linear-gradient(90deg, ${selColour}, ${tint(selColour, 0.6)})` }} />
                   <div className="space-y-2.5 p-4">
-                    <LevelChain model={model} active={Math.min(depth, model.levels.length)} />
+                    <LevelChain model={model} levels={chain} active={Math.min(depth, chain.length)} />
                     <p className="text-[15px] font-semibold leading-snug" style={{ color: shade(selColour, 0.35) }}>
                       {atLast ? here.question : nextLevel.question}
                     </p>

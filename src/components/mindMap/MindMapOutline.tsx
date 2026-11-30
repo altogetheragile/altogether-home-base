@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 interface MindMapOutlineProps {
   root: MindNode;
   colourOf: (id: string) => string;
-  labelFor: (depth: number) => string;
+  labelFor: (depth: number, id?: string) => string;
   selectedId: string | null;
   /** A row to put the cursor in after a change, then forgotten. */
   focusId: string | null;
@@ -108,7 +108,7 @@ export const MindMapOutline = ({
                 className="block text-[10px] font-bold uppercase tracking-wider"
                 style={{ color: shade(colour, 0.15) }}
               >
-                {labelFor(depth)}
+                {labelFor(depth, node.id)}
                 {node.folded && node.children.length > 0 ? ` · ${countNodes(node) - 1} folded away` : ''}
               </span>
               <input
@@ -117,8 +117,8 @@ export const MindMapOutline = ({
                   else inputs.current.delete(node.id);
                 }}
                 value={node.text}
-                placeholder={`New ${labelFor(depth).toLowerCase()}`}
-                aria-label={labelFor(depth)}
+                placeholder={`New ${labelFor(depth, node.id).toLowerCase()}`}
+                aria-label={labelFor(depth, node.id)}
                 className={cn(
                   'w-full bg-transparent pb-1 outline-none placeholder:italic placeholder:text-muted-foreground/60',
                   depth === 0 ? 'text-lg font-bold' : depth === 1 ? 'text-[15px] font-semibold' : 'text-sm',
