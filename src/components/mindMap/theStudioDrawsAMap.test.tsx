@@ -36,32 +36,34 @@ describe('the studio draws a map', () => {
     expect(screen.getByRole('button', { name: /User Story Map/ })).toBeInTheDocument();
   });
 
-  it('asks before New throws away the map you have, and keeps it if you say no', () => {
+  it('New keeps the map you had: it waits in My Maps, and opens again as you left it', () => {
     const { container } = studio();
     fireEvent.click(screen.getByRole('button', { name: 'See an example Product Backlog' }));
     const centre = () => container.querySelector('[data-node]')?.textContent ?? '';
-    expect(centre()).toContain('Families plan');
+    const confirm = vi.spyOn(window, 'confirm');
 
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    fireEvent.click(screen.getByRole('button', { name: 'New map' }));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Start blank' })[0]);
-    expect(confirm).toHaveBeenCalledTimes(1);
-    expect(confirm.mock.calls[0][0]).toContain('cannot be undone');
-    fireEvent.click(screen.getByRole('button', { name: 'Back to my map' }));
-    expect(centre()).toContain('Families plan');
-
-    confirm.mockReturnValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'New map' }));
     fireEvent.click(screen.getByRole('button', { name: 'See an example OKRs' }));
+    expect(confirm).not.toHaveBeenCalled();
     expect(centre()).toContain('Meadowbrook Zoo is the');
+
+    fireEvent.click(screen.getByRole('button', { name: 'My maps' }));
+    expect(screen.getByRole('heading', { name: 'My Maps' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Open Families plan/ }));
+    expect(centre()).toContain('Families plan');
     confirm.mockRestore();
   });
 
-  it('does not ask when there is nothing to lose', () => {
+  it('deletes a map only when you say so', () => {
     studio();
-    const confirm = vi.spyOn(window, 'confirm');
     fireEvent.click(screen.getByRole('button', { name: 'See an example Impact Map' }));
-    expect(confirm).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'My maps' }));
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.click(screen.getByRole('button', { name: /^Delete Grow family visits/ }));
+    expect(screen.getByRole('button', { name: /^Open Grow family visits/ })).toBeInTheDocument();
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: /^Delete Grow family visits/ }));
+    expect(screen.queryByRole('button', { name: /^Open Grow family visits/ })).not.toBeInTheDocument();
     confirm.mockRestore();
   });
 });
