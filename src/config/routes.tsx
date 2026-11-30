@@ -48,6 +48,7 @@ const BenefitsScorecard = lazy(() => import('@/pages/BenefitsScorecard'));
 const CoachingStudio = lazy(() => import('@/pages/CoachingStudio'));
 const JourneyMap = lazy(() => import('@/pages/JourneyMap'));
 const StoryMap = lazy(() => import('@/pages/StoryMap'));
+const MindMap = lazy(() => import('@/pages/MindMap'));
 const CanvasCatalogue = lazy(() => import('@/pages/CanvasCatalogue'));
 const CoachedCanvasPage = lazy(() => import('@/pages/CoachedCanvasPage'));
 const Terms = lazy(() => import('@/pages/Terms'));
@@ -332,6 +333,15 @@ export const PublicRoutes = () => {
           </Suspense>
         </ErrorBoundary>
       </ProtectedRoute>
+    } />
+    <Route path="/mind-map" element={
+      <SiteSettingsRouteGuard feature="mind_maps">
+        <ErrorBoundary>
+          <Suspense fallback={<LoadingFallback />}>
+            <MindMap />
+          </Suspense>
+        </ErrorBoundary>
+      </SiteSettingsRouteGuard>
     } />
     <Route path="/flow-game" element={
       <SiteSettingsRouteGuard feature="flow_game">

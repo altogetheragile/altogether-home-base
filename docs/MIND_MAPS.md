@@ -62,20 +62,44 @@ them; MindManager drops them, which matters only once we merge rather than repla
 The Story Map toolbar has **Mind map** (download `.mm`) and **Import** (`.mm`, `.mmap`, OPML or
 Markdown; replaces the map after a confirm).
 
-## Front Door 2: Standalone (Increment 2, next)
+## Front Door 2: Mind Map Studio (Increment 2, built)
 
-A page anyone can use without signing in: pick a model, build the tree in an outline editor that
-names each level ("Epic", "Feature") and asks its question, import any readable file, export
-`.mm` / OPML / Markdown, and for the backlog model the Jira / ADO / Trello CSV the backlog
-already writes. For a model with an App tool, "Open in the App" hands the tree over.
+`/mind-map`, for anyone, no account. `src/components/mindMap/`:
 
-Open question before building: **AI Tools is switched off for the public**, so a page behind the
-`ai_tools` guard is a 404 to anyone signed out. The standalone page needs its own switch (a new
-`show_mind_maps` column) or to sit outside the guard.
+| File | What it does |
+|---|---|
+| `MindMapStudio.tsx` | The page: toolbar, keyboard, undo, the coaching card, the start screen |
+| `MindMapCanvas.tsx` | Pan, zoom, select, drag a branch onto another, type in place |
+| `MapDrawing.tsx` | The map as SVG; the same drawing makes the PNG and SVG exports |
+| `MindMapOutline.tsx` | The same tree as an outline |
+| `look.ts` | Branch colours, fonts, text measuring |
+
+- **Visual first.** Branches are tapering ribbons in one colour per first branch; first branches are
+  pills; deeper ideas sit on a line in their branch colour. `src/lib/mindMap/layout.ts` places
+  everything (balanced, read clockwise) and is tested on its own.
+- **The model names the levels.** Level names show above each node (toggle "Levels"), the outline
+  labels every row, and the coaching card shows where the chosen idea sits in the chain and asks
+  the question that draws out the next level ("What capability makes up this Epic?").
+- **Keyboard like MindManager.** Tab adds a child, Enter a sibling, typing replaces the text, F2
+  edits, Space folds, arrows move by where things are on screen, Alt+arrows reorder, Cmd+Z undoes.
+  Typing into one idea is one undo step.
+- **Three views.** Map, map and outline, outline. One tree, so they cannot disagree.
+- **Files.** Save as `.mm`, PNG, SVG, OPML, Markdown; open `.mm`, `.mmap`, OPML, Markdown.
+  A Story Map model opens in the App's User Story Map when AI Tools is on (or for an admin).
+- **Kept in the browser** (`mindMaps.current.v1`). One map at a time for now.
+- **Switch:** `site_settings.show_mind_maps`, off by default; in the Site editor under
+  "Inside Resources". Admins see the page with a banner while it is off.
+
+**Safari gotcha found building it:** WebKit resolves `url(#id)` to the first element with that id in
+the page and does not re-resolve when it goes. The start screen's previews shared gradient ids
+with the map, and closing it left the centre with no fill. Every drawing now has its own ids
+(`useId`).
 
 ## Later
 
+- Several maps kept at once, and saving a map to an Initiative when signed in
 - Impact Map and Journey Map adapters (the types are already trees)
+- Backlog model: send to the Product Backlog, and the Jira / ADO / Trello CSV
 - Re-import that merges by id instead of replacing
 - Coached questions per node through `coach-reflect`, on request only: the coach asks, it does not
   write the map

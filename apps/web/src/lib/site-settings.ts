@@ -27,6 +27,7 @@ export type SiteSettings = {
   show_ai_tools?: boolean | null;
   show_flow_game?: boolean | null;
   show_reading_list?: boolean | null;
+  show_mind_maps?: boolean | null;
   /** Amazon Associates tag put on every reading list link. Empty builds untagged links. */
   amazon_associate_tag?: string | null;
   show_bookings?: boolean | null;
