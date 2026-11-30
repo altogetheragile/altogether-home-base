@@ -1,0 +1,38 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { MindMapStudio } from './MindMapStudio';
+
+vi.mock('@/hooks/useSiteSettings', () => ({ useSiteSettings: () => ({ settings: { show_ai_tools: false }, isLoading: false }) }));
+vi.mock('@/hooks/useUserRole', () => ({ useUserRole: () => ({ data: null, isLoading: false }) }));
+
+const studio = () =>
+  render(
+    <MemoryRouter>
+      <MindMapStudio />
+    </MemoryRouter>,
+  );
+
+describe('the studio draws a map', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('opens on the models, and an example opens as a map named by its levels', () => {
+    const { container } = studio();
+    expect(screen.getByText('What Are You Mapping?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'See an example Product Backlog' }));
+    expect(screen.queryByText('What Are You Mapping?')).not.toBeInTheDocument();
+    // The centre is the Product Goal; the coaching card asks for the next level, Epics
+    const centre = container.querySelector('[data-node]');
+    expect(centre?.textContent).toContain('Families plan');
+    expect(screen.getByText('What large piece of value moves us towards the goal?')).toBeInTheDocument();
+  });
+
+  it('keeps the map for the next visit', () => {
+    const first = studio();
+    fireEvent.click(screen.getByRole('button', { name: 'See an example User Story Map' }));
+    first.unmount();
+    studio();
+    expect(screen.queryByText('What Are You Mapping?')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /User Story Map/ })).toBeInTheDocument();
+  });
+});

@@ -8,6 +8,8 @@ export interface MindNode {
   text: string;
   /** Free text attached to the node: a note in MindManager and FreeMind, _note in OPML. */
   note?: string;
+  /** Children hidden on the map. FOLDED in FreeMind. */
+  folded?: boolean;
   children: MindNode[];
 }
 

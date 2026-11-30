@@ -4001,6 +4001,7 @@ export type Database = {
           show_recommendations: boolean | null
           show_resources: boolean | null
           show_reading_list: boolean | null
+          show_mind_maps: boolean | null
           show_scrum_game: boolean | null
           show_testimonial_company: boolean | null
           show_testimonial_first_name_only: boolean | null
@@ -4044,6 +4045,7 @@ export type Database = {
           show_recommendations?: boolean | null
           show_resources?: boolean | null
           show_reading_list?: boolean | null
+          show_mind_maps?: boolean | null
           show_scrum_game?: boolean | null
           show_testimonial_company?: boolean | null
           show_testimonial_first_name_only?: boolean | null
@@ -4087,6 +4089,7 @@ export type Database = {
           show_recommendations?: boolean | null
           show_resources?: boolean | null
           show_reading_list?: boolean | null
+          show_mind_maps?: boolean | null
           show_scrum_game?: boolean | null
           show_testimonial_company?: boolean | null
           show_testimonial_first_name_only?: boolean | null

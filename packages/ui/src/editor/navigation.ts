@@ -110,6 +110,21 @@ export const navigationRegistry: CopyRegistry = {
       "path": "show_ai_tools",
       "group": "Inside Resources"
     },
+    "nav.mind_maps": {
+      "value": "Mind Maps",
+      "label": "Mind maps link",
+      "hint": "Inside the Resources drop-down",
+      "group": "Inside Resources"
+    },
+    "nav.mind_maps.visible": {
+      "value": "",
+      "label": "Show Mind Maps",
+      "hint": "The free mind map studio at /mind-map. Off, and it leaves the menu and answers Not Found for everybody except you. The other items in Resources are unaffected.",
+      "type": "switch",
+      "store": "column",
+      "path": "show_mind_maps",
+      "group": "Inside Resources"
+    },
     "nav.flow_game": {
       "value": "Flow Game",
       "label": "Flow game link",

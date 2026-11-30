@@ -34,6 +34,8 @@ export const MODULE_DEFAULTS = {
   scrum_game: false,
   // This practice's own book recommendations. A new site with no books has nothing to show.
   reading_list: false,
+  // Mind Map Studio, at /mind-map: free to use, no account.
+  mind_maps: false,
 } as const;
 
 export type ModuleName = keyof typeof MODULE_DEFAULTS;

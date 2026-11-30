@@ -81,7 +81,7 @@ function fmtDate(d) {
 // tool/app pages and boilerplate legal pages have no search value and would only
 // dilute crawl focus. They remain reachable via internal links.
 const SITEMAP_EXCLUDE = new Set([
-  '/impact-map', '/personas', '/coach', '/journey-map', '/story-map', '/benefits', '/probes',
+  '/impact-map', '/personas', '/coach', '/journey-map', '/story-map', '/mind-map', '/benefits', '/probes',
   '/ways-of-working', '/bmc-generator', '/canvases', '/canvases/business-case',
   '/canvases/product-vision', '/privacy', '/terms', '/cookies',
 ]);
@@ -526,6 +526,10 @@ const STATIC_PAGES = {
   '/story-map': {
     title: 'User Story Map - Altogether Agile',
     description: 'Build a Jeff Patton user story map: a backbone of activities, story cards beneath each, and release slices that right-size your backlog, then push the whole map across.',
+  },
+  '/mind-map': {
+    title: 'Mind Map Studio - Altogether Agile',
+    description: 'Free mind maps for agile teams: a Product Backlog from Epics to Features to User Stories, a User Story Map, a journey, an Impact Map, an Opportunity Solution Tree or OKRs. Save as .mm for MindManager, XMind or Freeplane.',
   },
   '/benefits': {
     title: 'Benefits Scorecard - Altogether Agile',

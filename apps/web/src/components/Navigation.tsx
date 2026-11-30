@@ -27,6 +27,7 @@ const RESOURCE_LINKS = [
   { key: 'nav.blog', href: '/blog', flag: 'show_blog' },
   { key: 'nav.exams', href: '/exams', flag: 'show_exams' },
   { key: 'nav.ai_tools', href: '/ai-tools', flag: 'show_ai_tools' },
+  { key: 'nav.mind_maps', href: '/mind-map', flag: 'show_mind_maps' },
   { key: 'nav.flow_game', href: '/flow-game', flag: 'show_flow_game' },
   { key: 'nav.reading_list', href: '/resources/reading-list', flag: 'show_reading_list' },
 ] as const;
@@ -41,7 +42,7 @@ const FALLBACK: Record<string, string> = {
   'nav.events': 'Events', 'nav.coaching': 'Coaching', 'nav.about': 'About',
   'nav.contact': 'Contact', 'nav.testimonials': 'Testimonials', 'nav.resources': 'Resources',
   'nav.knowledge': 'Knowledge Base', 'nav.blog': 'Blog', 'nav.exams': 'Practice Exams',
-  'nav.ai_tools': 'AI Tools', 'nav.flow_game': 'Flow Game', 'nav.reading_list': 'Reading List',
+  'nav.ai_tools': 'AI Tools', 'nav.flow_game': 'Flow Game', 'nav.mind_maps': 'Mind Maps', 'nav.reading_list': 'Reading List',
   'nav.signIn': 'Sign In', 'nav.dashboard': 'Dashboard', 'nav.greeting': 'Hi', 'nav.signOut': 'Sign Out',
 };
 

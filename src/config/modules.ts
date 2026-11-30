@@ -42,6 +42,7 @@ export const MODULES: SiteModule[] = [
   { feature: 'knowledge', label: 'Knowledge Base', blurb: 'Techniques, the lattice and the pattern builder.', defaultOn: MODULE_DEFAULTS['knowledge' as keyof typeof MODULE_DEFAULTS] ?? false, group: 'Training' },
 
   { feature: 'ai_tools', label: 'Canvases & AI Tools', blurb: 'Business Model Canvas, story mapping, personas, impact maps.', defaultOn: MODULE_DEFAULTS['ai_tools' as keyof typeof MODULE_DEFAULTS] ?? false, group: 'Tools' },
+  { feature: 'mind_maps', label: 'Mind Maps', blurb: 'Mind Map Studio: free mind maps for backlogs, story maps and more. No account needed.', defaultOn: MODULE_DEFAULTS['mind_maps' as keyof typeof MODULE_DEFAULTS] ?? false, group: 'Tools' },
   { feature: 'protected_projects', label: 'Projects', blurb: 'Projects, artifacts, the backlog and the coaching pipeline.', defaultOn: MODULE_DEFAULTS['protected_projects' as keyof typeof MODULE_DEFAULTS] ?? false, group: 'Tools' },
 
   { feature: 'flow_game', label: 'Flow Game', blurb: 'The Kanban flow simulation.', defaultOn: MODULE_DEFAULTS['flow_game' as keyof typeof MODULE_DEFAULTS] ?? false, group: 'Games' },

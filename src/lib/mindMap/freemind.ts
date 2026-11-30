@@ -32,7 +32,8 @@ const noteXml = (note: string, pad: string): string => {
 const nodeXml = (n: MindNode, depth: number, position?: 'right' | 'left'): string => {
   const pad = '  '.repeat(depth);
   const pos = position ? ` POSITION="${position}"` : '';
-  const open = `${pad}<node ID="${toFreeMindId(n.id)}" TEXT="${esc(n.text)}"${pos}`;
+  const folded = n.folded && n.children.length > 0 ? ' FOLDED="true"' : '';
+  const open = `${pad}<node ID="${toFreeMindId(n.id)}" TEXT="${esc(n.text)}"${pos}${folded}`;
   if (!n.note && n.children.length === 0) return `${open}/>\n`;
   let xml = `${open}>\n`;
   if (n.note) xml += noteXml(n.note, pad);
@@ -67,7 +68,9 @@ const readNode = (el: Element): MindNode => {
     if (type === 'NOTE') note = richText(rc);
   }
   const children = childElements(el, 'node').map(readNode);
-  return mindNode(cleanText(text), children, cleanNote(note), fromFreeMindId(el.getAttribute('ID')));
+  const node = mindNode(cleanText(text), children, cleanNote(note), fromFreeMindId(el.getAttribute('ID')));
+  if (el.getAttribute('FOLDED') === 'true' && children.length > 0) node.folded = true;
+  return node;
 };
 
 export const fromFreeMind = (xml: string): MindNode => {
