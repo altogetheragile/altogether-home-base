@@ -86,7 +86,12 @@ Markdown; replaces the map after a confirm).
 - **Three views.** Map, map and outline, outline. One tree, so they cannot disagree.
 - **Files.** Save as `.mm`, PNG, SVG, OPML, Markdown; open `.mm`, `.mmap`, OPML, Markdown.
   A Story Map model opens in the App's User Story Map when AI Tools is on (or for an admin).
-- **Kept in the browser** (`mindMaps.current.v1`). One map at a time for now.
+- **My Maps** (`src/lib/mindMap/library.ts`, localStorage `mindMaps.library.v2`): every map kept side
+  by side, most recent first, with a preview, its model, size and when it changed. Open, copy,
+  delete (asks first). New starts another map; the one you had stays in the list. Each save reads
+  the stored list afresh and changes only its own map, so two tabs do not overwrite each other.
+  The single map from before the list (`mindMaps.current.v1`) moves in on first load. A map with
+  nothing in it is not listed.
 - **Switch:** `site_settings.show_mind_maps`, off by default; in the Site editor under
   "Inside Resources". Admins see the page with a banner while it is off.
 
@@ -97,7 +102,7 @@ with the map, and closing it left the centre with no fill. Every drawing now has
 
 ## Later
 
-- Several maps kept at once, and saving a map to an Initiative when signed in
+- Saving maps to the account when signed in, so they follow you between devices, and to an Initiative
 - Impact Map and Journey Map adapters (the types are already trees)
 - Backlog model: send to the Product Backlog, and the Jira / ADO / Trello CSV
 - Re-import that merges by id instead of replacing

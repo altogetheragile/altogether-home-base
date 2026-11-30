@@ -10,7 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   Undo2, Redo2, Maximize, Plus, Minus, Download, FolderOpen, FilePlus2, Tags, Network,
-  ListTree, Columns, ChevronDown, ArrowUpRight, StickyNote, CornerDownRight,
+  ListTree, Columns, ChevronDown, ArrowUpRight, StickyNote, CornerDownRight, Copy, Trash2, LayoutGrid,
 } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -25,6 +25,9 @@ import { MIND_MAP_MODELS, MindMapModel, levelAt, modelByKey } from '@/lib/mindMa
 import { exampleFor } from '@/lib/mindMap/examples';
 import { READABLE, WRITERS, MindMapFormat, readMindMapFile } from '@/lib/mindMap/files';
 import { mindMapToStoryMap } from '@/lib/mindMap/adapters/storyMap';
+import {
+  SavedMap, deleteMap, duplicateMap, getMap, isBlank, listMaps, openMapId, saveMap, setOpenMap, whenEdited,
+} from '@/lib/mindMap/library';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { useUserRole } from '@/hooks/useUserRole';
 import { MindMapCanvas } from './MindMapCanvas';
@@ -35,10 +38,11 @@ import { BRANCH_COLOURS, CENTRE, PAPER, measureText, shade, tint } from './look'
 import { cn } from '@/lib/utils';
 import { colors } from '@/theme/colors';
 
-const STORAGE_KEY = 'mindMaps.current.v1';
 const HISTORY_LIMIT = 200;
 
 interface Doc {
+  /** Its entry in My Maps (src/lib/mindMap/library.ts). */
+  id: string;
   modelKey: string;
   root: MindNode;
 }
@@ -53,16 +57,13 @@ interface History {
 
 type ViewMode = 'map' | 'both' | 'outline';
 
-const loadDoc = (): Doc | null => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const d = JSON.parse(raw) as Doc;
-    if (d?.root?.id && Array.isArray(d.root.children)) return { modelKey: modelByKey(d.modelKey) ? d.modelKey : 'backlog', root: d.root };
-  } catch {
-    /* start fresh */
-  }
-  return null;
+const docOf = (m: SavedMap): Doc => ({ id: m.id, modelKey: modelByKey(m.modelKey) ? m.modelKey : 'backlog', root: m.root });
+
+/** The map that was open last time, if it is still there. */
+const loadOpen = (): Doc | null => {
+  const id = openMapId();
+  const m = id ? getMap(id) : undefined;
+  return m ? docOf(m) : null;
 };
 
 const layoutOf = (root: MindNode, model: MindMapModel, labelRoom = 0): Layout =>
@@ -124,8 +125,8 @@ const svgToPng = (svg: string, w: number, h: number, scale = 2): Promise<Blob> =
 /** The example cut to its first two levels: bold enough to read as a picture at card size. */
 const trim = (n: MindNode, depth: number): MindNode => ({ ...n, folded: false, children: depth >= 2 ? [] : n.children.map((c) => trim(c, depth + 1)) });
 
-const ModelPreview = ({ model }: { model: MindMapModel }) => {
-  const layout = useMemo(() => layoutOf(trim(exampleFor(model.key), 0), model), [model]);
+const MapPreview = ({ root, model }: { root: MindNode; model: MindMapModel }) => {
+  const layout = useMemo(() => layoutOf(trim(root, 0), model), [root, model]);
   const box = exportBox(layout, 24);
   return (
     <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className="h-full w-full" aria-hidden>
@@ -162,20 +163,113 @@ const LevelChain = ({ model, active }: { model: MindMapModel; active?: number })
   </div>
 );
 
+/** One saved map on the start screen: its picture, its name, its model and when it changed. */
+const SavedMapCard = ({
+  map, isOpen, onOpen, onDuplicate, onDelete,
+}: { map: SavedMap; isOpen: boolean; onOpen: () => void; onDuplicate: () => void; onDelete: () => void }) => {
+  const model = modelByKey(map.modelKey) ?? MIND_MAP_MODELS[0];
+  const title = map.root.text.trim() || 'Untitled map';
+  const firstColour = BRANCH_COLOURS[0];
+  return (
+    <article
+      className={cn(
+        'group relative flex flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg',
+        isOpen ? 'border-transparent ring-2' : 'border-border/70',
+      )}
+      style={isOpen ? { ['--tw-ring-color' as string]: CENTRE_RING } : undefined}
+    >
+      <button type="button" onClick={onOpen} className="relative h-36 overflow-hidden" style={{ background: `linear-gradient(160deg, ${tint(firstColour, 0.94)}, ${PAPER})` }} aria-label={`Open ${title}`}>
+        <div className="absolute inset-3 transition-transform duration-500 group-hover:scale-[1.04]">
+          <MapPreview root={map.root} model={model} />
+        </div>
+        {isOpen && (
+          <span className="absolute left-3 top-3 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white" style={{ background: CENTRE_RING }}>
+            Open now
+          </span>
+        )}
+      </button>
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        <h3 className="line-clamp-2 font-bold leading-snug" style={{ color: CENTRE.from }}>{title}</h3>
+        <p className="text-xs text-muted-foreground">
+          {model.name} · {countNodes(map.root)} ideas · edited {whenEdited(map.updatedAt)}
+        </p>
+        <div className="mt-auto flex items-center gap-1 pt-1">
+          <button type="button" onClick={onOpen} className="mr-auto rounded-full px-4 py-1.5 text-sm font-semibold text-white" style={{ background: CENTRE.from }}>
+            Open
+          </button>
+          <button type="button" onClick={onDuplicate} title="Make a copy" aria-label={`Copy ${title}`} className="rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Copy className="h-4 w-4" />
+          </button>
+          <button type="button" onClick={onDelete} title="Delete" aria-label={`Delete ${title}`} className="rounded-full p-2 text-muted-foreground hover:bg-red-50 hover:text-red-600">
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+};
+
 interface StartScreenProps {
   canClose: boolean;
   onClose: () => void;
   onStart: (modelKey: string, example: boolean) => void;
   onImport: () => void;
+  maps: SavedMap[];
+  openId: string | null;
+  onOpenMap: (id: string) => void;
+  onDuplicate: (id: string) => void;
+  onDelete: (id: string) => void;
+  /** Came from New: scroll to the models rather than the list. */
+  toNew: boolean;
 }
 
-const StartScreen = ({ canClose, onClose, onStart, onImport }: StartScreenProps) => (
-  <div className="absolute inset-0 z-30 overflow-y-auto" style={{ background: `radial-gradient(circle, #E4E1D8 1px, transparent 1.2px) 0 0 / 24px 24px, ${PAPER}` }}>
+const StartScreen = ({ canClose, onClose, onStart, onImport, maps, openId, onOpenMap, onDuplicate, onDelete, toNew }: StartScreenProps) => {
+  const newRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Scroll this panel only: scrollIntoView would move the page too and push the map off screen
+    const panel = panelRef.current;
+    const target = newRef.current;
+    if (toNew && maps.length && panel && target) panel.scrollTop = target.offsetTop - 24;
+  }, [toNew]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+  <div ref={panelRef} className="absolute inset-0 z-30 overflow-y-auto" style={{ background: `radial-gradient(circle, #E4E1D8 1px, transparent 1.2px) 0 0 / 24px 24px, ${PAPER}` }}>
     <div className="mx-auto max-w-6xl px-5 py-10">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      {maps.length > 0 && (
+        <section className="mb-12" aria-labelledby="my-maps">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em]" style={{ color: BRANCH_COLOURS[1] }}>Mind Map Studio</p>
+              <h2 id="my-maps" className="mt-1 text-3xl font-bold md:text-4xl" style={{ color: CENTRE.from }}>My Maps</h2>
+              <p className="mt-2 text-sm text-muted-foreground">Kept in this browser. Save a map as .mm to keep a copy anywhere else.</p>
+            </div>
+            {canClose && (
+              <button type="button" onClick={onClose} className="rounded-full px-4 py-2 text-sm font-medium text-white shadow-sm" style={{ background: CENTRE.from }}>
+                Back to my map
+              </button>
+            )}
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {maps.map((m) => (
+              <SavedMapCard
+                key={m.id}
+                map={m}
+                isOpen={m.id === openId}
+                onOpen={() => onOpenMap(m.id)}
+                onDuplicate={() => onDuplicate(m.id)}
+                onDelete={() => onDelete(m.id)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div ref={newRef} className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em]" style={{ color: BRANCH_COLOURS[1] }}>Mind Map Studio</p>
-          <h2 className="mt-1 text-3xl font-bold md:text-4xl" style={{ color: CENTRE.from }}>What Are You Mapping?</h2>
+          {maps.length === 0 && <p className="text-xs font-bold uppercase tracking-[0.18em]" style={{ color: BRANCH_COLOURS[1] }}>Mind Map Studio</p>}
+          <h2 className={cn('mt-1 font-bold', maps.length ? 'text-2xl' : 'text-3xl md:text-4xl')} style={{ color: CENTRE.from }}>
+            {maps.length ? 'Start A New Map' : 'What Are You Mapping?'}
+          </h2>
           <p className="mt-2 max-w-2xl text-muted-foreground">
             Pick a model and the map names each level for you as you branch out. Start from the centre, the
             purpose everything else serves, and work outwards.
@@ -185,7 +279,7 @@ const StartScreen = ({ canClose, onClose, onStart, onImport }: StartScreenProps)
           <button type="button" onClick={onImport} className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-4 py-2 text-sm font-medium shadow-sm hover:shadow">
             <FolderOpen className="h-4 w-4" /> Open a file
           </button>
-          {canClose && (
+          {canClose && maps.length === 0 && (
             <button type="button" onClick={onClose} className="rounded-full px-4 py-2 text-sm font-medium text-white shadow-sm" style={{ background: CENTRE.from }}>
               Back to my map
             </button>
@@ -204,7 +298,7 @@ const StartScreen = ({ canClose, onClose, onStart, onImport }: StartScreenProps)
               aria-label={`See an example ${m.name}`}
             >
               <div className="absolute inset-3 transition-transform duration-500 group-hover:scale-[1.04]">
-                <ModelPreview model={m} />
+                <MapPreview root={exampleFor(m.key)} model={m} />
               </div>
             </button>
             <div className="flex flex-1 flex-col gap-3 p-5">
@@ -227,7 +321,8 @@ const StartScreen = ({ canClose, onClose, onStart, onImport }: StartScreenProps)
       </div>
     </div>
   </div>
-);
+  );
+};
 
 // ── Small parts of the studio ──────────────────────────────────────────────────────────────────────
 
@@ -259,9 +354,13 @@ const Tool = ({
 // ── The studio ────────────────────────────────────────────────────────────────────────────────────
 
 export function MindMapStudio() {
-  const [hist, setHist] = useState<History>(() => ({ doc: loadDoc(), past: [], future: [], lastKey: null }));
+  const [hist, setHist] = useState<History>(() => ({ doc: loadOpen(), past: [], future: [], lastKey: null }));
+  /** Bumped when the list changes (copy, delete), so the start screen reads it again. */
+  const [libraryVersion, setLibraryVersion] = useState(0);
+  const storageWarned = useRef(false);
   const doc = hist.doc;
   const [showStart, setShowStart] = useState(() => hist.doc === null);
+  const [startAtNew, setStartAtNew] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(() => hist.doc?.root.id ?? null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const editingRef = useRef<{ id: string; original: string } | null>(null);
@@ -285,10 +384,11 @@ export function MindMapStudio() {
 
   useEffect(() => {
     if (!doc) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(doc));
-    } catch {
-      /* storage full or blocked: the map still works for this visit */
+    // A map with nothing in it yet is not worth a place in My Maps
+    if (isBlank(doc) && !getMap(doc.id)) return;
+    if (!saveMap(doc.id, doc.modelKey, doc.root) && !storageWarned.current) {
+      storageWarned.current = true;
+      toast.error('This browser would not save the map. Choose Save as > Mind map (.mm) to keep a copy.');
     }
   }, [doc]);
 
@@ -318,14 +418,9 @@ export function MindMapStudio() {
       return { doc: { ...h.doc, root: h.future[0] }, past: [...h.past, h.doc.root], future: h.future.slice(1), lastKey: null };
     });
 
-  /** Anything worth keeping: more than an empty centre. */
-  const hasWork = (d: Doc | null) => Boolean(d && (countNodes(d.root) > 1 || d.root.text.trim()));
-  /** Only one map is kept, so starting another throws this one away: ask first, every time. */
-  const mayReplace = (what: string) =>
-    !hasWork(doc) ||
-    window.confirm(`${what} replaces the map you have open, "${doc?.root.text.trim() || 'Untitled'}", and it cannot be undone. To keep it, choose Save as > Mind map (.mm) first. Carry on?`);
-
+  /** Open a map. The one that was open is already saved in My Maps, so nothing is lost. */
   const replaceDoc = (next: Doc) => {
+    setOpenMap(next.id);
     setHist({ doc: next, past: [], future: [], lastKey: null });
     setSelectedId(next.root.id);
     setEditingId(null);
@@ -530,8 +625,7 @@ export function MindMapStudio() {
     if (!file) return;
     try {
       const root = await readMindMapFile(file);
-      if (!mayReplace(`Opening "${file.name}"`)) return;
-      replaceDoc({ modelKey: doc?.modelKey ?? 'backlog', root });
+      replaceDoc({ id: crypto.randomUUID(), modelKey: doc?.modelKey ?? 'backlog', root });
       toast.success(`Opened ${file.name}: ${countNodes(root)} ideas`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'That file could not be read as a mind map.');
@@ -547,11 +641,26 @@ export function MindMapStudio() {
     navigate('/story-map');
   };
 
+  // Read when the start screen shows, and again after a copy or delete
+  const savedMaps = useMemo(
+    () => (showStart ? listMaps().filter((m) => !isBlank(m)) : []),
+    // doc: the open map's latest edits are saved before the list is read
+    [showStart, libraryVersion, doc], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  const openSaved = (id: string) => {
+    if (id === doc?.id) {
+      setShowStart(false);
+      return;
+    }
+    const m = getMap(id);
+    if (m) replaceDoc(docOf(m));
+  };
+
   const start = (modelKey: string, example: boolean) => {
     const m = modelByKey(modelKey) ?? MIND_MAP_MODELS[0];
-    if (!mayReplace(example ? `The ${m.name} example` : `A new ${m.name}`)) return;
     const root = example ? cloneFresh(exampleFor(m.key)) : mindNode('');
-    replaceDoc({ modelKey: m.key, root });
+    replaceDoc({ id: crypto.randomUUID(), modelKey: m.key, root });
     if (!example) {
       // A blank map starts by asking for the centre
       editingRef.current = { id: root.id, original: '' };
@@ -571,7 +680,35 @@ export function MindMapStudio() {
     <div className="relative h-full w-full overflow-hidden" style={{ background: PAPER }}>
       <input ref={fileRef} type="file" accept={READABLE} className="hidden" aria-label="Open a mind map file" onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ''; }} />
 
-      {showStart && <StartScreen canClose={Boolean(doc)} onClose={() => setShowStart(false)} onStart={start} onImport={() => fileRef.current?.click()} />}
+      {showStart && (
+        <StartScreen
+          canClose={Boolean(doc)}
+          onClose={() => setShowStart(false)}
+          onStart={start}
+          onImport={() => fileRef.current?.click()}
+          maps={savedMaps}
+          openId={doc?.id ?? null}
+          onOpenMap={openSaved}
+          onDuplicate={(id) => {
+            const copy = duplicateMap(id);
+            if (copy) {
+              setLibraryVersion((v) => v + 1);
+              toast.success(`Copied as "${copy.root.text}"`);
+            }
+          }}
+          toNew={startAtNew}
+          onDelete={(id) => {
+            const m = getMap(id);
+            if (!m || !window.confirm(`Delete "${m.root.text.trim() || 'Untitled map'}"? It cannot be undone. Choose Open and Save as > Mind map (.mm) first to keep a copy.`)) return;
+            deleteMap(id);
+            if (doc?.id === id) {
+              setHist({ doc: null, past: [], future: [], lastKey: null });
+              setSelectedId(null);
+            }
+            setLibraryVersion((v) => v + 1);
+          }}
+        />
+      )}
 
       {doc && layout && (
         <div className="flex h-full">
@@ -712,7 +849,8 @@ export function MindMapStudio() {
               <Tags className="h-4 w-4" /> <span className="hidden lg:inline">Levels</span>
             </Tool>
             <span className="mx-1 h-5 w-px bg-black/10" />
-            <Tool label="New map" onClick={() => setShowStart(true)}><FilePlus2 className="h-4 w-4" /> <span className="hidden lg:inline">New</span></Tool>
+            <Tool label="My maps" onClick={() => { setStartAtNew(false); setShowStart(true); }}><LayoutGrid className="h-4 w-4" /> <span className="hidden lg:inline">My maps</span></Tool>
+            <Tool label="New map" onClick={() => { setStartAtNew(true); setShowStart(true); }}><FilePlus2 className="h-4 w-4" /> <span className="hidden lg:inline">New</span></Tool>
             <Tool label="Open a file" onClick={() => fileRef.current?.click()}><FolderOpen className="h-4 w-4" /> <span className="hidden lg:inline">Open</span></Tool>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
