@@ -16,7 +16,7 @@ interface MindMapCanvasProps {
   setView: React.Dispatch<React.SetStateAction<View>>;
   selectedId: string | null;
   editingId: string | null;
-  labelFor: (depth: number) => string;
+  labelFor: (depth: number, id?: string) => string;
   showLabels: 'all' | 'selected';
   onSelect: (id: string) => void;
   onStartEdit: (id: string) => void;
@@ -227,7 +227,7 @@ export const MindMapCanvas = ({
               paddingTop: Math.max(2, (editing.h + 8 - editing.lines.length * editing.font.lineHeight) / 2 - 2),
             }}
             value={editing.node.text}
-            placeholder={labelFor(editing.depth)}
+            placeholder={labelFor(editing.depth, editing.id)}
             onChange={(e) => onDraft(editing.id, e.target.value.replace(/\n/g, ' '))}
             onPointerDown={(e) => e.stopPropagation()}
             onBlur={() => onFinishEdit(null)}

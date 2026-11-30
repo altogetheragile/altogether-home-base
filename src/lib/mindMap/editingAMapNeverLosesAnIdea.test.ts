@@ -6,7 +6,7 @@ import {
 } from './edit';
 import { layoutMindMap, ribbonPath } from './layout';
 import { MIND_MAP_MODELS } from './models';
-import { exampleFor } from './examples';
+import { EXAMPLE_CONTEXTS, exampleFor } from './examples';
 
 const texts = (r: MindNode): unknown => [r.text, r.children.map(texts)];
 const map = () => n('Goal', [n('A', [n('A1'), n('A2')]), n('B'), n('C')]);
@@ -116,13 +116,13 @@ describe('the layout', () => {
   });
 
   it('no two nodes on the same side overlap', () => {
-    MIND_MAP_MODELS.forEach((m) => {
-      const l = layoutMindMap(exampleFor(m.key), { ...opts, labelRoom: 12 });
+    MIND_MAP_MODELS.flatMap((m) => EXAMPLE_CONTEXTS.map((c) => ({ m, c }))).forEach(({ m, c }) => {
+      const l = layoutMindMap(exampleFor(m.key, c.key), { ...opts, labelRoom: 12 });
       for (const a of l.nodes) {
         for (const b of l.nodes) {
           if (a === b) continue;
           const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-          expect(overlap, `${m.key}: "${a.node.text}" overlaps "${b.node.text}"`).toBe(false);
+          expect(overlap, `${c.key} ${m.key}: "${a.node.text}" overlaps "${b.node.text}"`).toBe(false);
         }
       }
     });

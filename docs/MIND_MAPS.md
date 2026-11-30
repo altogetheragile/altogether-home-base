@@ -83,6 +83,13 @@ Markdown; replaces the map after a confirm).
 - **Keyboard like MindManager.** Tab adds a child, Enter a sibling, typing replaces the text, F2
   edits, Space folds, arrows move by where things are on screen, Alt+arrows reorder, Cmd+Z undoes.
   Typing into one idea is one undo step.
+- **Examples in five contexts** (`src/lib/mindMap/examples.ts`): Meadowbrook Zoo, Sprout (a habit
+  tracker app), Rota (shift scheduling for care homes), a council parking permit service and a
+  two-day Product Owner course. Within a context every model is about the same product. Chosen on
+  the start screen ("Examples from"), remembered in the browser. A test holds every example to the
+  house style and checks the Story Map ones open in the App unchanged.
+- **Branches with their own levels.** A model can name a first branch whose levels mean something
+  else: on a Story Map, "Slices" reads Slices > Slice > Product Goal, not Backbone step > Story.
 - **Three views.** Map, map and outline, outline. One tree, so they cannot disagree.
 - **Files.** Save as `.mm`, PNG, SVG, OPML, Markdown; open `.mm`, `.mmap`, OPML, Markdown.
   A Story Map model opens in the App's User Story Map when AI Tools is on (or for an admin).

@@ -14,7 +14,7 @@ interface MapDrawingProps {
   /** Hide the text of the node being typed into; the editor sits on top. */
   editingId?: string | null;
   /** The level's name ("Epic"), shown small above a node. */
-  labelFor?: (depth: number) => string;
+  labelFor?: (depth: number, id?: string) => string;
   showLabels?: 'all' | 'selected' | 'none';
 }
 
@@ -181,7 +181,7 @@ export const MapDrawing = ({
         {layout.nodes.map((n) => {
           const selected = n.id === selectedId;
           const label =
-            labelFor && (showLabels === 'all' || (showLabels === 'selected' && selected)) ? labelFor(n.depth) : null;
+            labelFor && (showLabels === 'all' || (showLabels === 'selected' && selected)) ? labelFor(n.depth, n.id) : null;
           return (
             <g
               key={n.id}

@@ -9,12 +9,20 @@ export interface MindMapLevel {
   question: string;
 }
 
+/** A first branch, known by its text, whose levels mean something else ("Slices" on a Story Map). */
+export interface MindMapBranch {
+  text: string;
+  /** From the branch itself (depth 1) outwards. */
+  levels: MindMapLevel[];
+}
+
 export interface MindMapModel {
   key: string;
   name: string;
   summary: string;
   centre: MindMapLevel;
   levels: MindMapLevel[];
+  branches?: MindMapBranch[];
   tool?: 'story-map' | 'impact-map';
 }
 
@@ -40,6 +48,17 @@ export const MIND_MAP_MODELS: MindMapModel[] = [
       { label: 'Backbone step', question: 'What does the user do next, in their words?' },
       { label: 'Story', question: 'What do they need at this step?' },
       { label: 'Smaller story', question: 'Could this be smaller and still be useful on its own?' },
+    ],
+    // The roadmap rides along as a branch of its own (adapters/storyMap.ts)
+    branches: [
+      {
+        text: 'Slices',
+        levels: [
+          { label: 'Slices', question: 'How will you slice the map: Now, Next, Later?' },
+          { label: 'Slice', question: 'What is the next slice, after this one?' },
+          { label: 'Product Goal', question: 'What is the Product Goal for this slice? We believe [this slice] for [whom] will [outcome].' },
+        ],
+      },
     ],
     tool: 'story-map',
   },
@@ -99,3 +118,16 @@ export const modelByKey = (key: string): MindMapModel | undefined => MIND_MAP_MO
 /** What a node at this depth is on this model; the centre is depth 0. Beyond the last level, the last level. */
 export const levelAt = (model: MindMapModel, depth: number): MindMapLevel =>
   depth === 0 ? model.centre : model.levels[Math.min(depth, model.levels.length) - 1];
+
+/** The levels that apply on a branch: its own, if the model gives it some, else the model's. */
+export const levelsOn = (model: MindMapModel, branchText?: string): MindMapLevel[] => {
+  const b = branchText ? model.branches?.find((x) => x.text.toLowerCase() === branchText.trim().toLowerCase()) : undefined;
+  return b ? b.levels : model.levels;
+};
+
+/** What a node is, given its depth and the text of the first branch it sits on. */
+export const levelFor = (model: MindMapModel, depth: number, branchText?: string): MindMapLevel => {
+  if (depth === 0) return model.centre;
+  const levels = levelsOn(model, branchText);
+  return levels[Math.min(depth, levels.length) - 1];
+};
