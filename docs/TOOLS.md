@@ -120,6 +120,12 @@ one improvement action at a time (standing stretch displayed).
 `src/components/waysOfWorking/WaysOfWorkingEditor.tsx`; artifact_type
 `ways-of-working`.
 
+### Mind Maps (engine; Story Map import and export)
+A tree engine in `src/lib/mindMap/` that reads and writes FreeMind `.mm`, OPML and
+Markdown outlines, and reads MindManager `.mmap`. The User Story Map exports a
+`.mm` and imports any of those. Models where the level says the type (Epic,
+Feature, Story, Task) are in `models.ts`. See [MIND_MAPS.md](MIND_MAPS.md).
+
 The Hub and each project page open with a six-stage **journey view**
 (`src/components/pipeline/JourneyBand.tsx` and `ProjectJourney.tsx`), driven by the
 Pipeline Registry (`src/config/pipeline.ts`).

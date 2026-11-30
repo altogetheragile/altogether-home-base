@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   Sparkles, RotateCcw, Save, Image, FileText, FileJson, MessageCircle,
-  Plus, Trash2, ArrowUpRight, ChevronUp, ChevronDown,
+  Plus, Trash2, ArrowUpRight, ChevronUp, ChevronDown, Network, FolderOpen,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
@@ -34,6 +34,9 @@ import {
 } from '@/types/storyMap';
 import { toJson, toMarkdown, fileStem, downloadText } from '@/utils/storyMap/exportStoryMap';
 import { exportCanvas, downloadFile } from '@/utils/canvas/canvasExporter';
+import { toFreeMind } from '@/lib/mindMap/freemind';
+import { READABLE, readMindMapFile } from '@/lib/mindMap/files';
+import { storyMapToMindMap, mindMapToStoryMap } from '@/lib/mindMap/adapters/storyMap';
 import { colors } from '@/theme/colors';
 import { cn } from '@/lib/utils';
 
@@ -75,6 +78,7 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
   const [coachFor, setCoachFor] = useState<string | null>(null); // cardId
   const [pushing, setPushing] = useState(false);
   const diagramRef = useRef<HTMLDivElement>(null);
+  const mindMapInput = useRef<HTMLInputElement>(null);
   const isFirstRender = useRef(true);
 
   const { user } = useAuth();
@@ -188,6 +192,22 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
   // ── Exports ──────────────────────────────────────────────────────────────────
   const handleExportJson = () => { downloadText(toJson(map), `${fileStem(map)}.json`, 'application/json'); toast.success('JSON exported'); };
   const handleExportMarkdown = () => { downloadText(toMarkdown(map), `${fileStem(map)}.md`, 'text/markdown'); toast.success('Markdown exported'); };
+  /** FreeMind .mm: opens in MindManager (File > Import > FreeMind), XMind and Freeplane. */
+  const handleExportMindMap = () => {
+    downloadText(toFreeMind(storyMapToMindMap(map)), `${fileStem(map)}.mm`, 'application/x-freemind');
+    toast.success('Mind map exported. In MindManager, use File > Import > FreeMind.');
+  };
+  const handleImportMindMap = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const { map: imported, notes } = mindMapToStoryMap(await readMindMapFile(file));
+      if (!confirmReplace(storyMapHasContent(map), `Replace this story map with "${file.name}"?`)) return;
+      setMap(imported);
+      toast.success(`Opened ${file.name}`, notes.length ? { description: notes.join(' ') } : undefined);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'That file could not be read as a mind map.');
+    }
+  };
   const handleExportImage = async (format: 'png' | 'pdf') => {
     if (!diagramRef.current) return;
     try {
@@ -331,6 +351,16 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
         <Button variant="outline" size="sm" onClick={() => handleExportImage('pdf')}><FileText className="mr-1.5 h-4 w-4" /> PDF</Button>
         <Button variant="outline" size="sm" onClick={handleExportJson}><FileJson className="mr-1.5 h-4 w-4" /> JSON</Button>
         <Button variant="outline" size="sm" onClick={handleExportMarkdown}><FileText className="mr-1.5 h-4 w-4" /> Markdown</Button>
+        <Button variant="outline" size="sm" onClick={handleExportMindMap} title="FreeMind .mm, for MindManager, XMind or Freeplane"><Network className="mr-1.5 h-4 w-4" /> Mind map</Button>
+        <Button variant="outline" size="sm" onClick={() => mindMapInput.current?.click()} title="Open a mind map: .mm, .mmap (MindManager), OPML or a Markdown outline"><FolderOpen className="mr-1.5 h-4 w-4" /> Import</Button>
+        <input
+          ref={mindMapInput}
+          type="file"
+          accept={READABLE}
+          className="hidden"
+          aria-label="Open a mind map file"
+          onChange={(e) => { void handleImportMindMap(e.target.files?.[0]); e.target.value = ''; }}
+        />
       </div>
 
       <p className="text-sm italic" style={{ color: TEAL }}>{STORY_MAP_STRETCH}</p>
