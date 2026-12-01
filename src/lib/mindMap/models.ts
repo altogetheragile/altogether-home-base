@@ -1,3 +1,5 @@
+import type { MindNode } from './tree';
+
 // The models a mind map can follow. In each one the level of a node says what it is: on a Product
 // Backlog map the first branch out from the centre is an Epic, the next a Feature, and so on. The
 // centre is the purpose everything else serves. Adding a model is adding an entry here.
@@ -130,4 +132,15 @@ export const levelFor = (model: MindMapModel, depth: number, branchText?: string
   if (depth === 0) return model.centre;
   const levels = levelsOn(model, branchText);
   return levels[Math.min(depth, levels.length) - 1];
+};
+
+/** Every idea's level name, keyed by id: what the studio shows above each idea. */
+export const levelNames = (model: MindMapModel, root: MindNode): Map<string, string> => {
+  const names = new Map<string, string>();
+  const walk = (n: MindNode, depth: number, branch?: string) => {
+    names.set(n.id, levelFor(model, depth, branch).label);
+    n.children.forEach((c) => walk(c, depth + 1, branch ?? c.text));
+  };
+  walk(root, 0);
+  return names;
 };

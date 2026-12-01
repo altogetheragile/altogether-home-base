@@ -1,17 +1,17 @@
 // Which formats the engine reads and writes, and the one entry point for a file someone drops in.
 
 import { MindNode } from './tree';
-import { toFreeMind, fromFreeMind } from './freemind';
+import { toFreeMind, fromFreeMind, FreeMindLook } from './freemind';
 import { toOpml, fromOpml } from './opml';
 import { toMarkdownOutline, fromMarkdownOutline } from './markdown';
 import { fromMindManager } from './mindmanager';
 
 export type MindMapFormat = 'freemind' | 'opml' | 'markdown';
 
-export const WRITERS: Record<MindMapFormat, { label: string; ext: string; mime: string; write: (root: MindNode) => string }> = {
+export const WRITERS: Record<MindMapFormat, { label: string; ext: string; mime: string; write: (root: MindNode, look?: FreeMindLook) => string }> = {
   freemind: { label: 'Mind map (.mm)', ext: 'mm', mime: 'application/x-freemind', write: toFreeMind },
-  opml: { label: 'OPML', ext: 'opml', mime: 'text/x-opml', write: toOpml },
-  markdown: { label: 'Markdown outline', ext: 'md', mime: 'text/markdown', write: toMarkdownOutline },
+  opml: { label: 'OPML', ext: 'opml', mime: 'text/x-opml', write: (root) => toOpml(root) },
+  markdown: { label: 'Markdown outline', ext: 'md', mime: 'text/markdown', write: (root) => toMarkdownOutline(root) },
 };
 
 /** For the file picker. */

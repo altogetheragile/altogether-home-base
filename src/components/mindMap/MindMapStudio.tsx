@@ -21,7 +21,7 @@ import {
   setNote, setText, toggleFold,
 } from '@/lib/mindMap/edit';
 import { layoutMindMap, Layout, exportBox } from '@/lib/mindMap/layout';
-import { MIND_MAP_MODELS, MindMapLevel, MindMapModel, levelAt, levelFor, levelsOn, modelByKey } from '@/lib/mindMap/models';
+import { MIND_MAP_MODELS, MindMapLevel, MindMapModel, levelAt, levelFor, levelNames, levelsOn, modelByKey } from '@/lib/mindMap/models';
 import { EXAMPLE_CONTEXTS, exampleFor } from '@/lib/mindMap/examples';
 import { READABLE, WRITERS, MindMapFormat, readMindMapFile } from '@/lib/mindMap/files';
 import { mindMapToStoryMap } from '@/lib/mindMap/adapters/storyMap';
@@ -669,7 +669,14 @@ export function MindMapStudio() {
         else downloadBlob(await svgToPng(svg, w, h), `${stem}.png`);
       } else {
         const wr = WRITERS[format];
-        downloadBlob(new Blob([wr.write(doc.root)], { type: wr.mime }), `${stem}.${wr.ext}`);
+        // What the screen shows goes with the file: each idea's level, and each branch's side and colour
+        const firsts = layout.nodes.filter((n) => n.depth === 1);
+        const look = {
+          levels: levelNames(model, doc.root),
+          sides: new Map(firsts.map((n) => [n.id, n.side === -1 ? ('left' as const) : ('right' as const)])),
+          colours: new Map(firsts.map((n) => [n.id, n.color])),
+        };
+        downloadBlob(new Blob([wr.write(doc.root, look)], { type: wr.mime }), `${stem}.${wr.ext}`);
       }
       toast.success(format === 'freemind' ? 'Saved. In MindManager, open it with File > Import > FreeMind.' : 'Saved');
     } catch (err) {
