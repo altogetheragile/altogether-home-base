@@ -66,6 +66,7 @@ sticky notes, artifact links.
 
 ### Product Backlog — `/backlog`
 Capture, prioritise, and drag-and-drop backlog items.
+- Every tool that sends to the backlog follows `docs/PRODUCT_BACKLOG_STANDARD.md` (the PBI standard).
 - Supabase-backed, manual (no AI). artifact_type `product-backlog`.
 
 ### Impact Map Builder — `/impact-map`

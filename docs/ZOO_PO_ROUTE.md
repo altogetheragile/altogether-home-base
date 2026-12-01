@@ -167,9 +167,9 @@ What the zoo does not take from the tool: a priority badge. In the zoo the order
 
 ## Build Order
 
-0. **Test run** with the stand-ins, planned in the "Build A Zoo" project. Friction goes on the PO Route backlog.
+0. **Test run** with the stand-ins, planned in the "Build A Zoo" project. Friction goes on the PO Route backlog. The facilitator pack is `docs/ZOO_PO_ROUTE_TEST_RUN.md`.
 1. **Story Map changes.** Three tiers, priority by position, slices as Now, Next and Later each with a Product Goal, send the Now slice only, read old maps.
-2. **The import.** The Now slice into the zoo's Product Backlog, with the "must name something the game can build" check, replacing the Wizard's questions when a team arrives with a map.
+2. **The import.** The Now slice into the zoo's Product Backlog, through the PBI standard (`docs/PRODUCT_BACKLOG_STANDARD.md`), with the "must name something the game can build" check, replacing the Wizard's questions when a team arrives with a map.
 3. **Zoo presets for the discovery tools.** Personas name a segment; the journey map starts from the visit the game simulates (arrive, car park, entrance, paths, areas, food and rest, leave).
 4. **Power/Interest Grid**, feeding the Sprint Review's stakeholders.
 5. **Sprint Goal as a hypothesis** at the zoo's Sprint Planning, with a measure the simulation can check (families stay longer than four hours; food complaints halve).
