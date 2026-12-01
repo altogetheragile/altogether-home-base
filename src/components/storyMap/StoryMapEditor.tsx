@@ -37,6 +37,8 @@ import { exportCanvas, downloadFile } from '@/utils/canvas/canvasExporter';
 import { toFreeMind } from '@/lib/mindMap/freemind';
 import { READABLE, readMindMapFile } from '@/lib/mindMap/files';
 import { storyMapToMindMap, mindMapToStoryMap } from '@/lib/mindMap/adapters/storyMap';
+import { levelNames, modelByKey } from '@/lib/mindMap/models';
+import { BRANCH_COLOURS } from '@/components/mindMap/look';
 import { colors } from '@/theme/colors';
 import { cn } from '@/lib/utils';
 
@@ -194,7 +196,13 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
   const handleExportMarkdown = () => { downloadText(toMarkdown(map), `${fileStem(map)}.md`, 'text/markdown'); toast.success('Markdown exported'); };
   /** FreeMind .mm: opens in MindManager (File > Import > FreeMind), XMind and Freeplane. */
   const handleExportMindMap = () => {
-    downloadText(toFreeMind(storyMapToMindMap(map)), `${fileStem(map)}.mm`, 'application/x-freemind');
+    const root = storyMapToMindMap(map);
+    const model = modelByKey('story-map');
+    const look = {
+      levels: model ? levelNames(model, root) : undefined,
+      colours: new Map(root.children.map((c, i) => [c.id, BRANCH_COLOURS[i % BRANCH_COLOURS.length]])),
+    };
+    downloadText(toFreeMind(root, look), `${fileStem(map)}.mm`, 'application/x-freemind');
     toast.success('Mind map exported. In MindManager, use File > Import > FreeMind.');
   };
   const handleImportMindMap = async (file: File | undefined) => {

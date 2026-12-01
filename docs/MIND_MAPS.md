@@ -40,6 +40,18 @@ crashed MindManager 13. MindManager opens `.mm` with File > Import > FreeMind. R
 safe and saves Al an export step: save in MindManager, import the file as it is. Files from before
 MindManager 6 are not zips and are refused with a way forward.
 
+**The `.mm` carries what the studio shows** (checked in MindManager on 1 Dec 2026):
+
+- **Level names** go as a FreeMind attribute, `<attribute NAME="Level" VALUE="Story"/>`, which
+  MindManager shows as a tag on the topic. FreeMind's `DETAILS` text is ignored by MindManager,
+  and MindManager callouts cannot be written in `.mm` at all. Reading a `.mm` ignores the
+  attribute: the level always comes from depth.
+- **Sides** follow the studio's layout. FreeMind lists each side top to bottom, and our maps read
+  clockwise, so the left side is written bottom branch first, and read back reversed when every
+  right branch comes before every left one. Files with sides mixed (our exports before this, or
+  other tools') keep file order.
+- **Colours**: each branch's line colour (`<edge COLOR>`) and a tint behind its first topic.
+
 **The contract rule:** the App's artifact types (`StoryMap`, `ImpactMap`, `JourneyMap`) are the
 contract. The mind map side converts into and out of them; it never defines its own version of a
 story map. Two models of the same thing drift apart.

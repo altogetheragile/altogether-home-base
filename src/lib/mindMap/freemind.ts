@@ -29,23 +29,59 @@ const noteXml = (note: string, pad: string): string => {
   return `${pad}  <richcontent TYPE="NOTE"><html><head/><body>${paras}</body></html></richcontent>\n`;
 };
 
-const nodeXml = (n: MindNode, depth: number, position?: 'right' | 'left'): string => {
+/**
+ * What a map looks like, for the tools that can show it. Each part is optional: without it the
+ * file still holds every idea, note and fold.
+ */
+export interface FreeMindLook {
+  /** Each idea's level name ("Epic", "Story"), written as a Level attribute. MindManager shows it as a tag on the topic. */
+  levels?: Map<string, string>;
+  /** The side each first branch sits on. Without it the first half go right and the rest left. */
+  sides?: Map<string, 'right' | 'left'>;
+  /** Each first branch's colour as #rrggbb. Its whole branch takes it: the lines, and a tint behind the first topic. */
+  colours?: Map<string, string>;
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+/** Mixed toward white: 0 is the colour, 1 is white. */
+const toWhite = (hex: string, amount: number): string =>
+  '#' +
+  [1, 3, 5]
+    .map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) + (255 - parseInt(hex.slice(i, i + 2), 16)) * amount))
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('');
+
+const nodeXml = (n: MindNode, depth: number, look: FreeMindLook, position?: 'right' | 'left', colour?: string): string => {
   const pad = '  '.repeat(depth);
   const pos = position ? ` POSITION="${position}"` : '';
   const folded = n.folded && n.children.length > 0 ? ' FOLDED="true"' : '';
-  const open = `${pad}<node ID="${toFreeMindId(n.id)}" TEXT="${esc(n.text)}"${pos}${folded}`;
-  if (!n.note && n.children.length === 0) return `${open}/>\n`;
-  let xml = `${open}>\n`;
-  if (n.note) xml += noteXml(n.note, pad);
-  // First-level branches alternate sides so the map opens balanced, as MindManager draws it
-  n.children.forEach((c, i) => {
-    xml += nodeXml(c, depth + 1, depth === 0 ? (i % 2 === 0 ? 'right' : 'left') : undefined);
-  });
-  return `${xml}${pad}</node>\n`;
+  const fill = depth === 1 && colour ? ` BACKGROUND_COLOR="${toWhite(colour, 0.85)}"` : '';
+  const open = `${pad}<node ID="${toFreeMindId(n.id)}" TEXT="${esc(n.text)}"${pos}${folded}${fill}`;
+  const level = look.levels?.get(n.id);
+  const inner: string[] = [];
+  if (colour) inner.push(`${pad}  <edge COLOR="${colour}"/>\n`);
+  if (level) inner.push(`${pad}  <attribute NAME="Level" VALUE="${esc(level)}"/>\n`);
+  if (n.note) inner.push(noteXml(n.note, pad));
+  if (depth === 0) {
+    // FreeMind draws each side top to bottom in file order; our maps read clockwise, down the
+    // right and back up the left. So the left side is written bottom branch first.
+    const half = Math.ceil(n.children.length / 2);
+    const sideOf = (c: MindNode, i: number) => look.sides?.get(c.id) ?? (i < half ? 'right' : 'left');
+    const placed = n.children.map((c, i) => ({ c, side: sideOf(c, i), colour: look.colours?.get(c.id) }));
+    const right = placed.filter((p) => p.side === 'right');
+    const left = placed.filter((p) => p.side === 'left').reverse();
+    for (const p of [...right, ...left]) {
+      inner.push(nodeXml(p.c, 1, look, p.side, p.colour && HEX.test(p.colour) ? p.colour : undefined));
+    }
+  } else {
+    n.children.forEach((c) => inner.push(nodeXml(c, depth + 1, look, undefined, colour)));
+  }
+  if (inner.length === 0) return `${open}/>\n`;
+  return `${open}>\n${inner.join('')}${pad}</node>\n`;
 };
 
-export const toFreeMind = (root: MindNode): string =>
-  `<map version="1.0.1">\n<!-- Made with Altogether Agile. Open in FreeMind or Freeplane, or in MindManager with File > Import > FreeMind. -->\n${nodeXml(root, 0)}</map>\n`;
+export const toFreeMind = (root: MindNode, look: FreeMindLook = {}): string =>
+  `<map version="1.0.1">\n<!-- Made with Altogether Agile. Open in FreeMind or Freeplane, or in MindManager with File > Import > FreeMind. -->\n${nodeXml(root, 0, look)}</map>\n`;
 
 const childElements = (el: Element, name: string): Element[] =>
   Array.from(el.children).filter((c) => c.tagName.toLowerCase() === name);
@@ -80,5 +116,13 @@ export const fromFreeMind = (xml: string): MindNode => {
   if (map.tagName !== 'map') throw new Error('This is not a FreeMind map: it has no <map> element.');
   const root = childElements(map, 'node')[0];
   if (!root) throw new Error('This FreeMind map is empty.');
-  return readNode(root);
+  const centre = readNode(root);
+  // Read clockwise, as the map was drawn: when every right branch comes before every left one,
+  // the left side, listed top to bottom, is read bottom to top. Anything else keeps file order.
+  const sides = childElements(root, 'node').map((el) => (el.getAttribute('POSITION') ?? '').toLowerCase());
+  const firstLeft = sides.indexOf('left');
+  if (firstLeft >= 0 && sides.slice(0, firstLeft).every((s) => s === 'right') && sides.slice(firstLeft).every((s) => s === 'left')) {
+    centre.children = [...centre.children.slice(0, firstLeft), ...centre.children.slice(firstLeft).reverse()];
+  }
+  return centre;
 };
