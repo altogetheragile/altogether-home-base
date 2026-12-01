@@ -110,7 +110,9 @@ Markdown; replaces the map after a confirm).
   delete (asks first). New starts another map; the one you had stays in the list. Each save reads
   the stored list afresh and changes only its own map, so two tabs do not overwrite each other.
   The single map from before the list (`mindMaps.current.v1`) moves in on first load. A map with
-  nothing in it is not listed.
+  nothing in it is not listed, and neither is an example until its first change: "See an example"
+  opens a copy marked `example`, with a line saying so, and looking leaves no trace. The examples
+  themselves are code (`examples.ts`) and never change.
 - **Switch:** `site_settings.show_mind_maps`, off by default; in the Site editor under
   "Inside Resources". Admins see the page with a banner while it is off.
 

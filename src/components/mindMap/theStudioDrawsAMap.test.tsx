@@ -6,6 +6,9 @@ import { MindMapStudio } from './MindMapStudio';
 vi.mock('@/hooks/useSiteSettings', () => ({ useSiteSettings: () => ({ settings: { show_ai_tools: false }, isLoading: false }) }));
 vi.mock('@/hooks/useUserRole', () => ({ useUserRole: () => ({ data: null, isLoading: false }) }));
 
+/** Any change at all: Tab adds an idea under the one chosen. */
+const change = () => fireEvent.keyDown(screen.getByRole('application'), { key: 'Tab' });
+
 const studio = () =>
   render(
     <MemoryRouter>
@@ -30,6 +33,7 @@ describe('the studio draws a map', () => {
   it('keeps the map for the next visit', () => {
     const first = studio();
     fireEvent.click(screen.getByRole('button', { name: 'See an example User Story Map' }));
+    change();
     first.unmount();
     studio();
     expect(screen.queryByText('What Are You Mapping?')).not.toBeInTheDocument();
@@ -39,6 +43,7 @@ describe('the studio draws a map', () => {
   it('New keeps the map you had: it waits in My Maps, and opens again as you left it', () => {
     const { container } = studio();
     fireEvent.click(screen.getByRole('button', { name: 'See an example Product Backlog' }));
+    change();
     const centre = () => container.querySelector('[data-node]')?.textContent ?? '';
     const confirm = vi.spyOn(window, 'confirm');
 
@@ -57,6 +62,7 @@ describe('the studio draws a map', () => {
   it('deletes a map only when you say so', () => {
     studio();
     fireEvent.click(screen.getByRole('button', { name: 'See an example Impact Map' }));
+    change();
     fireEvent.click(screen.getByRole('button', { name: 'My maps' }));
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     fireEvent.click(screen.getByRole('button', { name: /^Delete Grow family visits/ }));
@@ -65,5 +71,24 @@ describe('the studio draws a map', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Delete Grow family visits/ }));
     expect(screen.queryByRole('button', { name: /^Open Grow family visits/ })).not.toBeInTheDocument();
     confirm.mockRestore();
+  });
+
+  it('an example only looked at stays out of My Maps; the first change makes it yours', () => {
+    const first = studio();
+    fireEvent.click(screen.getByRole('button', { name: 'See an example Impact Map' }));
+    expect(screen.getByRole('status')).toHaveTextContent('This is an example.');
+    fireEvent.click(screen.getByRole('button', { name: 'My maps' }));
+    expect(screen.queryByRole('heading', { name: 'My Maps' })).not.toBeInTheDocument();
+    first.unmount();
+
+    // Nothing was kept, so the next visit starts on the models
+    const second = studio();
+    expect(screen.getByText('What Are You Mapping?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'See an example Impact Map' }));
+    change();
+    expect(screen.queryByText(/This is an example\./)).not.toBeInTheDocument();
+    second.unmount();
+    studio();
+    expect(screen.queryByText('What Are You Mapping?')).not.toBeInTheDocument();
   });
 });
