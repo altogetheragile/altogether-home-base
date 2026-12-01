@@ -46,6 +46,8 @@ interface Doc {
   id: string;
   modelKey: string;
   root: MindNode;
+  /** An example nobody has changed yet. It joins My Maps on its first change, so looking leaves no trace. */
+  example?: boolean;
 }
 
 interface History {
@@ -442,7 +444,8 @@ export function MindMapStudio() {
 
   useEffect(() => {
     if (!doc) return;
-    // A map with nothing in it yet is not worth a place in My Maps
+    // A map with nothing in it yet, or an example only looked at, is not worth a place in My Maps
+    if (doc.example) return;
     if (isBlank(doc) && !getMap(doc.id)) return;
     if (!saveMap(doc.id, doc.modelKey, doc.root) && !storageWarned.current) {
       storageWarned.current = true;
@@ -456,7 +459,7 @@ export function MindMapStudio() {
       if (!h.doc || h.doc.root === root) return h;
       const coalesce = key !== null && key === h.lastKey;
       return {
-        doc: { ...h.doc, root },
+        doc: { ...h.doc, root, example: false },
         past: coalesce ? h.past : [...h.past, h.doc.root].slice(-HISTORY_LIMIT),
         future: [],
         lastKey: key,
@@ -736,7 +739,7 @@ export function MindMapStudio() {
   const start = (modelKey: string, example: boolean) => {
     const m = modelByKey(modelKey) ?? MIND_MAP_MODELS[0];
     const root = example ? cloneFresh(exampleFor(m.key, exampleContext)) : mindNode('');
-    replaceDoc({ id: crypto.randomUUID(), modelKey: m.key, root });
+    replaceDoc({ id: crypto.randomUUID(), modelKey: m.key, root, example });
     if (!example) {
       // A blank map starts by asking for the centre
       editingRef.current = { id: root.id, original: '' };
@@ -892,6 +895,14 @@ export function MindMapStudio() {
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {doc?.example && !showStart && (
+        <div className="pointer-events-none absolute inset-x-0 top-[4.25rem] z-10 flex justify-center px-3">
+          <p role="status" className="rounded-full border border-white/60 bg-white/90 px-4 py-1.5 text-center text-xs text-muted-foreground shadow-md shadow-black/5 backdrop-blur-md">
+            This is an example. Change anything and it becomes your own map in My Maps.
+          </p>
         </div>
       )}
 
