@@ -94,7 +94,12 @@ export const SaveToProjectDialog = ({
         const items: any[] = (artifactData?.items as any[]) ?? [];
         if (items.length > 0) {
           const { data: { user } } = await supabase.auth.getUser();
+          // Fresh ids, so the same draft saved twice makes two sets of rows, and each child keeps
+          // its parent: Epics, Features and Stories arrive as the tree they were.
+          const newId = new Map<string, string>(items.map((it) => [it.id, crypto.randomUUID()]));
           const rows = items.map((it, index) => ({
+            id: newId.get(it.id),
+            parent_item_id: it.parent_item_id ? newId.get(it.parent_item_id) ?? null : null,
             project_id: projectId,
             title: it.title,
             description: it.description ?? null,
