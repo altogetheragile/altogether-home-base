@@ -25,7 +25,7 @@ export interface MindMapModel {
   centre: MindMapLevel;
   levels: MindMapLevel[];
   branches?: MindMapBranch[];
-  tool?: 'story-map' | 'impact-map';
+  tool?: 'story-map' | 'impact-map' | 'backlog';
 }
 
 export const MIND_MAP_MODELS: MindMapModel[] = [
@@ -34,6 +34,7 @@ export const MIND_MAP_MODELS: MindMapModel[] = [
     name: 'Product Backlog',
     summary: 'Epics broken into Features, Features into User Stories, and Stories into the tasks of a Sprint plan.',
     centre: { label: 'Product Goal', question: 'What is the Product Goal this backlog moves towards?' },
+    tool: 'backlog',
     levels: [
       { label: 'Epic', question: 'What large piece of value moves us towards the goal?' },
       { label: 'Feature', question: 'What capability makes up this Epic?' },

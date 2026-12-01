@@ -21,6 +21,7 @@ import {
   setNote, setText, toggleFold,
 } from '@/lib/mindMap/edit';
 import { layoutMindMap, Layout, exportBox } from '@/lib/mindMap/layout';
+import { mindMapToBacklog, leaveBacklogForTheBacklogPage } from '@/lib/mindMap/adapters/backlog';
 import { MIND_MAP_MODELS, MindMapLevel, MindMapModel, levelAt, levelFor, levelNames, levelsOn, modelByKey } from '@/lib/mindMap/models';
 import { EXAMPLE_CONTEXTS, exampleFor } from '@/lib/mindMap/examples';
 import { READABLE, WRITERS, MindMapFormat, readMindMapFile } from '@/lib/mindMap/files';
@@ -419,6 +420,7 @@ export function MindMapStudio() {
   const { settings } = useSiteSettings();
   const { data: role } = useUserRole();
   const storyMapReachable = Boolean(settings?.show_ai_tools) || role === 'admin';
+  const backlogReachable = Boolean(settings?.show_protected_projects) || role === 'admin';
 
   const model = modelByKey(doc?.modelKey ?? 'backlog') ?? MIND_MAP_MODELS[0];
   /** Each node's first branch, for models whose branches can mean different things. */
@@ -704,6 +706,17 @@ export function MindMapStudio() {
     navigate('/story-map');
   };
 
+  const openInBacklog = () => {
+    if (!doc) return;
+    const backlog = mindMapToBacklog(doc.root);
+    if (backlog.items.length === 0) {
+      toast.info('Add an Epic first: there is nothing to send yet.');
+      return;
+    }
+    leaveBacklogForTheBacklogPage(backlog);
+    navigate('/backlog');
+  };
+
   // Read when the start screen shows, and again after a copy or delete
   const savedMaps = useMemo(
     () => (showStart ? listMaps().filter((m) => !isBlank(m)) : []),
@@ -947,6 +960,15 @@ export function MindMapStudio() {
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={openInStoryMap}>
                       <ArrowUpRight className="mr-2 h-4 w-4" /> Open in the User Story Map
+                    </DropdownMenuItem>
+                  </>
+                )}
+                {model.tool === 'backlog' && backlogReachable && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={openInBacklog}>
+                      <ArrowUpRight className="mr-2 h-4 w-4" />
+                      <div><p className="font-medium">Open in the Product Backlog</p><p className="text-xs text-muted-foreground">Epics, Features and User Stories, ready to order and save</p></div>
                     </DropdownMenuItem>
                   </>
                 )}

@@ -69,6 +69,23 @@ is Not sliced yet; nodes deeper than a smaller story join the smaller stories un
 and the import says so. Our own `.mm` keeps node ids, so a map that goes out and comes back keeps
 them; MindManager drops them, which matters only once we merge rather than replace.
 
+## Backlog Adapter
+
+A Product Backlog map opens in the Product Backlog tool (Save as > Open in the Product Backlog,
+shown when Projects is on or to an admin). `adapters/backlog.ts` turns depth into `item_type`:
+Epic, Feature, User Story, each with `parent_item_id` set to the item above it, in the map's
+clockwise order. The centre, the Product Goal, becomes every item's `source`. A note becomes the
+item's description.
+
+The Product Backlog has no tasks, because tasks belong to a Sprint plan, so ideas below a story go
+into its description under "Tasks:", deeper ones indented. Empty leaves are dropped. The page is
+told what changed shape.
+
+The hand-off waits in `sessionStorage` until a signed-in visitor sees it, so going via sign in
+does not lose it. It arrives as the unsaved draft; Save to Initiative writes it to
+`backlog_items`, which now keeps each child's parent (it used to write the draft flat). The
+backlog page's Export already does the Jira / Azure DevOps CSV.
+
 ## Front Door 1: In The App (Increment 1, built)
 
 The Story Map toolbar has **Mind map** (download `.mm`) and **Import** (`.mm`, `.mmap`, OPML or
@@ -123,7 +140,6 @@ with the map, and closing it left the centre with no fill. Every drawing now has
 
 - Saving maps to the account when signed in, so they follow you between devices, and to an Initiative
 - Impact Map and Journey Map adapters (the types are already trees)
-- Backlog model: send to the Product Backlog, and the Jira / ADO / Trello CSV
 - Re-import that merges by id instead of replacing
 - Coached questions per node through `coach-reflect`, on request only: the coach asks, it does not
   write the map

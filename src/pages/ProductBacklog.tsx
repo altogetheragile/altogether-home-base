@@ -31,6 +31,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { SaveToProjectDialog } from '@/components/projects/SaveToProjectDialog';
 import { exportToCSV } from '@/utils/exportUtils';
 import { toast } from 'sonner';
+import { backlogLeftByTheStudio, clearBacklogHandoff } from '@/lib/mindMap/adapters/backlog';
 
 const ProductBacklog: React.FC = () => {
   const navigate = useNavigate();
@@ -46,7 +47,10 @@ const ProductBacklog: React.FC = () => {
 
   // In project mode the relational backlog_items table is the single source and
   // every change auto-persists. Standalone mode keeps a local draft + Save to Initiative.
-  const local = useLocalBacklogItems();
+  // A backlog sent from Mind Map Studio becomes the draft. It stays waiting until someone signed
+  // in sees it, so going via the sign-in page does not lose it.
+  const [fromMap] = useState(() => (projectId ? null : backlogLeftByTheStudio()));
+  const local = useLocalBacklogItems(fromMap?.items ?? []);
   const project = useProjectBacklog(projectId || undefined, backlogId || undefined);
   const inProject = !!projectId;
   const { items, addItem, updateItem, deleteItem, reorderItems, clearItems, hasItems } =
@@ -111,6 +115,14 @@ const ProductBacklog: React.FC = () => {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated || !fromMap) return;
+    clearBacklogHandoff();
+    const n = fromMap.items.length;
+    toast.success(`${n} item${n === 1 ? '' : 's'} from your mind map. Save to an Initiative to keep them.`);
+    fromMap.notes.forEach((note) => toast.info(note));
+  }, [isAuthenticated, fromMap]);
 
   if (isAuthenticated === null || (projectId && isLoadingItems)) {
     return (
