@@ -25,8 +25,9 @@ const JourneyMapPage = () => {
             </Link>
             <h1 className="text-3xl font-bold text-foreground md:text-4xl">Journey Map Studio</h1>
             <p className="mt-2 max-w-2xl text-muted-foreground">
-              Walk a persona through their journey, one stage at a time. The coach helps you describe what they are
-              doing, thinking and feeling, then surface the pains and opportunities, in your own words.
+              Walk a persona through their journey, one stage at a time. Say what they are trying to do, name each
+              stage as something they do, then list their actions and what they think and feel. The coach helps you
+              surface the pains and opportunities, in your own words.
             </p>
           </div>
         </section>

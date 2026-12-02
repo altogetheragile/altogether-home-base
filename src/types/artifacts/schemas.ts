@@ -20,11 +20,15 @@ const actor = z.object({ id: z.string(), label: str, impacts: z.array(impact).de
 export const impactMapSchema = z.object({ goal: str, actors: z.array(actor).default([]) }).passthrough();
 
 // ── Journey Map ──────────────────────────────────────────────────────────────
+// Actions replaced the single "doing" text on 2 December 2026; a map saved before still has doing
 const journeyStage = z.object({
-  id: z.string(), name: str, doing: str, thinking: str, feeling: str, pains: str, opportunities: str,
+  id: z.string(), name: str,
+  actions: z.array(z.object({ id: z.string(), text: str }).passthrough()).optional(), doing: str.optional(),
+  thinking: str, feeling: str, pains: str, opportunities: str,
 }).passthrough();
 export const journeyMapSchema = z.object({
-  personaName: str, personaRef: z.string().optional(), stages: z.array(journeyStage).default([]),
+  personaName: str, personaRef: z.string().optional(), scenario: str.optional(), expectations: str.optional(),
+  stages: z.array(journeyStage).default([]),
 }).passthrough();
 
 // ── User Story Map (backbone -> stories -> smaller stories, sliced Now / Next / Later) ──
