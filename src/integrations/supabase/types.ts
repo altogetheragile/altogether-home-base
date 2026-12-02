@@ -330,6 +330,42 @@ export type Database = {
         }
         Relationships: []
       }
+      backlog_item_dependencies: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          depends_on_id: string
+          item_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          depends_on_id: string
+          item_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          depends_on_id?: string
+          item_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "backlog_item_dependencies_depends_on_id_fkey"
+            columns: ["depends_on_id"]
+            isOneToOne: false
+            referencedRelation: "backlog_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "backlog_item_dependencies_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "backlog_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       backlog_items: {
         Row: {
           acceptance_criteria: string[] | null
@@ -341,6 +377,7 @@ export type Database = {
           epic: string | null
           estimated_effort: number | null
           estimated_value: number | null
+          external_ids: Json
           id: string
           item_type: string | null
           parent_item_id: string | null
@@ -367,6 +404,7 @@ export type Database = {
           epic?: string | null
           estimated_effort?: number | null
           estimated_value?: number | null
+          external_ids?: Json
           id?: string
           item_type?: string | null
           parent_item_id?: string | null
@@ -393,6 +431,7 @@ export type Database = {
           epic?: string | null
           estimated_effort?: number | null
           estimated_value?: number | null
+          external_ids?: Json
           id?: string
           item_type?: string | null
           parent_item_id?: string | null
