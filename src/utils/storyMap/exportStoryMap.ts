@@ -1,14 +1,16 @@
-import { StoryMap } from '@/types/storyMap';
+import { StoryMap, sliceLabel } from '@/types/storyMap';
 
 export const toJson = (m: StoryMap): string => JSON.stringify(m, null, 2);
 
 export const toMarkdown = (m: StoryMap): string => {
   const lines: string[] = ['# User Story Map', ''];
-  const sliceName = (id: string | null): string =>
-    id ? (m.slices.find((s) => s.id === id)?.name || 'Not sliced') : 'Not sliced';
+  const sliceName = (id: string | null): string => {
+    const i = id ? m.slices.findIndex((s) => s.id === id) : -1;
+    return i < 0 ? 'Not sliced' : sliceLabel(m.slices[i], i);
+  };
 
-  m.slices.forEach((s) => {
-    if (s.productGoal) lines.push(`**${s.name || 'Slice'} Product Goal:** ${s.productGoal}`);
+  m.slices.forEach((s, i) => {
+    if (s.name.trim() || s.productGoal) lines.push(`**${sliceLabel(s, i)}**${s.productGoal ? `. Product Goal: ${s.productGoal}` : ''}`);
   });
   if (m.slices.some((s) => s.productGoal)) lines.push('');
 

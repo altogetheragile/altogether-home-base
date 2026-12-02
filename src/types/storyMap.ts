@@ -62,6 +62,9 @@ export interface BackboneStep {
 
 export interface Slice {
   id: string;
+  /** The slice's outcome: "Visitors can plan their trip". Empty until named. Its position (Now,
+   *  Next, Later) is never stored: it is where the slice sits (slicePosition). The field keeps its
+   *  first name so saved maps still read. */
   name: string;
   productGoal: string;
 }
@@ -83,15 +86,29 @@ export const newSlice = (name = '', productGoal = ''): Slice => ({ id: newId(), 
 
 export const SLICE_NAMES = ['Now', 'Next', 'Later'];
 
+/** Where a slice sits: Now, Next, Later, then Later 2, Later 3. Moving a slice up changes it. */
+export const slicePosition = (index: number): string => (index < 3 ? SLICE_NAMES[index] : `Later ${index - 1}`);
+
+/** "Now: Visitors can plan their trip", or just "Now" until the outcome is named. */
+export const sliceLabel = (s: Pick<Slice, 'name'>, index: number): string =>
+  s.name.trim() ? `${slicePosition(index)}: ${s.name.trim()}` : slicePosition(index);
+
+/** A name that is only a position (from before slices were named by outcome) is no outcome at all. */
+const POSITION_ONLY = /^(now|next|later|near|far|later \d+|slice \d+)$/i;
+export const outcomeOf = (name: string): string => (POSITION_ONLY.test(name.trim()) ? '' : name.trim());
+
+const threeSlices = () => SLICE_NAMES.map(() => newSlice());
+
 export const emptyStoryMap = (): StoryMap => ({
   version: 2,
   backbone: [newBackboneStep()],
-  slices: SLICE_NAMES.map((n) => newSlice(n)),
+  slices: threeSlices(),
 });
 
 /** The theme park from the deck's example (slide 23), sliced. */
 export const exampleStoryMap = (): StoryMap => {
-  const [now, next, later] = SLICE_NAMES.map((n) => newSlice(n));
+  const [now, next, later] = threeSlices();
+  now.name = 'Families can buy their tickets before they come';
   now.productGoal = 'We believe buying tickets online for families will fill the park on opening weekend. We will know when 500 tickets sell in advance.';
   const s = (title: string, ...smaller: Array<[string, Slice]>): MapStory => ({
     id: newId(), title, smaller: smaller.map(([t, sl]) => newSmallStory(sl.id, t)),
@@ -126,7 +143,7 @@ const rec = (v: unknown) => (v ?? {}) as Record<string, unknown>;
 const atLeastOne = (stories: MapStory[]): MapStory[] => (stories.length > 0 ? stories : [newMapStory()]);
 
 const parseSlices = (raw: unknown): Slice[] =>
-  Array.isArray(raw) ? raw.map((r) => ({ id: idOf(rec(r).id), name: str(rec(r).name), productGoal: str(rec(r).productGoal) })) : [];
+  Array.isArray(raw) ? raw.map((r) => ({ id: idOf(rec(r).id), name: outcomeOf(str(rec(r).name)), productGoal: str(rec(r).productGoal) })) : [];
 
 /** Reads a saved map, including the two-tier shape maps were saved in before (Patton's activities,
  *  cards and releases). An old activity becomes a backbone step with ONE story whose title is left
@@ -155,7 +172,7 @@ export const parseStoryMap = (raw: unknown): StoryMap | null => {
     }));
     return {
       version: 2,
-      slices: slices.length > 0 ? slices : SLICE_NAMES.map((n) => newSlice(n)),
+      slices: slices.length > 0 ? slices : threeSlices(),
       backbone: backbone.length > 0 ? backbone : [newBackboneStep()],
     };
   }
@@ -164,7 +181,7 @@ export const parseStoryMap = (raw: unknown): StoryMap | null => {
   const releases = parseSlices(o.releases);
   const ids = new Set(releases.map((r) => r.id));
   const goal = str(o.productGoal);
-  const slices = releases.length > 0 ? releases : SLICE_NAMES.map((n) => newSlice(n));
+  const slices = releases.length > 0 ? releases : threeSlices();
   if (goal && !slices[0].productGoal) slices[0] = { ...slices[0], productGoal: goal };
   const activities = Array.isArray(o.activities) ? o.activities : [];
   const backbone: BackboneStep[] = activities.map((a) => {
