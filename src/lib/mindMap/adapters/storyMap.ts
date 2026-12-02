@@ -17,6 +17,9 @@ import {
   Slice,
   SLICE_NAMES,
   newSlice,
+  outcomeOf,
+  slicePosition,
+  sliceLabel,
   parseStoryMap,
 } from '@/types/storyMap';
 import { MindNode, mindNode } from '../tree';
@@ -24,10 +27,15 @@ import { MindNode, mindNode } from '../tree';
 export const SLICES_BRANCH = 'Slices';
 const GOAL_PREFIX = 'Product Goal: ';
 const TAG = /\s*\[([^\]]+)\]\s*$/;
+const POSITIONED = /^(?:now|next|later(?: \d+)?|near|far)\s*:\s*(.+)$/i;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const storyMapToMindMap = (map: StoryMap, title = 'User Story Map'): MindNode => {
-  const sliceName = (id: string | null) => (id ? map.slices.find((s) => s.id === id)?.name : undefined);
+  // A detail's tag is its slice's position, short enough to type: "Pay online [Now]"
+  const sliceName = (id: string | null) => {
+    const i = id ? map.slices.findIndex((s) => s.id === id) : -1;
+    return i < 0 ? undefined : slicePosition(i);
+  };
   const steps = map.backbone.map((step) =>
     mindNode(step.name, step.stories.map((story) =>
       mindNode(story.title, story.smaller.map((c) => {
@@ -36,8 +44,8 @@ export const storyMapToMindMap = (map: StoryMap, title = 'User Story Map'): Mind
       }), undefined, story.id),
     ), undefined, step.id),
   );
-  const slices = mindNode(SLICES_BRANCH, map.slices.map((s) =>
-    mindNode(s.name, s.productGoal ? [mindNode(`${GOAL_PREFIX}${s.productGoal}`)] : [], undefined, s.id),
+  const slices = mindNode(SLICES_BRANCH, map.slices.map((s, i) =>
+    mindNode(sliceLabel(s, i), s.productGoal ? [mindNode(`${GOAL_PREFIX}${s.productGoal}`)] : [], undefined, s.id),
   ));
   return mindNode(title, [...steps, slices]);
 };
@@ -64,16 +72,21 @@ export const mindMapToStoryMap = (root: MindNode): StoryMapImport => {
   slicesBranch?.children.forEach((s) => {
     const goalNode = s.children[0];
     const goal = (goalNode?.text ?? s.note ?? '').replace(/^product goal\s*:\s*/i, '');
-    slices.push({ id: keepId(s), name: s.text || `Slice ${slices.length + 1}`, productGoal: goal });
+    // "Now: Visitors can plan their trip": the position is where it sits, the rest is its outcome
+    const text = s.text.trim();
+    const named = POSITIONED.exec(text);
+    slices.push({ id: keepId(s), name: named ? named[1].trim() : outcomeOf(text), productGoal: goal });
   });
-  if (slices.length === 0) SLICE_NAMES.forEach((n) => slices.push(newSlice(n)));
+  if (slices.length === 0) SLICE_NAMES.forEach(() => slices.push(newSlice()));
 
-  const sliceFor = (name: string): string => {
-    const found = slices.find((s) => s.name.toLowerCase() === name.toLowerCase());
+  // A tag names a slice by its position ("Now") or its outcome
+  const sliceFor = (tag: string): string => {
+    const t = tag.toLowerCase();
+    const found = slices.find((s, i) => slicePosition(i).toLowerCase() === t || (s.name && s.name.toLowerCase() === t));
     if (found) return found.id;
-    const added = newSlice(name);
+    const added = newSlice(outcomeOf(tag));
     slices.push(added);
-    notes.push(`Added a slice called "${name}" because a story was tagged with it.`);
+    notes.push(`Added a slice for "${tag}" because a detail was tagged with it.`);
     return added.id;
   };
 

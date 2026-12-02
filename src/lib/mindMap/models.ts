@@ -60,7 +60,7 @@ export const MIND_MAP_MODELS: MindMapModel[] = [
         text: 'Slices',
         levels: [
           { label: 'Slices', question: 'How will you slice the map: Now, Next, Later?' },
-          { label: 'Slice', question: 'What is the next slice, after this one?' },
+          { label: 'Slice', question: 'What outcome does this slice give? Write it after its place: "Now: Visitors can plan their trip".' },
           { label: 'Product Goal', question: 'What is the Product Goal for this slice? We believe [this slice] for [whom] will [outcome].' },
         ],
       },

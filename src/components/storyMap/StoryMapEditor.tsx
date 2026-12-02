@@ -23,6 +23,8 @@ import {
   CARD_COACH,
   TIERS,
   tierHint,
+  slicePosition,
+  sliceLabel,
   PRODUCT_GOAL_PROMPT,
   emptyStoryMap,
   exampleStoryMap,
@@ -127,7 +129,7 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
 
   const setSlice = (id: string, patch: { name?: string; productGoal?: string }) =>
     setMap((m) => ({ ...m, slices: m.slices.map((sl) => (sl.id === id ? { ...sl, ...patch } : sl)) }));
-  const addSlice = () => setMap((m) => ({ ...m, slices: [...m.slices, newSlice(`Slice ${m.slices.length + 1}`)] }));
+  const addSlice = () => setMap((m) => ({ ...m, slices: [...m.slices, newSlice()] }));
   /** When Now is met, Next moves up to become Now. */
   const moveSlice = (id: string, dir: -1 | 1) =>
     setMap((m) => {
@@ -241,7 +243,9 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
       return;
     }
     const { slice, ordered } = nowSlice(map);
-    const label = slice?.name || 'Now';
+    const label = slice ? sliceLabel(slice, 0) : 'Now';
+    // The backlog's timebox chip: the outcome, which stays true when the slice later moves
+    const release = slice?.name.trim() || 'Now';
     if (!slice || ordered.length === 0) {
       toast.info(`Put some details in the ${label} slice first, then send it to the backlog.`);
       return;
@@ -280,19 +284,19 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
       let created = 0;
       for (const { step, story, item } of ordered) {
         if (!made.has(step.id)) {
-          const id = await insert({ title: short(step.name.trim() || TIERS.activity.name), item_type: 'epic', source, target_release: label });
+          const id = await insert({ title: short(step.name.trim() || TIERS.activity.name), item_type: 'epic', source, target_release: release });
           made.set(step.id, id);
           links.push({ from_id: `${artifactId}#step:${step.id}`, to_id: id });
           // The slice's Product Goal travels with what it sent, for the backlog to show
           links.push({ from_id: `${artifactId}#slice:${slice.id}`, to_id: id });
         }
         if (!made.has(story.id)) {
-          const id = await insert({ title: short(story.title.trim() || step.name.trim() || TIERS.task.name), item_type: 'feature', parent_item_id: made.get(step.id), source, target_release: label });
+          const id = await insert({ title: short(story.title.trim() || step.name.trim() || TIERS.task.name), item_type: 'feature', parent_item_id: made.get(step.id), source, target_release: release });
           made.set(story.id, id);
           links.push({ from_id: `${artifactId}#story:${story.id}`, to_id: id });
         }
         const text = item.title.trim();
-        const id = await insert({ title: short(text), description: text, item_type: 'story', parent_item_id: made.get(story.id), source, target_release: label });
+        const id = await insert({ title: short(text), description: text, item_type: 'story', parent_item_id: made.get(story.id), source, target_release: release });
         links.push({ from_id: `${artifactId}#small:${item.id}`, to_id: id });
         created++;
       }
@@ -342,7 +346,7 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
         )}
         {isArtifact && (
           <Button size="sm" disabled={pushing} onClick={pushToBacklog}>
-            <ArrowUpRight className="mr-1.5 h-4 w-4" /> {pushing ? 'Sending...' : `Send ${map.slices[0]?.name || 'Now'} to Backlog`}
+            <ArrowUpRight className="mr-1.5 h-4 w-4" /> {pushing ? 'Sending...' : 'Send Now to Backlog'}
           </Button>
         )}
         {isArtifact && saveStatus !== 'idle' && (
@@ -443,21 +447,25 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
                     <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{NOT_SLICED}</span>
                   ) : (
                     <>
-                      <input
-                        value={row.name}
-                        placeholder="Slice..."
-                        aria-label="Slice name"
-                        onChange={(e) => setSlice(row.id!, { name: e.target.value })}
-                        className="sm-edit w-24 bg-transparent text-sm font-bold uppercase tracking-wide focus:outline-none"
-                        style={{ color: '#E08A4E' }}
-                      />
-                      <span className="sm-export-only w-24 text-sm font-bold uppercase tracking-wide" style={{ color: '#E08A4E' }}>{row.name}</span>
+                      <div className="w-56 shrink-0">
+                        <span className="text-sm font-bold uppercase tracking-wide" style={{ color: '#E08A4E' }}>{slicePosition(row.index)}</span>
+                        <AutoTextarea
+                          value={row.name}
+                          placeholder="Its outcome: who can now do what..."
+                          aria-label={`${slicePosition(row.index)} outcome`}
+                          title="Name the slice by its outcome, not 'Release 1'"
+                          rows={1}
+                          onChange={(e) => setSlice(row.id!, { name: e.target.value.replace(/\n/g, ' ') })}
+                          className="sm-edit w-full resize-none overflow-hidden bg-transparent text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-muted-foreground/60 focus:outline-none"
+                        />
+                        <div className="sm-export-only text-sm font-semibold text-slate-900">{row.name}</div>
+                      </div>
                       <div className="min-w-[16rem] flex-1">
                         <span className="text-[10px] font-bold uppercase tracking-wide" style={{ color: TEAL }}>Product Goal</span>
                         <AutoTextarea
                           value={row.productGoal ?? ''}
                           placeholder={PRODUCT_GOAL_PROMPT}
-                          aria-label={`${row.name || 'Slice'} Product Goal`}
+                          aria-label={`${slicePosition(row.index)} Product Goal`}
                           rows={1}
                           onChange={(e) => setSlice(row.id!, { productGoal: e.target.value })}
                           className="sm-edit w-full resize-none overflow-hidden bg-transparent text-sm text-slate-900 placeholder:text-muted-foreground/60 focus:outline-none"
@@ -513,7 +521,7 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
                           >
                             <option value="">{NOT_SLICED}</option>
                             {map.slices.map((sl) => (
-                              <option key={sl.id} value={sl.id}>{sl.name || 'Slice'}</option>
+                              <option key={sl.id} value={sl.id}>{slicePosition(map.slices.indexOf(sl))}</option>
                             ))}
                           </select>
                           {coachFor === card.id && (

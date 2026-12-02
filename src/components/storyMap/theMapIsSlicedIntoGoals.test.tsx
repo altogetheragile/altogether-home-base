@@ -18,8 +18,8 @@ vi.mock('sonner', () => ({ toast: { info: vi.fn(), success: vi.fn(), error: vi.f
 const MAP: StoryMap = {
   version: 2,
   slices: [
-    { id: 'now', name: 'Now', productGoal: 'We believe online tickets will fill opening weekend.' },
-    { id: 'next', name: 'Next', productGoal: '' },
+    { id: 'now', name: 'Families can buy tickets online', productGoal: 'We believe online tickets will fill opening weekend.' },
+    { id: 'next', name: 'Members skip the queue', productGoal: '' },
   ],
   backbone: [{ id: 'b1', name: 'Plan the visit', stories: [{ id: 's1', title: 'Purchase tickets', smaller: [
     { id: 'x1', title: 'Select ticket', sliceId: 'now' },
@@ -60,12 +60,20 @@ describe('the map is sliced into goals', () => {
     expect(smaller()).toEqual(['Check out securely', 'Select ticket']);
   });
 
+  it('names each slice by its outcome; Now, Next and Later are where it sits', () => {
+    show();
+    expect((screen.getByLabelText('Now outcome') as HTMLTextAreaElement).value).toBe('Families can buy tickets online');
+    expect((screen.getByLabelText('Next outcome') as HTMLTextAreaElement).value).toBe('Members skip the queue');
+  });
+
   it('sends the slice at the top, and Next becomes Now when moved up', () => {
     show();
     expect(screen.getByRole('button', { name: /Send Now to Backlog/ })).toBeTruthy();
     const next = screen.getByLabelText('Next Product Goal').closest('div')!.parentElement!;
     fireEvent.click(within(next).getByLabelText('Move slice up'));
-    expect(screen.getByRole('button', { name: /Send Next to Backlog/ })).toBeTruthy();
+    // The outcome moves with the slice; the position is where it now sits
+    expect((screen.getByLabelText('Now outcome') as HTMLTextAreaElement).value).toBe('Members skip the queue');
+    expect((screen.getByLabelText('Next outcome') as HTMLTextAreaElement).value).toBe('Families can buy tickets online');
   });
 
   it('adds a smaller story straight into the slice it was added in', () => {

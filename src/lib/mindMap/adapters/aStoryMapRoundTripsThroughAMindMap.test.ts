@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { exampleStoryMap } from '@/types/storyMap';
+import { exampleStoryMap, parseStoryMap, sliceLabel } from '@/types/storyMap';
 import { storyMapToMindMap, mindMapToStoryMap } from './storyMap';
 import { toFreeMind, fromFreeMind } from '../freemind';
 import { fromMarkdownOutline } from '../markdown';
@@ -36,20 +36,33 @@ describe('a Story Map round-trips through a mind map', () => {
     const { map, title, notes } = mindMapToStoryMap(tree);
     expect(title).toBe('Zoo day out');
     const smaller = map.backbone[0].stories[0].smaller;
-    const nameOf = (id: string | null) => map.slices.find((s) => s.id === id)?.name ?? null;
-    expect(smaller.map((c) => [c.title, nameOf(c.sliceId)])).toEqual([
+    const labelOf = (id: string | null) => {
+      const i = map.slices.findIndex((s) => s.id === id);
+      return i < 0 ? null : sliceLabel(map.slices[i], i);
+    };
+    expect(smaller.map((c) => [c.title, labelOf(c.sliceId)])).toEqual([
       ['Pay online', 'Now'],
-      ['Family discount', 'Someday'],
+      ['Family discount', 'Next: Someday'],
       ['Gift vouchers', null],
     ]);
-    expect(map.slices.map((s) => s.name)).toEqual(['Now', 'Someday']);
     expect(map.slices[0].productGoal).toBe('A family can get in');
-    expect(notes).toEqual(['Added a slice called "Someday" because a story was tagged with it.']);
+    expect(notes).toEqual(['Added a slice for "Someday" because a detail was tagged with it.']);
+  });
+
+  it('carries each slice\'s outcome on the Slices branch, and tags details by position', () => {
+    const sm = parseStoryMap({ version: 2,
+      slices: [{ id: 'n', name: 'Visitors can plan their trip', productGoal: 'g' }, { id: 'x', name: '', productGoal: '' }],
+      backbone: [{ id: 'b', name: 'Plan', stories: [{ id: 's', title: 'Tickets', smaller: [{ id: 'c', title: 'Pay online', sliceId: 'n' }] }] }] })!;
+    const tree = storyMapToMindMap(sm);
+    expect(tree.children[1].children.map((c) => c.text)).toEqual(['Now: Visitors can plan their trip', 'Next']);
+    expect(tree.children[0].children[0].children[0].text).toBe('Pay online [Now]');
+    const back = mindMapToStoryMap(tree).map;
+    expect(back.slices.map((s) => s.name)).toEqual(['Visitors can plan their trip', '']);
   });
 
   it('with no Slices branch, starts from Now, Next and Later', () => {
     const { map } = mindMapToStoryMap(fromMarkdownOutline('# Map\n- Arrive\n  - Park\n    - Find a space [Next]'));
-    expect(map.slices.map((s) => s.name)).toEqual(['Now', 'Next', 'Later']);
+    expect(map.slices.map((s, i) => sliceLabel(s, i))).toEqual(['Now', 'Next', 'Later']);
   });
 
   it('keeps nodes deeper than a smaller story, and says where they went', () => {

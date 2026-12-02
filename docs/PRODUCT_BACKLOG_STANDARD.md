@@ -101,7 +101,7 @@ The Story Map takes its structure from Jeff Patton (*User Story Mapping*). Agree
 1. **A story is a conversation, not a document.** The card is a reminder to talk; shared understanding matters more than written detail. "As a ..., I want ..., so that ..." is a useful way to start the conversation, not a requirement.
 2. **Titles are verbs.** "Check a dish for allergens", not "Allergens".
 3. **Split thin and end to end.** A little of every activity first, then depth: the walking skeleton. Slices cut across details only, so every activity keeps something in the first slice.
-4. **Slices are named by outcome.** "Now: Visitors can plan their trip", not "Release 1". Now, Next and Later are the positions; the outcome is the slice's name and its Product Goal.
+4. **Slices are named by outcome.** "Now: Visitors can plan their trip", not "Release 1". Now, Next and Later are the positions, set by where a slice sits and never typed; the outcome is what the team writes, and it moves with the slice. Each slice also carries its Product Goal. In the app (2 December 2026): `slicePosition` and `sliceLabel` in `src/types/storyMap.ts`; a detail's mind map tag is its position, `[Now]`; a backlog item's `target_release` is the outcome.
 5. **Acceptance criteria and the Definition of Done stay separate.** Criteria belong to one story and are written Given / When / Then where that helps. The Definition of Done is the bar for every item.
 
 ### Fields For A Product Or Course
@@ -211,6 +211,5 @@ The SAFe entries are from knowledge of SAFe, not checked against its glossary.
 ## Open Questions
 
 - Whether "Released" becomes a status in `backlog_items` with an environment, or stays the Zoo Game's.
-- Renaming the Story Map's tiers in the app (Backbone step, Story, Smaller story) to Activity, User task, Detail, and naming slices by outcome. Code changes in the Story Map tool and Mind Map Studio's Story Map model.
 - Whether the title limit is 120 or 200 characters. 200 is proposed: it is what Coaching Studio already uses, and it is inside Azure DevOps's 255. Jira's limit was not found in its docs.
 - Whether the old `user_stories`, `epics` and `features` tables (5 stories and 3 epics on 1 December 2026) are folded into `backlog_items` (proposed) or left as they are.

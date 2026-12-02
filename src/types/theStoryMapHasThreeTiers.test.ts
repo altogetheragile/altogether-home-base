@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseStoryMap, nowSlice, exampleStoryMap, emptyStoryMap } from './storyMap';
+import { parseStoryMap, nowSlice, exampleStoryMap, emptyStoryMap, sliceLabel, slicePosition } from './storyMap';
 import { validateArtifactData } from './artifacts/schemas';
 
 // The Story Map as Al teaches it (Cohn's three tiers, Scrum Master Exercises deck slides 21-23):
@@ -8,8 +8,17 @@ import { validateArtifactData } from './artifacts/schemas';
 // two rows above, and an old two-tier map keeps every card.
 
 describe('the story map has three tiers', () => {
-  it('starts with Now, Next and Later', () => {
-    expect(emptyStoryMap().slices.map((s) => s.name)).toEqual(['Now', 'Next', 'Later']);
+  it('starts with Now, Next and Later, each waiting for its outcome', () => {
+    const m = emptyStoryMap();
+    expect(m.slices.map((s, i) => sliceLabel(s, i))).toEqual(['Now', 'Next', 'Later']);
+    expect(m.slices.map((s) => s.name)).toEqual(['', '', '']);
+  });
+
+  it('labels a slice by position and outcome, and reads old position-only names as no outcome yet', () => {
+    expect(sliceLabel({ name: 'Visitors can plan their trip' }, 0)).toBe('Now: Visitors can plan their trip');
+    expect(slicePosition(3)).toBe('Later 2');
+    const m = parseStoryMap({ version: 2, slices: [{ id: 'a', name: 'Now', productGoal: '' }, { id: 'b', name: 'Slice 4', productGoal: '' }, { id: 'c', name: 'MVP', productGoal: '' }], backbone: [] })!;
+    expect(m.slices.map((s) => s.name)).toEqual(['', '', 'MVP']);
   });
 
   it('reads an old two-tier map without losing a card or its release', () => {
@@ -67,7 +76,7 @@ describe('the story map has three tiers', () => {
         ] }] },
       ] })!;
     const { slice, ordered } = nowSlice(m);
-    expect(slice.name).toBe('Now');
+    expect(slice.id).toBe('now');
     expect(ordered.map((o) => o.item.title)).toEqual(['Select ticket', 'Enter gate', 'Check out']);
   });
 
