@@ -505,7 +505,7 @@ const STATIC_PAGES = {
   },
   '/ai-tools': {
     title: 'AI Tools - Altogether Agile',
-    description: 'Free AI-powered agile tools to support your team. Business model canvas generator and more.',
+    description: 'Coached tools for every stage from idea to value: vision, personas, journey and story maps, backlog, retrospectives, probes and benefits.',
   },
   '/impact-map': {
     title: 'Impact Map Builder - Altogether Agile',

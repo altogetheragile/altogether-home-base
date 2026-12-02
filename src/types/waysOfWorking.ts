@@ -1,4 +1,4 @@
-// Retro Coach and Ways of Working (see VISION_TO_VALUE.md 6.10). The Operate stage:
+// Ways of Working, with its retro coach (see VISION_TO_VALUE.md 6.10). The Operate stage:
 // working agreements plus short coached retrospectives that produce one improvement
 // action at a time. Standing stretch: "What works well that we have quietly become
 // afraid to change?"

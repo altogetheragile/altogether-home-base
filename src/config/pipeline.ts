@@ -1,3 +1,5 @@
+import { colors } from '@/theme/colors';
+
 // Pipeline Registry — the single declarative source of truth for the
 // "Vision to Value" pipeline (see docs/VISION_TO_VALUE.md section 5.4).
 //
@@ -43,6 +45,20 @@ export const STAGES: StageDef[] = [
   { id: 'outputs', label: 'Outputs', question: 'Which output options are we testing, and what would kill each?' },
   { id: 'outcomes', label: 'Outcomes and Value', question: 'The numbers moved; did anything actually change?' },
 ];
+
+/** One tint per stage, so colour teaches the journey: warm while intent cascades down, teal as
+ *  evidence returns up. Each is at least 4.5:1 on white, so it can carry text either way round. */
+export const STAGE_TINTS: Record<PipelineStage, string> = {
+  intent: '#A84F00',
+  scope: '#A4482A',
+  approach: '#7A5230',
+  operate: colors.midTeal,
+  outputs: '#1F6E8C',
+  outcomes: colors.deepTeal,
+};
+
+/** A tool that serves every stage has no one home on the journey. */
+export const servesEveryStage = (t: PipelineToolDef): boolean => STAGES.every((s) => t.stages.includes(s.id));
 
 export const PIPELINE: PipelineToolDef[] = [
   // --- Live ---
@@ -98,7 +114,7 @@ export const PIPELINE: PipelineToolDef[] = [
   { key: 'probe-tracker', name: 'Probe Tracker', route: '/probes', viewerCase: 'probe-tracker', stages: ['outputs'], allowedLinkKinds: ['tests'], status: 'live' },
   { key: 'benefits-scorecard', name: 'Benefits Scorecard', route: '/benefits', viewerCase: 'benefits-scorecard', stages: ['outcomes'], allowedLinkKinds: ['measures'], status: 'live' },
   { key: 'coaching-session', name: 'Coaching Studio', route: '/coach', viewerCase: 'coaching-session', stages: ['intent', 'scope', 'approach', 'operate', 'outputs', 'outcomes'], allowedLinkKinds: ['derived_from'], status: 'live' },
-  { key: 'ways-of-working', name: 'Retro Coach and Ways of Working', route: '/ways-of-working', viewerCase: 'ways-of-working', stages: ['operate'], allowedLinkKinds: ['derived_from'], status: 'live' },
+  { key: 'ways-of-working', name: 'Ways of Working', route: '/ways-of-working', viewerCase: 'ways-of-working', stages: ['operate'], allowedLinkKinds: ['derived_from'], status: 'live' },
   { key: 'journey-map', name: 'Journey Map Studio', route: '/journey-map', viewerCase: 'journey-map', stages: ['scope'], allowedLinkKinds: ['derived_from'], status: 'live' },
   { key: 'story-map', name: 'User Story Map', route: '/story-map', viewerCase: 'story-map', stages: ['scope', 'approach'], allowedLinkKinds: ['derived_from'], status: 'live' },
 ];
