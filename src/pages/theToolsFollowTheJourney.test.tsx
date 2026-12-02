@@ -24,7 +24,7 @@ describe('the tools follow the journey', () => {
 
   it('names each tool as the registry does, so the stepper and the cards agree', () => {
     show();
-    for (const t of live) expect(screen.getAllByRole('heading', { name: t.name }).length).toBeGreaterThan(0);
+    for (const t of live.filter((x) => x.key !== 'coaching-session')) expect(screen.getAllByRole('heading', { name: t.name }).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Project Modelling Canvas|Retro Coach and Ways of Working/)).toBeNull();
   });
 
@@ -77,5 +77,11 @@ describe('the tools follow the journey', () => {
     show();
     expect(screen.queryByRole('heading', { name: 'Mind Map Studio' })).toBeNull();
     settings.show_mind_maps = true;
+  });
+
+  it('keeps only a pointer to Coaching Studio, which has its own entry under Resources', () => {
+    show();
+    expect(screen.queryByRole('heading', { name: 'Coaching Studio' })).toBeNull();
+    expect(screen.getByRole('link', { name: /Start With The Coaching Studio/ })).toHaveAttribute('href', '/coach');
   });
 });

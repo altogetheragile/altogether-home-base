@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import type { SiteSettings } from '@/lib/site-settings';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/about' }));
@@ -58,5 +58,25 @@ describe('the header, signed in', () => {
     render(<Navigation settings={settings} signedIn name="Alun" />);
     const cta = screen.getAllByRole('link', { name: 'Dashboard' })[0];
     expect(cta.getAttribute('href')).toBe('/dashboard');
+  });
+});
+
+// Coaching Studio has its own entry under Resources (2 December 2026). It follows the switch its
+// page is behind, Projects, not AI Tools: the hub can be hidden while the coach is public.
+describe('Coaching Studio under Resources', () => {
+  const links = () => screen.queryAllByRole('link', { name: 'Coaching Studio' });
+
+  it('is there while Projects is on, even with AI Tools off', () => {
+    render(<Navigation settings={{ show_protected_projects: true, show_ai_tools: false } as SiteSettings} />);
+    fireEvent.click(screen.getByRole('button', { name: /Resources/ }));
+    expect(links().length).toBeGreaterThan(0);
+    expect(links()[0]).toHaveAttribute('href', '/coach');
+    expect(screen.queryAllByRole('link', { name: 'AI Tools' })).toHaveLength(0);
+  });
+
+  it('is not there while Projects is off', () => {
+    render(<Navigation settings={{ show_protected_projects: false } as SiteSettings} />);
+    fireEvent.click(screen.getByRole('button', { name: /Resources/ }));
+    expect(links()).toHaveLength(0);
   });
 });

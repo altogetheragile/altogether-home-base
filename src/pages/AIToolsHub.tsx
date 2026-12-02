@@ -125,8 +125,6 @@ const SECTION_IDS = STAGES.map((s) => sectionId(s.id));
 const AIToolsHub = () => {
   const active = useActiveSection(SECTION_IDS);
   const frontDoor = toolByKey(FRONT_DOOR)!;
-  const frontCard = cardFor(FRONT_DOOR)!;
-  const { icon: FrontIcon } = getToolVisual(FRONT_DOOR);
   const anyStage = toolsAt("any");
   const { settings } = useSiteSettings();
   const extras = HUB_EXTRAS.filter((x) => (settings as Record<string, unknown> | undefined)?.[`show_${x.feature}`] === true);
@@ -170,25 +168,8 @@ const AIToolsHub = () => {
           <p className="mb-8 text-sm text-muted-foreground">
             Stages 1 to 3 set the direction. Stages 4 to 6 bring the evidence back, so you can tell whether it worked.
           </p>
-
-          {/* The front door: it serves every stage, so it sits above them */}
-          <Link
-            to={frontDoor.route}
-            className="group mb-12 flex flex-col gap-4 rounded-xl border-2 p-6 transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 sm:flex-row sm:items-center"
-            style={{ borderColor: `${TEAL}33`, backgroundColor: `${TEAL}08`, ["--tw-ring-color" as string]: TEAL }}
-          >
-            <span className="self-start rounded-lg p-3" style={{ backgroundColor: `${TEAL}14` }}>
-              <FrontIcon className="h-8 w-8" style={{ color: TEAL }} aria-hidden />
-            </span>
-            <div className="flex-1">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Every stage · {frontCard.mode}</p>
-              <h2 className="text-2xl" style={{ color: TEAL, fontFamily: fonts.serif, fontWeight: 400 }}>{frontDoor.name}</h2>
-              <p className="mt-1 text-muted-foreground">{frontCard.line}</p>
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-1 font-medium" style={{ color: TEAL }}>
-              Open <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
-            </span>
-          </Link>
+          {/* Coaching Studio has its own way in, under Resources (Al, 2 December 2026). The hub keeps
+              only the hero button, so a newcomer still has a first step. */}
 
           {STAGES.map((stage, i) => {
             const tint = STAGE_TINTS[stage.id];
