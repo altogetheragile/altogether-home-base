@@ -110,6 +110,12 @@ export const navigationRegistry: CopyRegistry = {
       "path": "show_ai_tools",
       "group": "Inside Resources"
     },
+    "nav.coaching_studio": {
+      "value": "Coaching Studio",
+      "label": "Coaching Studio link",
+      "hint": "Inside the Resources drop-down. Shown while Projects is switched on in Admin, because its page is behind that switch.",
+      "group": "Inside Resources"
+    },
     "nav.mind_maps": {
       "value": "Mind Maps",
       "label": "Mind maps link",

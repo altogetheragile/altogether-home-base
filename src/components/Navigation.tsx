@@ -25,6 +25,7 @@ const RESOURCE_LINKS = [
   { key: 'nav.blog', label: 'Blog', to: '/blog', flag: 'show_blog' as const },
   { key: 'nav.exams', label: 'Practice Exams', to: '/exams', flag: 'show_exams' as const },
   { key: 'nav.ai_tools', label: 'AI Tools', to: '/ai-tools', flag: 'show_ai_tools' as const },
+  { key: 'nav.coaching_studio', label: 'Coaching Studio', to: '/coach', flag: 'show_protected_projects' as const },
   { key: 'nav.mind_maps', label: 'Mind Maps', to: '/mind-map', flag: 'show_mind_maps' as const },
   { key: 'nav.flow_game', label: 'Flow Game', to: '/flow-game', flag: 'show_flow_game' as const },
   { label: 'Zoo Game', to: '/zoo-game', flag: 'show_zoo_game' as const },
