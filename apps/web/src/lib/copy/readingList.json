@@ -23,7 +23,7 @@
       "hint": "What comes before the business name in the browser tab and in a search result."
     },
     "readingList.meta.description": {
-      "value": "Books we recommend on Scrum, Kanban, product discovery, coaching, facilitation and leading agile teams, grouped by topic.",
+      "value": "Books I recommend on Scrum, Kanban, product discovery, coaching, facilitation and leading agile teams, grouped by topic.",
       "label": "Search description",
       "hint": "The sentence Google shows under the page title in search results. Around 150 to 160 characters; longer is cut off mid-word."
     },
