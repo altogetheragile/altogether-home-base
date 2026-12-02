@@ -15,6 +15,8 @@ import {
   PersonaField,
   PERSONA_FIELDS,
   FIELD_LABELS,
+  PERSONA_STRETCH,
+  personaBasis,
   emptyPersona,
   examplePersona,
   parsePersona,
@@ -26,7 +28,7 @@ import { colors } from '@/theme/colors';
 
 const STORAGE_KEY = 'persona.v1';
 
-const CONTENT_FIELDS: PersonaField[] = ['name', 'role', 'context', 'goals', 'pains', 'behaviours', 'quote'];
+const CONTENT_FIELDS: PersonaField[] = ['name', 'role', 'context', 'goals', 'pains', 'behaviours', 'quote', 'evidence'];
 const personaHasContent = (p: Persona): boolean => CONTENT_FIELDS.some((k) => p[k].trim() !== '');
 
 const loadInitial = (): Persona => {
@@ -214,6 +216,8 @@ export function PersonaEditor({ initialData, artifactId, projectId }: PersonaEdi
         <input ref={importRef} type="file" accept="application/json,.json" className="hidden" onChange={handleImportJson} />
       </div>
 
+      <p className="text-sm italic" style={{ color: colors.deepTeal }}>{PERSONA_STRETCH}</p>
+
       {/* Persona card (exportable) */}
       <div ref={diagramRef} className="rounded-lg border border-border bg-white p-5">
         <div className="rounded-lg p-3 text-white" style={{ backgroundColor: colors.deepTeal }}>
@@ -240,6 +244,13 @@ export function PersonaEditor({ initialData, artifactId, projectId }: PersonaEdi
               />
               <div className="persona-export-only text-lg font-semibold text-white">{persona.name}</div>
             </div>
+            <span
+              data-testid="persona-basis"
+              title={personaBasis(persona).hint}
+              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide ${persona.evidence.trim() ? 'bg-white/20 text-white' : 'bg-amber-300 text-slate-900'}`}
+            >
+              {personaBasis(persona).label.toUpperCase()}
+            </span>
           </div>
           <div className="persona-no-export mt-2 flex items-center gap-3">
             <button

@@ -1,13 +1,14 @@
-import { Persona, FIELD_LABELS, PersonaField } from '@/types/persona';
+import { Persona, FIELD_LABELS, PersonaField, personaBasis } from '@/types/persona';
 
 export const toJson = (p: Persona): string => JSON.stringify(p, null, 2);
 
 export const toMarkdown = (p: Persona): string => {
-  const lines: string[] = ['# Persona', '', `## ${p.name || '(unnamed)'}`, ''];
+  const lines: string[] = ['# Persona', '', `## ${p.name || '(unnamed)'}`, '', `*${personaBasis(p).label}*`, ''];
   (['role', 'context', 'goals', 'pains', 'behaviours'] as PersonaField[]).forEach((k) => {
     if (p[k]) lines.push(`**${FIELD_LABELS[k]}:** ${p[k]}`, '');
   });
   if (p.quote) lines.push(`> ${p.quote}`, '');
+  if (p.evidence) lines.push(`**${FIELD_LABELS.evidence}:** ${p.evidence}`, '');
   return lines.join('\n');
 };
 

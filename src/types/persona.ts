@@ -1,6 +1,11 @@
 // Persona Studio model (see docs/VISION_TO_VALUE.md 6.8). Coached through the
-// "named character" and Jobs to Be Done questions. The stretch "Who would be
+// "named character" (Alan Cooper) and Jobs to Be Done questions. The stretch "Who would be
 // inconvenienced by this succeeding?" lives on the goals field.
+//
+// A persona is only as good as what it is based on (Al, 2 December 2026). "Based on" records who
+// was met, watched or heard from; until it is filled in the card says the persona is assumed, and
+// the standing question asks "Who have you met who is like this?", as the Journey Map asks which
+// stage has no evidence.
 
 import type { CellCoach } from './coaching';
 import { colors } from '@/theme/colors';
@@ -13,6 +18,8 @@ export interface Persona {
   pains: string;
   behaviours: string;
   quote: string;
+  /** What the persona is based on: interviews, observation, support calls, data. Empty = assumed. */
+  evidence: string;
   /** Public URL of an optional persona image/avatar. */
   image: string;
 }
@@ -26,6 +33,7 @@ export const PERSONA_FIELDS: { key: PersonaField; coach: CellCoach }[] = [
   { key: 'goals', coach: { tag: 'GOALS', question: 'What are they trying to get done?', help: 'The jobs they are trying to do, in their own terms (Jobs to Be Done).', stretch: 'Who would be inconvenienced by this person succeeding?', color: '#E08A4E' } },
   { key: 'pains', coach: { tag: 'PAINS', question: 'What frustrates or blocks them?', help: 'The pains, obstacles and frustrations in getting the job done.', stretch: 'Which pain do they complain about but secretly tolerate?', color: '#C2603A' } },
   { key: 'behaviours', coach: { tag: 'BEHAVIOURS', question: 'How do they behave?', help: 'Habits, tools and behaviours relevant to the job.', stretch: 'What do they say they do that differs from what they actually do?', color: '#9C8A6A' } },
+  { key: 'evidence', coach: { tag: 'BASED ON', question: 'What is this persona based on? Who have you met, watched or heard from?', help: 'Interviews, watching people use what exists, support calls, data. Without it, the persona is an assumption to test.', stretch: 'Who have you met who is like this?', color: '#2F6F9F' } },
   { key: 'quote', coach: { tag: 'QUOTE', question: 'What might they say?', help: 'A short line in their own voice that captures their attitude.', stretch: 'Would they say this out loud, or only think it?', color: '#6B5FCC' } },
 ];
 
@@ -37,10 +45,19 @@ export const FIELD_LABELS: Record<PersonaField, string> = {
   pains: 'Pains',
   behaviours: 'Behaviours',
   quote: 'Quote',
+  evidence: 'Based on',
   image: 'Image',
 };
 
-export const emptyPersona = (): Persona => ({ name: '', role: '', context: '', goals: '', pains: '', behaviours: '', quote: '', image: '' });
+export const PERSONA_STRETCH = 'Who have you met who is like this?';
+
+/** Whether the persona rests on evidence or is still an assumption to test. */
+export const personaBasis = (p: Pick<Persona, 'evidence'>): { label: string; hint: string } =>
+  p.evidence.trim()
+    ? { label: 'Based on evidence', hint: 'Check it again as you learn more.' }
+    : { label: 'Assumed', hint: 'Say what it is based on, or treat it as a guess to test.' };
+
+export const emptyPersona = (): Persona => ({ name: '', role: '', context: '', goals: '', pains: '', behaviours: '', quote: '', evidence: '', image: '' });
 
 /** The parent in the theme park example: the actor of the Journey Map's example, whose journey
  *  seeds the Story Map's example. One family, followed from persona to backlog. */
@@ -52,6 +69,7 @@ export const examplePersona = (): Persona => ({
   pains: 'Hidden costs, queues at the gate, rides the youngest is too small for, nowhere to eat at lunchtime',
   behaviours: 'Reads reviews from other parents; books ahead when it saves money; packs snacks just in case',
   quote: 'I just want to know what it costs, and that we will not spend half the day queuing.',
+  evidence: 'Six parents interviewed at the gate one Saturday in August; the questions families ask the ticket desk most; reviews from other parents.',
   image: '',
 });
 
@@ -66,6 +84,7 @@ export const parsePersona = (raw: unknown): Persona | null => {
     pains: String(o.pains ?? ''),
     behaviours: String(o.behaviours ?? ''),
     quote: String(o.quote ?? ''),
+    evidence: String(o.evidence ?? ''),
     image: String(o.image ?? ''),
   };
 };
