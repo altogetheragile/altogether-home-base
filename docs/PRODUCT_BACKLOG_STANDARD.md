@@ -30,11 +30,11 @@ Scrum's words come from the 2020 Scrum Guide and mean what the Guide says. The r
 | **Product Goal** | "A future state of the product which can serve as a target for the Scrum Team to plan against." It "is in the Product Backlog." One at a time: "They must fulfill (or abandon) one objective before taking on the next." | Scrum |
 | **Product Backlog** | "An emergent, ordered list of what is needed to improve the product." | Scrum |
 | **Product Backlog item (PBI)** | One entry in the Product Backlog. Refinement adds "details, such as a description, order, and size. Attributes often vary with the domain of work." | Scrum |
-| **Epic, Feature, User Story** | Three levels of PBI, largest to smallest. An Epic is too big for a Sprint and is split into Features; a Feature into User Stories. | Common practice, not the Guide |
+| **Epic, Feature, User Story** | Three levels of PBI, largest to smallest. An Epic is too big for a Sprint and is split into Features; a Feature into User Stories. On a story map they are the activity, the user task and the detail (see "Story Mapping"). | Common practice, not the Guide |
 | **Task** | The Developers' plan for one PBI: "smaller work items of one day or less". It belongs to the Sprint Backlog, not the Product Backlog. | The Guide describes it; "task" is common practice |
 | **Ready** | "Product Backlog items that can be Done by the Scrum Team within one Sprint are deemed ready for selection in a Sprint Planning event." | Scrum |
 | **Done** | The item meets the Definition of Done: "The moment a Product Backlog item meets the Definition of Done, an Increment is born." | Scrum |
-| **Released** | Delivered to its users. Separate from Done: "an Increment may be delivered to stakeholders prior to the end of the Sprint. The Sprint Review should never be considered a gate to releasing value." | Scrum's distinction; "released" as a status is common practice |
+| **Released** | Made available in an environment: test, staging or live. Release and deployment are the same thing here. The Guide does not make the Sprint Review a gate: "an Increment may be delivered to stakeholders prior to the end of the Sprint. The Sprint Review should never be considered a gate to releasing value." | The Guide's wording on delivery; "released" as a status is common practice |
 
 ## A PBI
 
@@ -66,11 +66,47 @@ Two things the table does not hold yet, both needing a migration (Phase 3):
 
 ### Released
 
-Released is a step after Done, not a status in its own right in the table today. Until it is needed outside the Zoo Game, an item that is released is `done` and its `target_release` says where it went.
+Released, deployed, gone live and launched mean the same thing. An item is released **to an environment**, and live production is only one of them: a team may release to a test or staging environment first.
+
+Whether releasing is part of Done depends on the team. If their Definition of Done includes releasing to live, an item is not `done` until it is live. If it does not, releasing is a step after Done.
+
+Neither is a status in the table today. Until it is needed outside the Zoo Game, an item that is released is `done` and its `target_release` says where it went. A future field for the environment (test, staging, live) would let "released to staging" and "released to live" both be recorded.
 
 ### Tasks
 
 Tasks are not PBIs. They are kept out of the Product Backlog. Where a tool produces them before there is a Sprint Backlog to hold them (Mind Map Studio's fourth level), they go into their story's `description` under "Tasks:", one per line, and the person is told.
+
+## Story Mapping
+
+The Story Map takes its structure from Jeff Patton (*User Story Mapping*). Agreed with Al, 1 December 2026. The points about Patton below come from knowledge of his book, not a fresh reading of it.
+
+### Three Tiers
+
+| Tier | On the map | Becomes in the backlog | Size |
+|---|---|---|---|
+| **Activity** | Along the top, in the order the user does them: the backbone | Epic | Too big to build |
+| **User task** | Beneath its activity, left to right in the order the user does them | Feature | About a Sprint, or more |
+| **Detail** | Beneath its user task: the variations, exceptions and "what about" cases | User Story | Small enough to build and test in a Sprint |
+
+"User task" is always said in full on the map. A plain "task" is the Developers' work in the Sprint Backlog (see "The Words"), and the two must not be confused.
+
+### Rules
+
+- **Activities** are named as something the user does ("Eat and drink safely"), placed in the order they do them, not prioritised (the backbone is the spine: all of it is needed), and never deleted once split. They stay as context.
+- **User tasks** are steps inside an activity ("Check a dish for allergens"), ordered left to right as the user would do them and top to bottom by how necessary they are.
+- **Details** are small enough to build and test in a Sprint, and each carries its own acceptance criteria.
+
+### Principles
+
+1. **A story is a conversation, not a document.** The card is a reminder to talk; shared understanding matters more than written detail. "As a ..., I want ..., so that ..." is a useful way to start the conversation, not a requirement.
+2. **Titles are verbs.** "Check a dish for allergens", not "Allergens".
+3. **Split thin and end to end.** A little of every activity first, then depth: the walking skeleton. Slices cut across details only, so every activity keeps something in the first slice.
+4. **Slices are named by outcome.** "Now: Visitors can plan their trip", not "Release 1". Now, Next and Later are the positions; the outcome is the slice's name and its Product Goal.
+5. **Acceptance criteria and the Definition of Done stay separate.** Criteria belong to one story and are written Given / When / Then where that helps. The Definition of Done is the bar for every item.
+
+### Fields For A Product Or Course
+
+A product or a course case may need fields of its own. The AI product case adds Stakes, Data source and Fallback to every story, so each one answers "what happens when the model does not know?". These stay out of the standard's core: a tool carries them for the case that needs them, and rules that apply to every story (for example "always show the source") belong in the Definition of Done.
 
 ## Sending To The Backlog
 
@@ -144,8 +180,37 @@ The Zoo Game keeps its own `BacklogItem` (`src/components/zooGame/types.ts`) and
 
 **What crosses into the game.** A PBI crosses only if it names something the game can build: an area, an animal, a habitat, a facility, a path or bridge, or scenery. Anything else stays where it was made.
 
+## Synonyms
+
+The app teaches one word and recognises the others: the interface uses the word in the first column, an import accepts any word in the second, and the first time a learner meets a term it can say what it is often called. "Same" means interchangeable; "nearly" means the difference is worth teaching.
+
+| Our word | Also called | Same or nearly | Where you will hear it |
+|---|---|---|---|
+| Sprint | Iteration | Same | Azure DevOps, SAFe, XP |
+| Sprint | Timebox, delivery timebox | Nearly: every Scrum event is timeboxed; the Sprint is the one that holds the others | Many methods |
+| Daily Scrum | Daily stand-up, stand-up, huddle | Nearly: the Daily Scrum is for the Developers, about progress toward the Sprint Goal, and nobody has to stand | Everywhere |
+| Product Backlog | Backlog | Same | Jira, Trello |
+| Product Backlog item | Work item, issue, card, ticket, requirement | Same in a backlog tool | Jira ("work item"), Azure DevOps, Businessmap, Trello |
+| Epic | Epic | Same word, different size: a SAFe Epic is far larger | SAFe |
+| Feature | Capability, theme | Nearly | SAFe |
+| User Story | Story, Product Backlog Item | Same | Azure DevOps's Scrum process calls this level "Product Backlog Item" |
+| Released | Deployed, live, launched, shipped, gone live | Same | Everywhere |
+| Done | Complete, closed, resolved | Nearly: Done means it meets the Definition of Done, not only that the work stopped | Jira, Azure DevOps |
+| Increment | Version, build | Nearly: an Increment exists once an item is Done, released or not | Jira ("Fix version") |
+| Product Goal | Release goal, objective, milestone | Nearly | Older Scrum, OKRs |
+| Sprint Review | Demo, showcase | Not the same: the Review is a working session with stakeholders, not a presentation | Everywhere |
+| Sprint Retrospective | Retro, lessons learned | Nearly: lessons learned usually happens once, at the end | Retro everywhere; lessons learned in project management |
+| Developers | Development Team, dev team | Same people; the 2020 Guide dropped "Development Team" | Scrum before 2020 |
+| Size | Estimate, story points, effort | Nearly: story points are one unit of size, and not a Scrum term | Jira, Azure DevOps |
+| Activity (story map) | Backbone, backbone step | Same | Patton; the app before December 2026 |
+| User task (story map) | Step, walking skeleton card | Same | Patton |
+| Detail (story map) | Smaller story, sub-story | Same | The app before December 2026 |
+
+The SAFe entries are from knowledge of SAFe, not checked against its glossary.
+
 ## Open Questions
 
-- Whether "Released" becomes a status in `backlog_items`, or stays the Zoo Game's.
+- Whether "Released" becomes a status in `backlog_items` with an environment, or stays the Zoo Game's.
+- Renaming the Story Map's tiers in the app (Backbone step, Story, Smaller story) to Activity, User task, Detail, and naming slices by outcome. Code changes in the Story Map tool and Mind Map Studio's Story Map model.
 - Whether the title limit is 120 or 200 characters. 200 is proposed: it is what Coaching Studio already uses, and it is inside Azure DevOps's 255. Jira's limit was not found in its docs.
 - Whether the old `user_stories`, `epics` and `features` tables (5 stories and 3 epics on 1 December 2026) are folded into `backlog_items` (proposed) or left as they are.
