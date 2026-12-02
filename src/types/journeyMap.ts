@@ -2,17 +2,22 @@ import { colors } from '@/theme/colors';
 // Journey Map Studio (see VISION_TO_VALUE.md 6.12). The Scope stage, anchored to one persona.
 //
 // Laid out the way the Nielsen Norman Group describes a journey map (agreed with Al, 2 December
-// 2026), so that it can seed a User Story Map in Jeff Patton's structure:
+// 2026), so that it can seed a User Story Map in Jeff Patton's structure. NN/g's five elements
+// ("Journey Mapping 101", https://www.nngroup.com/articles/journey-mapping-101/, read 2 December
+// 2026), and where each sits here:
 //
-//   LENS        persona, scenario (what they are trying to do) and expectations
-//   EXPERIENCE  stages across the top, each named as something the user does ("Plan the visit");
-//               under each: actions (one per line), thinking, feeling
-//   INSIGHTS    pains and opportunities
+//   Actor                               the persona
+//   Scenario and expectations           scenario, expectations
+//   Journey phases                      stages, each named as something the user does ("Plan the visit")
+//   Actions, mindsets and emotions      actions (one each), thinking, feeling
+//   Opportunities                       opportunities
+//
+// Pains are ours, not one of NN/g's elements: they are what most teams write first, and the
+// story map seed turns each into a prompt.
 //
 // Seeding a story map: stages become activities, actions become user tasks, opportunities become
 // details. A journey map usually shows today and a story map the future, so the team rewrites what
 // it seeds. Pains and opportunities also promote to the backlog as story candidates, with provenance.
-// The points about the NN/g layout come from knowledge of their articles, not a fresh reading.
 // KB slug: journey-mapping. Standing stretch: "Which stage do we not actually have evidence for?"
 
 /** A thing the persona does at a stage. One action is one card on a story map. */
@@ -43,6 +48,9 @@ export const JOURNEY_ROWS: JourneyRowMeta[] = [
 export const JOURNEY_STRETCH = 'Which stage do we not actually have evidence for?';
 
 /** What a stage is called: something the user does, because it becomes a story map activity. */
+/** Where the layout comes from, for the page to cite. */
+export const NNG_JOURNEY_MAPPING = { title: 'Journey Mapping 101', url: 'https://www.nngroup.com/articles/journey-mapping-101/' } as const;
+
 export const STAGE_QUESTION = 'What is the persona doing at this stage, in their words? "Plan the visit", not "Planning".';
 
 export const LENS = {
@@ -98,7 +106,7 @@ const stage = (name: string, actions: string[], rest: Omit<JourneyStage, 'id' | 
 /** A family's day at the theme park: the same park as the Story Map's example (slide 23), so
  *  "Start a Story Map" turns this journey into that map's backbone and user tasks. */
 export const exampleJourneyMap = (): JourneyMap => ({
-  personaName: 'A family with two young children',
+  personaName: 'Sam, parent of two young children',
   scenario: 'A day out at the theme park the children will remember, without queues or surprises at the gate.',
   expectations: 'Know the price before they set off, get in quickly, and find food the children will eat.',
   stages: [

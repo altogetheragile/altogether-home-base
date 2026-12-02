@@ -42,14 +42,16 @@ export const FIELD_LABELS: Record<PersonaField, string> = {
 
 export const emptyPersona = (): Persona => ({ name: '', role: '', context: '', goals: '', pains: '', behaviours: '', quote: '', image: '' });
 
+/** The parent in the theme park example: the actor of the Journey Map's example, whose journey
+ *  seeds the Story Map's example. One family, followed from persona to backlog. */
 export const examplePersona = (): Persona => ({
-  name: 'Priya, the time-poor product lead',
-  role: 'Product lead at a mid-size SaaS company',
-  context: 'Juggling delivery and stakeholder demands, mostly on mobile between meetings',
-  goals: 'Show a credible link from strategy to delivery without heavy tooling',
-  pains: 'Spreadsheets drift from reality; hard to show outcomes, not just output',
-  behaviours: 'Lives in Slack and a backlog tool; skims, rarely reads long documents',
-  quote: 'I do not need another tool, I need to see whether any of this is working.',
+  name: 'Sam, parent of two young children',
+  role: 'Parent of two children, aged 4 and 7, planning a family day out',
+  context: 'Plans in the evenings on a phone, around work and bedtimes, with one budget for the month',
+  goals: 'Give the children a day they remember, at a price known before they set off',
+  pains: 'Hidden costs, queues at the gate, rides the youngest is too small for, nowhere to eat at lunchtime',
+  behaviours: 'Reads reviews from other parents; books ahead when it saves money; packs snacks just in case',
+  quote: 'I just want to know what it costs, and that we will not spend half the day queuing.',
   image: '',
 });
 
