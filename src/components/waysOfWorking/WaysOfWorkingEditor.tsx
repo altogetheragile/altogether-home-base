@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Plus, Trash2, Save, RotateCcw, Image, FileText, FileJson, MessageCircle, Check, Sparkles } from 'lucide-react';
+import { Plus, Trash2, Image, FileText, FileJson, MessageCircle, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectArtifactMutations } from '@/hooks/useProjectArtifacts';
@@ -11,6 +11,8 @@ import { CoachChat } from '@/components/coaching/CoachChat';
 import { exportCanvas, downloadFile } from '@/utils/canvas/canvasExporter';
 import { confirmReplace } from '@/utils/confirmDiscard';
 import { colors } from '@/theme/colors';
+import { ToolBar } from '@/components/tools/ToolBar';
+import { useExample } from '@/components/tools/useExample';
 import {
   WaysOfWorking,
   RetroAction,
@@ -52,6 +54,10 @@ const loadInitial = (): WaysOfWorking => {
   return exampleWaysOfWorking();
 };
 
+const hasSaved = (): boolean => {
+  try { return !!localStorage.getItem(STORAGE_KEY); } catch { return false; }
+};
+
 interface WaysOfWorkingEditorProps {
   initialData?: WaysOfWorking;
   artifactId?: string;
@@ -60,9 +66,11 @@ interface WaysOfWorkingEditorProps {
 
 export function WaysOfWorkingEditor({ initialData, artifactId, projectId }: WaysOfWorkingEditorProps = {}) {
   const isArtifact = Boolean(artifactId && projectId);
+  const [startedOnExample] = useState(() => !initialData && !hasSaved());
   const [wow, setWow] = useState<WaysOfWorking>(() =>
     initialData ? parseWaysOfWorking(initialData) ?? emptyWaysOfWorking() : loadInitial(),
   );
+  const example = useExample(wow, startedOnExample);
   const [draft, setDraft] = useState<RetroAction>(newRetroAction);
   const [coachOpen, setCoachOpen] = useState(false);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
@@ -175,27 +183,17 @@ export function WaysOfWorkingEditor({ initialData, artifactId, projectId }: Ways
         .exporting .wow-export-only { display: inline !important; }
       `}</style>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {!isArtifact && (
-          <Button size="sm" onClick={handleSaveToProject}><Save className="mr-1.5 h-4 w-4" /> Save to Initiative</Button>
-        )}
-        {isArtifact && saveStatus !== 'idle' && (
-          <span className="text-xs text-muted-foreground">
-            {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'saved' ? 'Saved' : 'Save failed'}
-          </span>
-        )}
-        {!isArtifact && (
-          <>
-            <Button variant="outline" size="sm" onClick={() => { if (confirmReplace(wowHasContent(wow))) setWow(exampleWaysOfWorking()); }}><Sparkles className="mr-1.5 h-4 w-4" /> Load Example</Button>
-            <Button variant="outline" size="sm" onClick={() => { if (confirmReplace(wowHasContent(wow))) setWow(emptyWaysOfWorking()); }}><RotateCcw className="mr-1.5 h-4 w-4" /> New agreement</Button>
-          </>
-        )}
-        <div className="mx-1 h-6 w-px bg-border" />
-        <Button variant="outline" size="sm" onClick={() => handleExportImage('png')}><Image className="mr-1.5 h-4 w-4" /> PNG</Button>
-        <Button variant="outline" size="sm" onClick={() => handleExportImage('pdf')}><FileText className="mr-1.5 h-4 w-4" /> PDF</Button>
-        <Button variant="outline" size="sm" onClick={handleExportJson}><FileJson className="mr-1.5 h-4 w-4" /> JSON</Button>
-        <Button variant="outline" size="sm" onClick={handleExportMarkdown}><FileText className="mr-1.5 h-4 w-4" /> Markdown</Button>
-      </div>
+      <ToolBar
+        isArtifact={isArtifact}
+        saveStatus={saveStatus}
+        onSave={handleSaveToProject}
+        hasOwnWork={!example.showing && wowHasContent(wow)}
+        showingExample={example.showing}
+        onLoadExample={() => { if (confirmReplace(wowHasContent(wow))) example.show(exampleWaysOfWorking(), setWow); }}
+        onStartBlank={() => { if (example.showing || confirmReplace(wowHasContent(wow))) setWow(emptyWaysOfWorking()); }}
+        startBlankLabel="New agreement"
+        exports={[{ label: 'PNG image', icon: Image, onSelect: () => handleExportImage('png') }, { label: 'PDF', icon: FileText, onSelect: () => handleExportImage('pdf') }, { label: 'JSON', icon: FileJson, onSelect: handleExportJson }, { label: 'Markdown', icon: FileText, onSelect: handleExportMarkdown }]}
+      />
 
       {/* New retro (coached) */}
       <div className="wow-no-export rounded-lg border border-border bg-muted/40 p-4">

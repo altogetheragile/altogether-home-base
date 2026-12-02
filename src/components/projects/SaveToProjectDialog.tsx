@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { INITIATIVE_EXPLAINED } from "@/components/tools/ToolBar";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
@@ -152,6 +153,7 @@ export const SaveToProjectDialog = ({
             {savingHome
               ? "This saves into the initiative you opened it from."
               : `Choose an existing initiative or create a new one to save your ${artifactType}.`}
+            <span className="mt-1 block text-xs">{INITIATIVE_EXPLAINED}</span>
           </DialogDescription>
         </DialogHeader>
 

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Sparkles, RotateCcw, Save, Image, FileText, FileJson, MessageCircle, Upload, X, UserCircle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Image, FileText, FileJson, MessageCircle, Upload, X, UserCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectArtifactMutations } from '@/hooks/useProjectArtifacts';
@@ -23,6 +22,8 @@ import {
 } from '@/types/persona';
 import { toJson, toMarkdown, fileStem, downloadText } from '@/utils/persona/exportPersona';
 import { exportCanvas, downloadFile } from '@/utils/canvas/canvasExporter';
+import { ToolBar } from '@/components/tools/ToolBar';
+import { useExample } from '@/components/tools/useExample';
 import { confirmReplace } from '@/utils/confirmDiscard';
 import { colors } from '@/theme/colors';
 
@@ -44,6 +45,10 @@ const loadInitial = (): Persona => {
   return examplePersona();
 };
 
+const hasSavedPersona = (): boolean => {
+  try { return !!localStorage.getItem(STORAGE_KEY); } catch { return false; }
+};
+
 interface PersonaEditorProps {
   initialData?: Persona;
   artifactId?: string;
@@ -52,9 +57,11 @@ interface PersonaEditorProps {
 
 export function PersonaEditor({ initialData, artifactId, projectId }: PersonaEditorProps = {}) {
   const isArtifact = Boolean(artifactId && projectId);
+  const [startedOnExample] = useState(() => !initialData && !hasSavedPersona());
   const [persona, setPersona] = useState<Persona>(() =>
     initialData ? parsePersona(initialData) ?? emptyPersona() : loadInitial(),
   );
+  const example = useExample(persona, startedOnExample);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [coachField, setCoachField] = useState<PersonaField | null>(null);
@@ -176,45 +183,24 @@ export function PersonaEditor({ initialData, artifactId, projectId }: PersonaEdi
       `}</style>
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2">
-        {!isArtifact && (
-          <Button size="sm" onClick={handleSaveToProject}>
-            <Save className="mr-1.5 h-4 w-4" /> Save to Initiative
-          </Button>
-        )}
-        {isArtifact && saveStatus !== 'idle' && (
-          <span className="text-xs text-muted-foreground">
-            {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'saved' ? 'Saved' : 'Save failed'}
-          </span>
-        )}
-        {!isArtifact && (
-          <>
-            <Button variant="outline" size="sm" onClick={() => { if (confirmReplace(personaHasContent(persona))) setPersona(examplePersona()); }}>
-              <Sparkles className="mr-1.5 h-4 w-4" /> Load Example
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => { if (confirmReplace(personaHasContent(persona))) setPersona(emptyPersona()); }}>
-              <RotateCcw className="mr-1.5 h-4 w-4" /> New persona
-            </Button>
-          </>
-        )}
-        <div className="mx-1 h-6 w-px bg-border" />
-        <Button variant="outline" size="sm" onClick={() => handleExportImage('png')}>
-          <Image className="mr-1.5 h-4 w-4" /> PNG
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => handleExportImage('pdf')}>
-          <FileText className="mr-1.5 h-4 w-4" /> PDF
-        </Button>
-        <Button variant="outline" size="sm" onClick={handleExportJson}>
-          <FileJson className="mr-1.5 h-4 w-4" /> JSON
-        </Button>
-        <Button variant="outline" size="sm" onClick={handleExportMarkdown}>
-          <FileText className="mr-1.5 h-4 w-4" /> Markdown
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => importRef.current?.click()}>
-          <Upload className="mr-1.5 h-4 w-4" /> Import JSON
-        </Button>
-        <input ref={importRef} type="file" accept="application/json,.json" className="hidden" onChange={handleImportJson} />
-      </div>
+      <ToolBar
+        isArtifact={isArtifact}
+        saveStatus={saveStatus}
+        onSave={handleSaveToProject}
+        hasOwnWork={!example.showing && personaHasContent(persona)}
+        showingExample={example.showing}
+        onLoadExample={() => { if (confirmReplace(personaHasContent(persona))) example.show(examplePersona(), setPersona); }}
+        onStartBlank={() => { if (example.showing || confirmReplace(personaHasContent(persona))) setPersona(emptyPersona()); }}
+        startBlankLabel="New persona"
+        exports={[
+          { label: 'PNG image', icon: Image, onSelect: () => handleExportImage('png') },
+          { label: 'PDF', icon: FileText, onSelect: () => handleExportImage('pdf') },
+          { label: 'JSON', icon: FileJson, onSelect: handleExportJson },
+          { label: 'Markdown', icon: FileText, onSelect: handleExportMarkdown },
+        ]}
+        imports={[{ label: 'Import JSON', onSelect: () => importRef.current?.click() }]}
+      />
+      <input ref={importRef} type="file" accept="application/json,.json" className="hidden" onChange={handleImportJson} />
 
       <p className="text-sm italic" style={{ color: colors.deepTeal }}>{PERSONA_STRETCH}</p>
 

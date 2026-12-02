@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  Sparkles, RotateCcw, Save, Image, FileText, FileJson, MessageCircle,
+  Image, FileText, FileJson, MessageCircle,
   Plus, Trash2, ArrowUpRight, ChevronUp, ChevronDown, Network, FolderOpen,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -46,6 +46,8 @@ import { colors } from '@/theme/colors';
 import { cn } from '@/lib/utils';
 import { sendToBacklog, sentMessage, sourceLabel, type PbiToSend } from '@/lib/backlog/send';
 import { STORY_MAP_SEED_KEY } from '@/lib/journeyMap/seedStoryMap';
+import { ToolBar } from '@/components/tools/ToolBar';
+import { useExample } from '@/components/tools/useExample';
 
 /** A slice's cells sit straight in the map's grid, so the slice itself is only a grouping. */
 const SliceRow = ({ children }: { children: React.ReactNode }) => <>{children}</>;
@@ -83,6 +85,10 @@ const loadInitial = (): StoryMap => {
   return exampleStoryMap();
 };
 
+const hasSaved = (): boolean => {
+  try { return !!localStorage.getItem(STORAGE_KEY); } catch { return false; }
+};
+
 interface StoryMapEditorProps {
   initialData?: StoryMap;
   artifactId?: string;
@@ -92,9 +98,11 @@ interface StoryMapEditorProps {
 export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapEditorProps = {}) {
   const isArtifact = Boolean(artifactId && projectId);
   const [seed] = useState(() => (initialData ? null : seedFromJourney()));
+  const [startedOnExample] = useState(() => !initialData && !seed && !hasSaved());
   const [map, setMap] = useState<StoryMap>(() =>
     initialData ? parseStoryMap(initialData) ?? emptyStoryMap() : seed?.map ?? loadInitial(),
   );
+  const example = useExample(map, startedOnExample);
   // A seeded map becomes this browser's story map, and says what came across, once
   const seedShown = useRef(false);
   useEffect(() => {
@@ -332,35 +340,20 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
         .exporting .sm-export-only { display: block !important; }
       `}</style>
 
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2">
-        {!isArtifact && (
-          <Button size="sm" onClick={handleSaveToProject}><Save className="mr-1.5 h-4 w-4" /> Save to Initiative</Button>
-        )}
-        {isArtifact && (
-          <Button size="sm" disabled={pushing} onClick={pushToBacklog}>
-            <ArrowUpRight className="mr-1.5 h-4 w-4" /> {pushing ? 'Sending...' : 'Send Now to Backlog'}
-          </Button>
-        )}
-        {isArtifact && saveStatus !== 'idle' && (
-          <span className="text-xs text-muted-foreground">
-            {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'saved' ? 'Saved' : 'Save failed'}
-          </span>
-        )}
-        {!isArtifact && (
-          <>
-            <Button variant="outline" size="sm" onClick={() => { if (confirmReplace(storyMapHasContent(map))) setMap(exampleStoryMap()); }}><Sparkles className="mr-1.5 h-4 w-4" /> Load Example</Button>
-            <Button variant="outline" size="sm" onClick={() => { if (confirmReplace(storyMapHasContent(map))) setMap(emptyStoryMap()); }}><RotateCcw className="mr-1.5 h-4 w-4" /> New map</Button>
-          </>
-        )}
-        <div className="mx-1 h-6 w-px bg-border" />
-        <Button variant="outline" size="sm" onClick={() => handleExportImage('png')}><Image className="mr-1.5 h-4 w-4" /> PNG</Button>
-        <Button variant="outline" size="sm" onClick={() => handleExportImage('pdf')}><FileText className="mr-1.5 h-4 w-4" /> PDF</Button>
-        <Button variant="outline" size="sm" onClick={handleExportJson}><FileJson className="mr-1.5 h-4 w-4" /> JSON</Button>
-        <Button variant="outline" size="sm" onClick={handleExportMarkdown}><FileText className="mr-1.5 h-4 w-4" /> Markdown</Button>
-        <Button variant="outline" size="sm" onClick={handleExportMindMap} title="FreeMind .mm, for MindManager, XMind or Freeplane"><Network className="mr-1.5 h-4 w-4" /> Mind map</Button>
-        <Button variant="outline" size="sm" onClick={() => mindMapInput.current?.click()} title="Open a mind map: .mm, .mmap (MindManager), OPML or a Markdown outline"><FolderOpen className="mr-1.5 h-4 w-4" /> Import</Button>
-        <input
+      <ToolBar
+        isArtifact={isArtifact}
+        saveStatus={saveStatus}
+        onSave={handleSaveToProject}
+        hasOwnWork={!example.showing && storyMapHasContent(map)}
+        showingExample={example.showing}
+        onLoadExample={() => { if (confirmReplace(storyMapHasContent(map))) example.show(exampleStoryMap(), setMap); }}
+        onStartBlank={() => { if (example.showing || confirmReplace(storyMapHasContent(map))) setMap(emptyStoryMap()); }}
+        startBlankLabel="New map"
+        actions={<>{isArtifact && (<Button size="sm" disabled={pushing} onClick={pushToBacklog}><ArrowUpRight className="mr-1.5 h-4 w-4" /> {pushing ? 'Sending...' : 'Send Now to Backlog'}</Button>)}</>}
+        exports={[{ label: 'PNG image', icon: Image, onSelect: () => handleExportImage('png') }, { label: 'PDF', icon: FileText, onSelect: () => handleExportImage('pdf') }, { label: 'JSON', icon: FileJson, onSelect: handleExportJson }, { label: 'Markdown', icon: FileText, onSelect: handleExportMarkdown }, { label: 'Mind map (.mm)', icon: Network, onSelect: handleExportMindMap }]}
+        imports={[{ label: 'Open a mind map', icon: FolderOpen, onSelect: () => mindMapInput.current?.click() }]}
+      />
+      <input
           ref={mindMapInput}
           type="file"
           accept={READABLE}
@@ -368,7 +361,6 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
           aria-label="Open a mind map file"
           onChange={(e) => { void handleImportMindMap(e.target.files?.[0]); e.target.value = ''; }}
         />
-      </div>
 
       <p className="sm-no-export text-sm text-muted-foreground">
         <strong className="text-foreground">{TIERS.activity.plural}</strong> along the top, in the order the user does them.{' '}

@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { sendToBacklog, sentMessage, sourceLabel } from '@/lib/backlog/send';
 import { storyMapFromJourney, STORY_MAP_SEED_KEY } from '@/lib/journeyMap/seedStoryMap';
 import { supabase } from '@/integrations/supabase/client';
-import { Sparkles, RotateCcw, Save, Image, FileText, FileJson, MessageCircle, Plus, Trash2, ArrowUpRight, Map as MapIcon } from 'lucide-react';
+import { Image, FileText, FileJson, MessageCircle, Plus, Trash2, ArrowUpRight, Map as MapIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectArtifactMutations } from '@/hooks/useProjectArtifacts';
@@ -33,6 +33,8 @@ import {
 import { toJson, toMarkdown, fileStem, downloadText } from '@/utils/journeyMap/exportJourneyMap';
 import { exportCanvas, downloadFile } from '@/utils/canvas/canvasExporter';
 import { colors } from '@/theme/colors';
+import { ToolBar } from '@/components/tools/ToolBar';
+import { useExample } from '@/components/tools/useExample';
 
 const STORAGE_KEY = 'journeyMap.v1';
 const TEAL = colors.deepTeal;
@@ -50,6 +52,10 @@ const loadInitial = (): JourneyMap => {
   return exampleJourneyMap();
 };
 
+const hasSaved = (): boolean => {
+  try { return !!localStorage.getItem(STORAGE_KEY); } catch { return false; }
+};
+
 interface JourneyMapEditorProps {
   initialData?: JourneyMap;
   artifactId?: string;
@@ -58,9 +64,11 @@ interface JourneyMapEditorProps {
 
 export function JourneyMapEditor({ initialData, artifactId, projectId }: JourneyMapEditorProps = {}) {
   const isArtifact = Boolean(artifactId && projectId);
+  const [startedOnExample] = useState(() => !initialData && !hasSaved());
   const [journey, setJourney] = useState<JourneyMap>(() =>
     initialData ? parseJourneyMap(initialData) ?? emptyJourneyMap() : loadInitial(),
   );
+  const example = useExample(journey, startedOnExample);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [coachFor, setCoachFor] = useState<string | null>(null); // `${stageId}:${rowKey}`
@@ -228,31 +236,18 @@ export function JourneyMapEditor({ initialData, artifactId, projectId }: Journey
         .exporting .jm-export-only { display: block !important; }
       `}</style>
 
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2">
-        {!isArtifact && (
-          <Button size="sm" onClick={handleSaveToProject}><Save className="mr-1.5 h-4 w-4" /> Save to Initiative</Button>
-        )}
-        {isArtifact && saveStatus !== 'idle' && (
-          <span className="text-xs text-muted-foreground">
-            {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'saved' ? 'Saved' : 'Save failed'}
-          </span>
-        )}
-        {!isArtifact && (
-          <>
-            <Button variant="outline" size="sm" onClick={() => { if (confirmReplace(journeyHasContent(journey))) setJourney(exampleJourneyMap()); }}><Sparkles className="mr-1.5 h-4 w-4" /> Load Example</Button>
-            <Button variant="outline" size="sm" onClick={() => { if (confirmReplace(journeyHasContent(journey))) setJourney(emptyJourneyMap()); }}><RotateCcw className="mr-1.5 h-4 w-4" /> New journey</Button>
-          </>
-        )}
-        <Button variant="outline" size="sm" onClick={startStoryMap} disabled={seeding} title="Stages become activities, actions user tasks, opportunities and pains details">
-          <MapIcon className="mr-1.5 h-4 w-4" /> Start a Story Map
-        </Button>
-        <div className="mx-1 h-6 w-px bg-border" />
-        <Button variant="outline" size="sm" onClick={() => handleExportImage('png')}><Image className="mr-1.5 h-4 w-4" /> PNG</Button>
-        <Button variant="outline" size="sm" onClick={() => handleExportImage('pdf')}><FileText className="mr-1.5 h-4 w-4" /> PDF</Button>
-        <Button variant="outline" size="sm" onClick={handleExportJson}><FileJson className="mr-1.5 h-4 w-4" /> JSON</Button>
-        <Button variant="outline" size="sm" onClick={handleExportMarkdown}><FileText className="mr-1.5 h-4 w-4" /> Markdown</Button>
-      </div>
+      <ToolBar
+        isArtifact={isArtifact}
+        saveStatus={saveStatus}
+        onSave={handleSaveToProject}
+        hasOwnWork={!example.showing && journeyHasContent(journey)}
+        showingExample={example.showing}
+        onLoadExample={() => { if (confirmReplace(journeyHasContent(journey))) example.show(exampleJourneyMap(), setJourney); }}
+        onStartBlank={() => { if (example.showing || confirmReplace(journeyHasContent(journey))) setJourney(emptyJourneyMap()); }}
+        startBlankLabel="New journey"
+        actions={<><Button variant="outline" size="sm" onClick={startStoryMap} disabled={seeding} title="Stages become activities, actions user tasks, opportunities and pains details"><MapIcon className="mr-1.5 h-4 w-4" /> Start a Story Map</Button></>}
+        exports={[{ label: 'PNG image', icon: Image, onSelect: () => handleExportImage('png') }, { label: 'PDF', icon: FileText, onSelect: () => handleExportImage('pdf') }, { label: 'JSON', icon: FileJson, onSelect: handleExportJson }, { label: 'Markdown', icon: FileText, onSelect: handleExportMarkdown }]}
+      />
 
       <p className="text-sm italic" style={{ color: TEAL }}>{JOURNEY_STRETCH}</p>
 

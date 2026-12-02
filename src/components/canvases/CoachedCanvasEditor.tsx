@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { RotateCcw, Save, Image, FileText, FileJson, MessageCircle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Image, FileText, FileJson, MessageCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectArtifactMutations } from '@/hooks/useProjectArtifacts';
 import { useDebouncedCallback } from 'use-debounce';
@@ -13,6 +12,7 @@ import { exportCanvas, downloadFile } from '@/utils/canvas/canvasExporter';
 import { confirmReplace } from '@/utils/confirmDiscard';
 import type { CanvasDef } from '@/config/canvases';
 import { colors } from '@/theme/colors';
+import { ToolBar } from '@/components/tools/ToolBar';
 
 type CanvasData = Record<string, string>;
 
@@ -145,28 +145,15 @@ export function CoachedCanvasEditor({ def, initialData, artifactId, projectId }:
         .exporting .canvas-export-only { display: block !important; }
       `}</style>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {!isArtifact && (
-          <Button size="sm" onClick={handleSaveToProject}>
-            <Save className="mr-1.5 h-4 w-4" /> Save to Initiative
-          </Button>
-        )}
-        {isArtifact && saveStatus !== 'idle' && (
-          <span className="text-xs text-muted-foreground">
-            {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'saved' ? 'Saved' : 'Save failed'}
-          </span>
-        )}
-        {!isArtifact && (
-          <Button variant="outline" size="sm" onClick={() => { if (confirmReplace(canvasHasContent(data))) setData(emptyData(def)); }}>
-            <RotateCcw className="mr-1.5 h-4 w-4" /> Clear
-          </Button>
-        )}
-        <div className="mx-1 h-6 w-px bg-border" />
-        <Button variant="outline" size="sm" onClick={() => handleExportImage('png')}><Image className="mr-1.5 h-4 w-4" /> PNG</Button>
-        <Button variant="outline" size="sm" onClick={() => handleExportImage('pdf')}><FileText className="mr-1.5 h-4 w-4" /> PDF</Button>
-        <Button variant="outline" size="sm" onClick={handleExportJson}><FileJson className="mr-1.5 h-4 w-4" /> JSON</Button>
-        <Button variant="outline" size="sm" onClick={handleExportMarkdown}><FileText className="mr-1.5 h-4 w-4" /> Markdown</Button>
-      </div>
+      <ToolBar
+        isArtifact={isArtifact}
+        saveStatus={saveStatus}
+        onSave={handleSaveToProject}
+        hasOwnWork={canvasHasContent(data)}
+        onStartBlank={() => { if (confirmReplace(canvasHasContent(data))) setData(emptyData(def)); }}
+        startBlankLabel="Clear"
+        exports={[{ label: 'PNG image', icon: Image, onSelect: () => handleExportImage('png') }, { label: 'PDF', icon: FileText, onSelect: () => handleExportImage('pdf') }, { label: 'JSON', icon: FileJson, onSelect: handleExportJson }, { label: 'Markdown', icon: FileText, onSelect: handleExportMarkdown }]}
+      />
 
       <div ref={diagramRef} className="rounded-lg border border-border bg-white p-5">
         <h2 className="mb-3 text-lg font-semibold" style={{ color: colors.deepTeal }}>{def.name}</h2>
