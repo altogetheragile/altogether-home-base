@@ -62,7 +62,7 @@ const Footer = () => {
               <LogoFull height={32} />
             </div>
             <p className="text-muted-foreground">
-              {settings?.company_description || 'Empowering teams and organizations through agile transformation and coaching.'}
+              {settings?.company_description || 'Empowering teams and organisations through agile transformation and coaching.'}
             </p>
           </div>
           

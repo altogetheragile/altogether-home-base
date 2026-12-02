@@ -48,3 +48,28 @@ describe('the list of Site-owned URLs', () => {
     expect(isSiteOwned('/flow-game')).toBe(false);
   });
 });
+
+// The App's Content-Security-Policy blocks inline scripts, and a Next page cannot start without
+// them. /training was rewritten to the Site but left on the App's policy, so every course page
+// opened by link or refresh was white (2 December 2026). Every Site page gets the Site's policy.
+describe('the Site pages get the policy that lets them run', () => {
+  const headers = (): { source: string; headers: { key: string; value: string }[] }[] =>
+    JSON.parse(readFileSync('config/vercel/routing.json', 'utf8')).headers;
+  const policyFor = (path: string) => {
+    let csp: string | undefined;
+    for (const h of headers()) {
+      const re = new RegExp(`^${h.source.replace(/\(\.\*\)/g, '.*')}$`);
+      const v = h.headers.find((x) => x.key === 'Content-Security-Policy')?.value;
+      if (v && re.test(path)) csp = v; // later rules win, as on Vercel
+    }
+    return csp ?? '';
+  };
+  const scriptSrc = (csp: string) => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('script-src ')) ?? '';
+
+  it.each(SITE_OWNED.filter((r) => r !== '/favicon.ico').flatMap((r) => [r, r === '/' ? '/' : `${r}/a-page`]))(
+    '%s allows the inline scripts a Next page needs',
+    (path) => {
+      expect(scriptSrc(policyFor(path))).toContain("'unsafe-inline'");
+    },
+  );
+});

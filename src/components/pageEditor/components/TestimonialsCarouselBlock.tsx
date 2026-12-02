@@ -15,7 +15,7 @@ export const TestimonialsCarouselBlock: React.FC<TestimonialsCarouselBlockProps>
   const styleClasses = getStyleClasses(styles);
   const inlineStyles = getInlineStyles(styles);
   
-  const title = content.title || 'What Our Attendees Say';
+  const title = content.title || 'What Attendees Say';
   const limit = content.limit || 6;
   const autoPlay = content.autoPlay !== false;
   const autoPlayDelay = content.autoPlayDelay || 4000;

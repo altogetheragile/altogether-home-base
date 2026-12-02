@@ -33,7 +33,7 @@
       "hint": "The band at the top of the page"
     },
     "readingList.hero.intro": {
-      "value": "The books we come back to and recommend on our courses, grouped by topic. Search by title or author, or pick a topic.",
+      "value": "The books I come back to and recommend on my courses, grouped by topic. Search by title or author, or pick a topic.",
       "label": "Introduction",
       "hint": "The band at the top of the page, under the heading"
     },
@@ -80,7 +80,7 @@
       "group": "Each book"
     },
     "readingList.favourites.heading": {
-      "value": "Our Favourites",
+      "value": "My Favourites",
       "label": "Favourites heading",
       "hint": "Above the hearted books, which are grouped at the top of the page"
     }

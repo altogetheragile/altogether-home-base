@@ -48,7 +48,8 @@ export default async function EventsPage() {
   const scheduledCount = courses.filter((m) => m.scheduledDates.length > 0).length;
   const stats = [
     { n: String(courses.length), label: t('events.stats.courses'), k: 'events.stats.courses' },
-    { n: String(scheduledCount), label: t('events.stats.scheduled'), k: 'events.stats.scheduled' },
+    // "0 Dates Scheduled" in large orange type advertises an empty calendar: say nothing instead.
+    { n: scheduledCount > 0 ? String(scheduledCount) : '', label: t('events.stats.scheduled'), k: 'events.stats.scheduled' },
     { n: t('events.stats.trained.number'), label: t('events.stats.trained.label'), k: 'events.stats.trained.number' },
   // Courses and scheduled dates are counted from the database, so they are always true. The number
   // trained is typed in by a person, and a new site has trained nobody.

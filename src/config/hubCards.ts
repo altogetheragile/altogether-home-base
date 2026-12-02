@@ -29,3 +29,16 @@ export const HUB_CARDS: HubCard[] = [
   { key: "benefits-scorecard", mode: "Coached", line: "Check whether the numbers actually moved, against a target you set first." },
   { key: "project-model", mode: "Free-form", line: "Sketch the Initiative freely with hexagons, knowledge items and sticky notes.", sendsTo: "Product Backlog" },
 ];
+
+/** A tool on the hub that is not a pipeline stage tool: it saves no artifact and has its own
+ *  switch in Admin, so it shows only when that switch is on. */
+export interface HubExtra extends HubCard {
+  name: string;
+  route: string;
+  /** The site setting, `show_<feature>`, that turns it on. */
+  feature: string;
+}
+
+export const HUB_EXTRAS: HubExtra[] = [
+  { key: "mind-map", name: "Mind Map Studio", route: "/mind-map", feature: "mind_maps", mode: "Free-form", line: "Think in branches, then open the map as a product backlog.", sendsTo: "Product Backlog" },
+];

@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Map as MapIcon,
   Route,
+  Network,
   LayoutGrid,
 } from 'lucide-react';
 
@@ -44,6 +45,7 @@ export const TOOL_VISUALS: Record<string, ToolVisual> = {
   'journey-map': { icon: MapIcon, color: '#3F8080' },
   'story-map': { icon: LayoutGrid, color: '#1A9090' },
   pattern: { icon: Route, color: '#6B5FCC' },
+  'mind-map': { icon: Network, color: '#4B5563' },
 };
 
 const FALLBACK: ToolVisual = { icon: FileText, color: '#6B7280' };

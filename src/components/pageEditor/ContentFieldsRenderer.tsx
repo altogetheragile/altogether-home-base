@@ -358,7 +358,7 @@ export const ContentFieldsRenderer: React.FC<ContentFieldsRendererProps> = ({
               id="testimonials-title"
               value={content?.title || ''}
               onChange={(e) => onContentChange('title', e.target.value)}
-              placeholder="What Our Attendees Say"
+              placeholder="What Attendees Say"
             />
           </div>
           <div>

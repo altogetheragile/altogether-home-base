@@ -11,6 +11,8 @@ import { PIPELINE, STAGES } from '@/config/pipeline';
 
 vi.mock('@/components/Navigation', () => ({ default: () => null }));
 vi.mock('@/components/Footer', () => ({ default: () => null }));
+const settings: { show_mind_maps?: boolean } = { show_mind_maps: true };
+vi.mock('@/hooks/useSiteSettings', () => ({ useSiteSettings: () => ({ settings, isLoading: false }) }));
 
 const show = () => render(<HelmetProvider><MemoryRouter><AIToolsHub /></MemoryRouter></HelmetProvider>);
 const live = PIPELINE.filter((t) => t.status === 'live');
@@ -64,5 +66,16 @@ describe('the tools follow the journey', () => {
       expect(c.line.length).toBeLessThanOrEqual(170);
       expect(c.line).not.toMatch(/—/);
     }
+  });
+
+  it('shows Mind Map Studio under Any stage, only while its switch is on', () => {
+    settings.show_mind_maps = true;
+    const { unmount } = show();
+    expect(within(document.getElementById('stage-any')!).getByRole('heading', { name: 'Mind Map Studio' }).closest('a')).toHaveAttribute('href', '/mind-map');
+    unmount();
+    settings.show_mind_maps = false;
+    show();
+    expect(screen.queryByRole('heading', { name: 'Mind Map Studio' })).toBeNull();
+    settings.show_mind_maps = true;
   });
 });

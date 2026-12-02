@@ -23,7 +23,7 @@ export const SHIPPED = {
   tagline:
     'Expert agile coaching, training, and transformation services to help your organization achieve sustainable success through collaborative practices.',
   heroBody:
-    'Practical agile training and coaching, grounded in 25 years of real experience. Still delivered personally, every time.',
+    'Practical agile training and coaching, grounded in 30 years of real experience. Still delivered personally, every time.',
   logo: '/brand/lockup-horizontal-tight.svg',
   favicon: '/favicon.svg',
   heroPicture: '/images/hero-bg-1920.webp',

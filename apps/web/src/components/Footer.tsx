@@ -51,7 +51,7 @@ export function Footer({ settings, year, t, signedInAsAdmin = false, legalWritte
     .filter((l) => l.href && l.label.trim());
 
   const description = settings.company_description?.trim()
-    || (ours ? 'Empowering teams and organizations through agile training and coaching.' : '');
+    || (ours ? 'Empowering teams and organisations through agile training and coaching.' : '');
 
   const social = [
     { icon: Linkedin, url: settings.social_linkedin, label: 'LinkedIn' },

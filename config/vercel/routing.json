@@ -29,7 +29,7 @@
       ]
     },
     {
-      "source": "/((?!exams|blog|events|courses|about|coaching|testimonials|contact|setup|sites|scrum-on-one-page|resources/reading-list).+)",
+      "source": "/((?!exams|blog|events|courses|about|coaching|testimonials|contact|setup|sites|scrum-on-one-page|training|resources/reading-list).+)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -38,7 +38,7 @@
       ]
     },
     {
-      "source": "/(exams|blog|events|courses|about|coaching|testimonials|contact|setup|sites|scrum-on-one-page|resources/reading-list)(/.*)?",
+      "source": "/(exams|blog|events|courses|about|coaching|testimonials|contact|setup|sites|scrum-on-one-page|training|resources/reading-list)(/.*)?",
       "headers": [
         {
           "key": "Content-Security-Policy",

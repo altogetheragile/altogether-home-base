@@ -259,7 +259,7 @@ const BookingPage = () => {
                 <AlertTriangle className="h-4 w-4" />
                 <AlertDescription>
                   Online booking is not switched on yet. Please use the{' '}
-                  <a href="/contact" className="underline">contact form</a> and we will find a time.
+                  <a href="/contact" className="underline">contact form</a> and I will find a time.
                 </AlertDescription>
               </Alert>
             ) : slotsLoading ? (

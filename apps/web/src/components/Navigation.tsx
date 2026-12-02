@@ -1,7 +1,7 @@
 'use client';
 
 import { moduleIsOn } from '@altogether/ui/modules';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from '@/app/actions/signOut';
@@ -65,6 +65,16 @@ export function Navigation({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [resourcesOpen, setResourcesOpen] = useState(false);
+
+  // An open Resources menu stayed over the page on Escape and on scroll. It closes on both now.
+  useEffect(() => {
+    if (!resourcesOpen) return;
+    const close = () => setResourcesOpen(false);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', close, { passive: true });
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('scroll', close); };
+  }, [resourcesOpen]);
 
   // Read from the real session on the server (lib/auth.ts), not from the presence cookie this
   // used to trust. /dashboard is still gated by the App; this only decides what the button says.

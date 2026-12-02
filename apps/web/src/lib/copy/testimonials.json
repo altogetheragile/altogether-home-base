@@ -57,12 +57,12 @@
       "hint": "What comes before the business name in the browser tab and in a search result. The page name on its own is fine; something a person would search for is better."
     },
     "testimonials.hero.heading": {
-      "value": "What Our Attendees Say",
+      "value": "What Attendees Say",
       "label": "Hero heading",
       "hint": "The pale hero above the quotes"
     },
     "testimonials.hero.intro": {
-      "value": "Real feedback from professionals who have attended our courses and coaching programmes.",
+      "value": "Real feedback from professionals who have attended my courses and coaching programmes.",
       "label": "Hero introduction",
       "hint": "The pale hero above the quotes"
     },

@@ -15,7 +15,6 @@ vi.mock('@/lib/supabase/client', () => ({
 function fillValid() {
   fireEvent.change(screen.getByPlaceholderText('Your name'), { target: { value: 'Jane Smith' } });
   fireEvent.change(screen.getByPlaceholderText('your.email@example.com'), { target: { value: 'jane@example.com' } });
-  fireEvent.change(screen.getByPlaceholderText('What is this about?'), { target: { value: 'Team coaching enquiry' } });
   fireEvent.change(screen.getByPlaceholderText('Tell us more about your enquiry...'), {
     target: { value: 'We would like to discuss agile team coaching for our group.' },
   });
@@ -73,6 +72,20 @@ describe('ContactForm', () => {
         status: 'unread',
       }),
     );
+  });
+
+  it('asks five things, not seven: no Subject and no preferred contact method', async () => {
+    render(<ContactForm />);
+    expect(screen.queryByPlaceholderText('What is this about?')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    fillValid();
+    fireEvent.change(document.querySelector('input[type="tel"]')!, { target: { value: '07700 900000' } });
+    now = 5000;
+    fireEvent.click(screen.getByRole('button', { name: /send message/i }));
+    expect(await screen.findByText(/message sent/i)).toBeInTheDocument();
+    const row = insertMock.mock.calls[0][0];
+    expect(row.subject).toMatch(/enquiry from Jane Smith$/);
+    expect(row.preferred_contact_method).toBe('phone');
   });
 
   it('treats a filled honeypot as spam: shows success but never inserts', async () => {
