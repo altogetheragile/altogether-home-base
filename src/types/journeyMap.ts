@@ -95,39 +95,36 @@ const stage = (name: string, actions: string[], rest: Omit<JourneyStage, 'id' | 
   id: newId(), name, actions: actions.map((a) => newJourneyAction(a)), ...rest,
 });
 
+/** A family's day at the theme park: the same park as the Story Map's example (slide 23), so
+ *  "Start a Story Map" turns this journey into that map's backbone and user tasks. */
 export const exampleJourneyMap = (): JourneyMap => ({
-  personaName: 'Priya, the time-poor product lead',
-  scenario: 'Show her stakeholders whether the work is paying off, without building another spreadsheet.',
-  expectations: 'Quick to start, keeps her own words, and one view from intent to evidence.',
+  personaName: 'A family with two young children',
+  scenario: 'A day out at the theme park the children will remember, without queues or surprises at the gate.',
+  expectations: 'Know the price before they set off, get in quickly, and find food the children will eat.',
   stages: [
-    stage('Find a tool', [
-      'Skims a recommendation between meetings, on her phone',
-      'Looks for a worked example',
-      'Decides whether it is worth trying',
-    ], {
-      thinking: 'Is this another thing to learn, or will it actually show me whether the work is paying off?',
-      feeling: 'Sceptical but hopeful; short on patience.',
-      pains: 'Most tools start with setup, not with her question. She cannot tell at a glance what it is for.',
-      opportunities: 'Lead with the outcome, not the form. Show a worked example in her language.',
+    stage('Plan the visit', ['Research & discover the park', 'Purchase tickets & passes'], {
+      thinking: 'Is it worth the money for a family of four? Which day is quietest?',
+      feeling: 'Excited, but wary of the cost.',
+      pains: 'Prices are hard to compare between tickets and packages. Tickets can only be bought at the gate.',
+      opportunities: 'Let them buy tickets online before they come. Send the ticket to their phone.',
     }),
-    stage('Try it on a real goal', [
-      'Captures one real goal',
-      'Connects it to the work in delivery',
-      'Shares the draft with her team',
-    ], {
-      thinking: 'If this drifts from reality like my spreadsheets, I am out.',
-      feeling: 'Cautiously invested once something of hers appears on screen.',
-      pains: 'Re-typing the same thing across tools. Losing her own words to a generated draft.',
-      opportunities: 'Reflect her words back as the draft. Carry one artifact into the next without retyping.',
+    stage('Arrive at park', ['Park & Ride', 'Verify ticket & enter'], {
+      thinking: 'Where do we park, and how far is the gate with a pushchair?',
+      feeling: 'Impatient; the children are restless after the drive.',
+      pains: 'A long queue at the gate to pay.',
+      opportunities: 'Scan a phone ticket at the gate.',
     }),
-    stage('Check progress', [
-      'Comes back to see whether any number moved',
-      'Shows her stakeholders in two minutes',
-    ], {
-      thinking: 'Can I show my stakeholders this in two minutes?',
-      feeling: 'Reassured when the thread from intent to evidence is visible on one screen.',
-      pains: 'No single place that shows outcome, not just output.',
-      opportunities: 'A one-page view: intent at the top, indicator readings at the bottom, connected.',
+    stage('Experience attractions', ['Choose and ride attractions', 'Attend shows & parades'], {
+      thinking: 'Which rides can the little one go on? When is the parade?',
+      feeling: 'Delighted when the children are; worn out by the waiting.',
+      pains: 'Some rides have height limits they only find out about in the queue.',
+      opportunities: 'Show the height limit before they queue. Show the parade times on the map.',
+    }),
+    stage('Dine & Shop', ['Find & reserve restaurants', 'Visit gift shop'], {
+      thinking: 'Will there be anything the children will eat?',
+      feeling: 'Relieved to sit down.',
+      pains: 'Every restaurant is full at one o\'clock.',
+      opportunities: 'Let them find somewhere to eat with space now.',
     }),
   ],
 });

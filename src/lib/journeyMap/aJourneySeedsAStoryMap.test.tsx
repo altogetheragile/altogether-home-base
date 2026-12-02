@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { storyMapFromJourney, ideasIn, PAIN_PROMPT, STORY_MAP_SEED_KEY } from './seedStoryMap';
 import { parseJourneyMap, exampleJourneyMap } from '@/types/journeyMap';
+import { exampleStoryMap } from '@/types/storyMap';
 import { validateArtifactData } from '@/types/artifacts/schemas';
 
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
@@ -68,6 +69,11 @@ describe('a journey seeds a story map', () => {
     const j = exampleJourneyMap();
     const { map } = storyMapFromJourney(j);
     expect(map.backbone.flatMap((b) => b.stories.map((s) => s.title))).toEqual(j.stages.flatMap((s) => s.actions.map((a) => a.text)));
+  });
+
+  it("seeds the Story Map example's own backbone and user tasks from the example journey", () => {
+    const shape = (m: ReturnType<typeof exampleStoryMap>) => m.backbone.map((b) => [b.name, b.stories.map((s) => s.title)]);
+    expect(shape(storyMapFromJourney(exampleJourneyMap()).map)).toEqual(shape(exampleStoryMap()));
   });
 
   it('opens on the Story Map page in this browser, once', () => {
