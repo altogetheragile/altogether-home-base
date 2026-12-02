@@ -55,10 +55,12 @@ Every tool reads and writes these. The names are the database columns in `backlo
 | `source` | Where it came from, in words | One format for every tool: `<Tool>: <the thing it came from>`, for example `Story Map: Now`, `Mind map: Families plan a great day out` |
 | `priority`, `priority_data`, `estimated_value` | Kept for teams that order with MoSCoW or WSJF | Optional. Never shown as a priority when the backlog is in Simple mode |
 
-Two things the table does not hold yet, both needing a migration (Phase 3):
+Two more, added 2 December 2026 (`20261202100000_a_pbi_knows_its_other_ids_and_what_it_waits_on.sql`):
 
-- **Its id in another tool**, so a second export updates rather than duplicates.
-- **Depends on**, an item that must be Done first (the lion and its enclosure).
+| Field | What it holds | Rule |
+|---|---|---|
+| `external_ids` | Its id in other tools, by tool: `{"jira": "ZOO-12", "azure-devops": "4521"}` | A second export updates the item it made, rather than making another |
+| `backlog_item_dependencies` | Pairs: `item_id` cannot be Done until `depends_on_id` is | Both in the same Initiative; never itself. Shown, not enforced, like Jira's "blocks" |
 
 ### Level And Kind Are Separate
 
