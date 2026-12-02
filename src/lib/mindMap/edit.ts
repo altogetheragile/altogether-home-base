@@ -63,7 +63,7 @@ export const addChild = (root: MindNode, parentId: string, text = ''): Added => 
 };
 
 /** A new node straight after this one. The centre has no siblings, so it gets a child instead. */
-export const addSibling = (root: MindNode, id: string, text = ''): Added => {
+export const addSibling = (root: MindNode, id: string, text = '', where: 'after' | 'before' = 'after'): Added => {
   const f = findNode(root, id);
   if (!f || !f.parent) return addChild(root, id, text);
   const sib = mindNode(text);
@@ -71,10 +71,24 @@ export const addSibling = (root: MindNode, id: string, text = ''): Added => {
   return {
     root: mapNode(root, parentId, (n) => {
       const children = [...n.children];
-      children.splice(f.index + 1, 0, sib);
+      children.splice(where === 'after' ? f.index + 1 : f.index, 0, sib);
       return { ...n, children };
     }),
     id: sib.id,
+  };
+};
+
+/** Where a new idea goes, relative to the chosen one: the handles round it and the keys. */
+export type AddKind = 'child' | 'sibling' | 'siblingBefore' | 'parent';
+
+/** A new idea in this one's place, with this one beneath it, as MindManager's "insert parent". The centre has none. */
+export const insertParent = (root: MindNode, id: string, text = ''): Added | null => {
+  const f = findNode(root, id);
+  if (!f || !f.parent) return null;
+  const parent = mindNode(text, [f.node]);
+  return {
+    root: mapNode(root, f.parent.id, (n) => ({ ...n, children: n.children.map((c) => (c.id === id ? parent : c)) })),
+    id: parent.id,
   };
 };
 

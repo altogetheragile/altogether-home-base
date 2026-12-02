@@ -109,9 +109,13 @@ Markdown; replaces the map after a confirm).
 - **The model names the levels.** Level names show above each node (toggle "Levels"), the outline
   labels every row, and the coaching card shows where the chosen idea sits in the chain and asks
   the question that draws out the next level ("What capability makes up this Epic?").
-- **Keyboard like MindManager.** Tab adds a child, Enter a sibling, typing replaces the text, F2
-  edits, Space folds, arrows move by where things are on screen, Alt+arrows reorder, Cmd+Z undoes.
-  Typing into one idea is one undo step.
+- **Keyboard like MindManager.** Tab adds a child, Enter a sibling after, Shift+Enter a sibling
+  before, typing replaces the text, F2 edits, Space folds, arrows move by where things are on
+  screen, Alt+arrows reorder, Cmd+Z undoes. Typing into one idea is one undo step.
+- **"+" handles like MindManager** round the chosen idea: out from the centre adds a child, above and
+  below add an idea beside it (on the left's first branches, read clockwise, above comes after),
+  back towards the centre inserts a parent (`insertParent` in `edit.ts`). The centre takes children
+  only, either side. They sit on the screen, not in the drawing, so exports never show them.
 - **Examples in five contexts** (`src/lib/mindMap/examples.ts`): Meadowbrook Zoo, Sprout (a habit
   tracker app), Rota (shift scheduling for care homes), a council parking permit service and a
   two-day Product Owner course. Within a context every model is about the same product. Chosen on

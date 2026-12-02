@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { MindNode, mindNode as n } from './tree';
 import {
-  addChild, addSibling, findNode, indent, moveAmongSiblings, outdent, removeNode, reparent, setNote,
+  addChild, addSibling, findNode, indent, insertParent, moveAmongSiblings, outdent, removeNode, reparent, setNote,
   setText, toggleFold, visibleRows,
 } from './edit';
 import { layoutMindMap, ribbonPath } from './layout';
@@ -22,6 +22,20 @@ describe('editing a map never loses an idea', () => {
     expect(texts(c.root)).toEqual(['Goal', [['A', [['A1', []], ['A2', []], ['A3', []]]], ['B', []], ['C', []]]]);
     const s = addSibling(r, id(r, 'A1'), 'A1b');
     expect(texts(findNode(s.root, id(r, 'A'))!.node)).toEqual(['A', [['A1', []], ['A1b', []], ['A2', []]]]);
+  });
+
+  it('adds a sibling straight before, for the handle above an idea', () => {
+    const r = map();
+    const s = addSibling(r, id(r, 'A2'), 'A1c', 'before');
+    expect(texts(findNode(s.root, id(r, 'A'))!.node)).toEqual(['A', [['A1', []], ['A1c', []], ['A2', []]]]);
+  });
+
+  it('inserts a parent where the idea was, keeping the branch beneath it whole', () => {
+    const r = map();
+    const p = insertParent(r, id(r, 'A'), 'Group')!;
+    expect(texts(p.root)).toEqual(['Goal', [['Group', [['A', [['A1', []], ['A2', []]]]]], ['B', []], ['C', []]]]);
+    expect(findNode(p.root, p.id)!.node.text).toBe('Group');
+    expect(insertParent(r, r.id)).toBeNull();
   });
 
   it('the centre has no siblings, so Enter on it adds a first branch', () => {
