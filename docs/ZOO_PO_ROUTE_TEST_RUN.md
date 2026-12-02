@@ -16,7 +16,7 @@ The hand-over is done by hand. Tools that do not exist yet have stand-ins. Timin
 - [ ] Print the press release (Handout 1), one per person.
 - [ ] Print the step sheets (Sheets 1 to 8), one set per team.
 - [ ] Print the hand-over sheet (Sheet 9) for the facilitator only.
-- [ ] Sticky notes in three colours (backbone, story, smaller story), markers, a wall per team.
+- [ ] Sticky notes in three colours (activity, user task, detail), markers, a wall per team.
 - [ ] The zoo game open on the facilitator's screen at `/zoo-game`, at the Backlog Wizard.
 - [ ] The friction log (end of this pack) to hand, for the facilitator.
 
@@ -30,8 +30,8 @@ The hand-over is done by hand. Tools that do not exist yet have stand-ins. Timin
 | 1:15 | 3. Who it serves | Persona Studio (`/personas`) | Alan Cooper |
 | 1:45 | Value Proposition Canvas | **Skipped** for this run | Strategyzer |
 | 1:45 | 4. Their experience | Customer Journey Map (`/journey-map`) | Common practice |
-| 2:45 | 5. What it could do | User Story Map (`/story-map`) | Mike Cohn's way of mapping |
-| 4:00 | 6. What first | Now, Next, Later slices on the map | Janna Bastow; Cohn's release slices |
+| 2:45 | 5. What it could do | User Story Map (`/story-map`) | Jeff Patton |
+| 4:00 | 6. What first | Now, Next, Later slices on the map | Janna Bastow; Patton's release slices |
 | 4:30 | 7. The Product Backlog | Send Now to the Product Backlog, order by WSJF | Don Reinertsen |
 | 5:15 | Hand-over into the zoo | **By hand** (Sheet 9) | |
 | 5:30 | 8. The Sprint | Sprint Goal as a hypothesis, then play | Scrum Guide; Gothelf and Seiden |
@@ -117,15 +117,17 @@ The text is in `docs/ZOO_PO_ROUTE.md` under "The Press Release". Hand it out as 
 
 **Do.** Built as a group, one tier at a time: write alone in silence, share, group and consolidate.
 
-1. **Backbone.** The big steps of the visitor's day, left to right.
-2. **Stories.** Under each backbone step, what the zoo does for that step.
-3. **Smaller stories.** Under each story, smaller and more specific, highest priority at the top.
+1. **Activities.** What the visitor does, named as a verb ("Eat and drink"), left to right in the order of their day. Not prioritised: the visitor needs all of them.
+2. **User tasks.** The steps the visitor takes inside each activity ("Find somewhere to sit"), left to right as they would do them, top to bottom by how necessary they are.
+3. **Details.** Under each user task, the variations, exceptions and "what about" cases, small enough to build in a Sprint, highest priority at the top.
 
-Stories use Mike Cohn's format: "As a ..., I want ..., so that ...".
+Titles are verbs. "As a ..., I want ..., so that ..." is a good way to start the conversation about a detail, not a form to fill in.
+
+Learners may know the tiers as the backbone, stories and smaller stories. The app says so in its help and when you hover over a tier.
 
 **Carry forward.** The whole map.
 
-**Facilitator notes.** Left to right is the sequence; top to bottom, priority falls and detail rises. Every pain from the journey map should land somewhere on the map. Ask "where did the hungry family go?" if one has not.
+**Facilitator notes.** Say "user task" in full: a plain "task" is the Developers' work in the Sprint Backlog, later in the day. Left to right is the sequence; top to bottom, priority falls and detail rises. Every pain from the journey map should land somewhere on the map. Ask "where did the hungry family go?" if one has not.
 
 ---
 
@@ -133,7 +135,7 @@ Stories use Mike Cohn's format: "As a ..., I want ..., so that ...".
 
 **Tool.** The slices on the same Story Map.
 
-**Do.** Draw the Now, Next and Later lines across the smaller stories. Every backbone step keeps something in Now. Write each slice's Product Goal in the hypothesis format:
+**Do.** Draw the Now, Next and Later lines across the details. Every activity keeps something in Now (the walking skeleton). Name each slice by its outcome, "Now: Visitors can find their way round", not "Release 1". Write each slice's Product Goal in the hypothesis format:
 
 > We believe **[this outcome]** will result in **[this benefit]**. We will know when **[this measure]**.
 
@@ -171,7 +173,7 @@ Today the game starts with three questions, the Backlog Wizard. Answer them from
 
 | The Wizard asks | Take the answer from | Note if it did not fit |
 |---|---|---|
-| What will your zoo have in it? (areas) | The backbone stories on the map that name an area | |
+| What will your zoo have in it? (areas) | The activities or user tasks on the map that name an area | |
 | Who are you building it for? (families, enthusiasts or comfort seekers) | The primary persona's group | |
 | Which will you open first? | The area at the top of the Now slice | |
 

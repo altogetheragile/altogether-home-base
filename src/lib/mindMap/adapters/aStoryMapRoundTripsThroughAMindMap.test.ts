@@ -55,6 +55,6 @@ describe('a Story Map round-trips through a mind map', () => {
   it('keeps nodes deeper than a smaller story, and says where they went', () => {
     const { map, notes } = mindMapToStoryMap(fromMarkdownOutline('# Map\n- Arrive\n  - Park\n    - Find a space\n      - Disabled bays'));
     expect(map.backbone[0].stories[0].smaller.map((c) => c.title)).toEqual(['Find a space', 'Disabled bays']);
-    expect(notes[0]).toMatch(/1 node was deeper than a smaller story/);
+    expect(notes[0]).toMatch(/1 idea was deeper than a detail/);
   });
 });

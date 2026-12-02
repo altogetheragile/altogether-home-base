@@ -55,6 +55,8 @@ Existing story maps are saved as project artifacts, so the change has to read th
 
 Built (PR "The Story Map in three tiers"): steps 1 to 4 above, with slices reordered by arrows so Next can move up to become Now. Sending Now creates an epic per backbone step, a feature per story and a story per smaller story, in walking-skeleton order, and links the slice to what it sent so the backlog can show its Product Goal next.
 
+**Renamed 2 December 2026.** The three tiers now follow Jeff Patton's structure and names: activities, user tasks and details (`docs/PRODUCT_BACKLOG_STANDARD.md`, Story Mapping). The app's help and each tier's tooltip still give the old names (backbone, stories, smaller stories), and saved maps read as before.
+
 ## The Hand-Over Into The Zoo
 
 This is what makes the route worth doing. If the discovery work does not change what happens in the game, it is a paper exercise with a game stapled on the end.

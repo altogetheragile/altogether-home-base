@@ -78,8 +78,8 @@ const layoutOf = (root: MindNode, model: MindMapModel, labelRoom = 0): Layout =>
     centreColor: CENTRE.from,
   });
 
-/** "an epic", "a feature". */
-const withArticle = (word: string) => `${/^[aeiou]/.test(word) ? 'an' : 'a'} ${word}`;
+/** "an epic", "a feature", "a user task": a vowel that sounds like "you" takes "a". */
+const withArticle = (word: string) => `${/^[aeiou]/.test(word) && !/^(us|uni|eu)/.test(word) ? 'an' : 'a'} ${word}`;
 
 const downloadBlob = (blob: Blob, filename: string) => {
   const url = URL.createObjectURL(blob);
@@ -862,6 +862,7 @@ export function MindMapStudio() {
                   <div className="h-1" style={{ background: `linear-gradient(90deg, ${selColour}, ${tint(selColour, 0.6)})` }} />
                   <div className="space-y-2.5 p-4">
                     <LevelChain model={model} levels={chain} active={Math.min(depth, chain.length)} />
+                    {here.also && <p className="text-xs text-muted-foreground">{here.label}, also called {withArticle(here.also)}</p>}
                     <p className="text-[15px] font-semibold leading-snug" style={{ color: shade(selColour, 0.35) }}>
                       {atLast ? here.question : nextLevel.question}
                     </p>

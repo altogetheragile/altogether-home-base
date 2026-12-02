@@ -55,7 +55,7 @@ describe('every context has an example for every model', () => {
   it('on a Story Map the Slices branch is named as slices and goals, not as the journey', () => {
     const m = modelByKey('story-map')!;
     expect([1, 2, 3].map((d) => levelFor(m, d, 'Slices').label)).toEqual(['Slices', 'Slice', 'Product Goal']);
-    expect([1, 2, 3].map((d) => levelFor(m, d, 'Plan the visit').label)).toEqual(['Backbone step', 'Story', 'Smaller story']);
+    expect([1, 2, 3].map((d) => levelFor(m, d, 'Plan the visit').label)).toEqual(['Activity', 'User task', 'Detail']);
     expect(levelFor(m, 2, 'slices ').label).toBe('Slice');
     expect(levelFor(modelByKey('backlog')!, 1, 'Slices').label).toBe('Epic');
   });

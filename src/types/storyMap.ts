@@ -1,9 +1,11 @@
-// User Story Map, taught the way Al teaches it (Mike Cohn's three tiers; Scrum Master Exercises
-// deck, slides 21 to 23; docs/ZOO_PO_ROUTE.md, The Story Map):
+// User Story Map, in Jeff Patton's structure (docs/PRODUCT_BACKLOG_STANDARD.md, Story Mapping;
+// agreed with Al, 1 December 2026). The code keeps its first names (backbone, stories, smaller) so
+// saved maps still read; people see TIERS below.
 //
-//   BACKBONE        the user's journey, left to right: "Plan the visit", "Arrive at park"
-//   STORIES         a row under each backbone step: "Purchase tickets & passes"
-//   SMALLER STORIES stacked under each story; down a column priority falls and detail rises
+//   ACTIVITIES  (backbone)        the user's journey, left to right: "Plan the visit", "Arrive"
+//   USER TASKS  (stories)         steps under each activity: "Buy tickets"
+//   DETAILS     (smaller stories) stacked under each user task; down a column priority falls and
+//                                 detail rises
 //
 // Horizontal slices cut across the smaller stories only, never the two rows above: the narrative
 // is not prioritised, and every step of the journey keeps something in the first slice (the
@@ -11,13 +13,24 @@
 // Product Goal; it is written here, on the slice, and the Product Backlog shows it (Al, 20 Oct 2026).
 // Sending to the backlog sends the Now slice. Technique KB slug: story-mapping.
 
+/** What each tier is called, and what people also call it. One place, so every screen agrees. */
+export const TIERS = {
+  activity: { name: 'Activity', plural: 'Activities', also: 'backbone step' },
+  task: { name: 'User task', plural: 'User tasks', also: 'story' },
+  detail: { name: 'Detail', plural: 'Details', also: 'smaller story' },
+} as const;
+
+/** "Activity (also called a backbone step)": for tooltips and help text. */
+export const tierHint = (t: (typeof TIERS)[keyof typeof TIERS]): string =>
+  `${t.name} (also called a ${t.also})`;
+
 export const STORY_MAP_STRETCH =
   'Does the Now slice still let a user get from one end of the journey to the other?';
 
-// The coach config for a smaller story. Right-sizing is the point of the map, so the coach pushes
+// The coach config for a detail. Right-sizing is the point of the map, so the coach pushes
 // toward the thinnest useful slice.
 export const CARD_COACH = {
-  tag: 'STORY',
+  tag: 'DETAIL',
   question: 'What does this card let the user do, in their words?',
   stretch: 'Could this be smaller and still be useful on its own?',
 };

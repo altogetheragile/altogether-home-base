@@ -13,10 +13,10 @@ export const toMarkdown = (m: StoryMap): string => {
   if (m.slices.some((s) => s.productGoal)) lines.push('');
 
   m.backbone.forEach((step) => {
-    lines.push(`## ${step.name || '(unnamed step)'}`, '');
+    lines.push(`## ${step.name || '(unnamed activity)'}`, '');
     step.stories.forEach((story) => {
-      lines.push(`### ${story.title || '(story not named yet)'}`, '');
-      if (story.smaller.length === 0) lines.push('_No smaller stories yet._');
+      lines.push(`### ${story.title || '(user task not named yet)'}`, '');
+      if (story.smaller.length === 0) lines.push('_No details yet._');
       story.smaller.forEach((c) => lines.push(`- ${c.title || '(untitled)'}  _(${sliceName(c.sliceId)})_`));
       lines.push('');
     });

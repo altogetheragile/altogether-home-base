@@ -32,7 +32,7 @@ describe('a MindManager import looks like the studio', () => {
     const root = exampleFor('story-map');
     const levels = levelNames(model, root);
     const xml = toFreeMind(root, { levels });
-    expect(xml).toContain('<attribute NAME="Level" VALUE="Backbone step"/>');
+    expect(xml).toContain('<attribute NAME="Level" VALUE="Activity"/>');
     expect(xml).toContain('<attribute NAME="Level" VALUE="Slice"/>');
     expect(xml).toContain('<attribute NAME="Level" VALUE="Product Goal"/>');
     expect((xml.match(/NAME="Level"/g) ?? []).length).toBe(levels.size);
