@@ -26,7 +26,7 @@ const STORED = ['general', 'support', 'partnership', 'feedback', 'other', 'train
 const storedType =(label: string): string =>
   STORED.find((s) => label.toLowerCase().includes(s)) ?? 'other';
 
-type Form = { name: string; email: string; phone: string; enquiry_type: string; subject: string; message: string; preferred_contact_method: string };
+type Form = { name: string; email: string; phone: string; enquiry_type: string; message: string };
 
 export function ContactForm({ words: given, types = shippedTypes }: {
   words?: Partial<ContactWords>;
@@ -34,7 +34,7 @@ export function ContactForm({ words: given, types = shippedTypes }: {
   types?: string[];
 } = {}) {
   const w = { ...shipped, ...given };
-  const empty: Form = { name: '', email: '', phone: '', enquiry_type: types[0] ?? '', subject: '', message: '', preferred_contact_method: 'email' };
+  const empty: Form = { name: '', email: '', phone: '', enquiry_type: types[0] ?? '', message: '' };
   const loadedAt = useRef(Date.now());
   const [form, setForm] = useState<Form>(empty);
   const [website, setWebsite] = useState(''); // honeypot
@@ -47,7 +47,6 @@ export function ContactForm({ words: given, types = shippedTypes }: {
     const e: Partial<Record<keyof Form, string>> = {};
     if (form.name.trim().length < 2) e.name = 'Name must be at least 2 characters';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Please enter a valid email address';
-    if (form.subject.trim().length < 5) e.subject = 'Subject must be at least 5 characters';
     if (form.message.trim().length < 10) e.message = 'Message must be at least 10 characters';
     setVErrors(e);
     return Object.keys(e).length === 0;
@@ -65,15 +64,20 @@ export function ContactForm({ words: given, types = shippedTypes }: {
     // No drop-down at all means a general enquiry, which is what the table assumes when told nothing.
     const stored = form.enquiry_type ? storedType(form.enquiry_type) : 'general';
     const said = form.enquiry_type || 'general';
+    // Subject and "preferred contact method" were cut to shorten the form (site review, 2 December
+    // 2026). The inbox and the email still want a subject line, so the form writes one; anyone who
+    // gave a phone number can be called.
+    const subject = `${said} enquiry from ${form.name.trim()}`;
+    const method = form.phone.trim() ? 'phone' : 'email';
     try {
       const supabase = createClient();
       const { error: insertError } = await supabase.from('contacts').insert({
-        full_name: form.name, email: form.email, phone: form.phone || null, subject: form.subject, message: form.message,
-        enquiry_type: stored, preferred_contact_method: form.preferred_contact_method, ip_address: ipAddress, status: 'unread',
+        full_name: form.name, email: form.email, phone: form.phone || null, subject, message: form.message,
+        enquiry_type: stored, preferred_contact_method: method, ip_address: ipAddress, status: 'unread',
       });
       if (insertError) throw insertError;
       setSubmitted(true);
-      void supabase.functions.invoke('send-contact-email', { body: { name: form.name, email: form.email, phone: form.phone, subject: form.subject, message: form.message, enquiry_type: said, preferred_contact_method: form.preferred_contact_method } }).catch(() => {});
+      void supabase.functions.invoke('send-contact-email', { body: { name: form.name, email: form.email, phone: form.phone, subject, message: form.message, enquiry_type: said, preferred_contact_method: method } }).catch(() => {});
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       setError(msg.includes('Rate limit') ? 'Please wait 5 minutes before submitting another message.' : 'Failed to send message. Please try again.');
@@ -128,22 +132,8 @@ export function ContactForm({ words: given, types = shippedTypes }: {
           </div>
         )}
         <div>
-          <label style={labelStyle}>{w.subjectLabel}</label>
-          <input value={form.subject} onChange={(e) => set('subject', e.target.value)} placeholder={w.subjectPlaceholder} style={inputStyle(!!vErrors.subject)} />{err('subject')}
-        </div>
-        <div>
           <label style={labelStyle}>{w.messageLabel}</label>
           <textarea value={form.message} onChange={(e) => set('message', e.target.value)} placeholder={w.messagePlaceholder} style={{ ...inputStyle(!!vErrors.message), minHeight: 150, resize: 'vertical', fontFamily: 'inherit' }} />{err('message')}
-        </div>
-        <div>
-          <label style={labelStyle}>{w.methodLabel}</label>
-          <div style={{ display: 'flex', gap: 20 }}>
-            {[['email', w.methodEmail], ['phone', w.methodPhone]].map(([v, l]) => (
-              <label key={v} style={{ display: 'flex', alignItems: 'center', gap: 8, color: p.body, fontSize: 14, cursor: 'pointer' }}>
-                <input type="radio" name="pcm" value={v} checked={form.preferred_contact_method === v} onChange={(e) => set('preferred_contact_method', e.target.value)} />{l}
-              </label>
-            ))}
-          </div>
         </div>
         {/* Honeypot */}
         <div style={{ position: 'absolute', left: '-9999px', height: 0, overflow: 'hidden' }} aria-hidden="true">

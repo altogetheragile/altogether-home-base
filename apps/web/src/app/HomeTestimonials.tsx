@@ -17,7 +17,8 @@ const shipped = Object.fromEntries(
 ) as StripWords;
 
 
-function Stars({ rating, size = 12 }: { rating: number; size?: number }) {
+function Stars({ rating, size = 12 }: { rating: number | null; size?: number }) {
+  if (!rating) return null; // no score is not a score of nought
   const filled = Math.round((rating / 10) * 5);
   return (
     <div style={{ display: 'flex', gap: 2 }}>

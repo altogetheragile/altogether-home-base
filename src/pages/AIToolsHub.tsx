@@ -8,7 +8,8 @@ import { SITE_URL } from "@/config/featureFlags";
 import { getToolVisual } from "@/config/toolIcons";
 import { PIPELINE, STAGES, STAGE_TINTS, servesEveryStage, toolByKey, type PipelineStage, type PipelineToolDef } from "@/config/pipeline";
 import { colors, fonts } from "@/theme/colors";
-import { HUB_CARDS } from "@/config/hubCards";
+import { HUB_CARDS, HUB_EXTRAS, type HubCard } from "@/config/hubCards";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 
 // The AI Tools Hub is the idea to value journey: six stages, each a section with its tools.
 // Names, routes and stages come from the pipeline registry, so the stepper and the cards cannot
@@ -46,8 +47,7 @@ const jumpTo = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
   history.replaceState(null, "", `#${id}`);
 };
 
-function ToolCard({ tool, tint }: { tool: PipelineToolDef; tint: string }) {
-  const card = cardFor(tool.key)!;
+function ToolCard({ tool, tint, card = cardFor(tool.key)! }: { tool: { key: string; name: string; route: string }; tint: string; card?: HubCard }) {
   const { icon: Icon } = getToolVisual(tool.key);
   return (
     <Link
@@ -128,6 +128,8 @@ const AIToolsHub = () => {
   const frontCard = cardFor(FRONT_DOOR)!;
   const { icon: FrontIcon } = getToolVisual(FRONT_DOOR);
   const anyStage = toolsAt("any");
+  const { settings } = useSiteSettings();
+  const extras = HUB_EXTRAS.filter((x) => (settings as Record<string, unknown> | undefined)?.[`show_${x.feature}`] === true);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -226,7 +228,7 @@ const AIToolsHub = () => {
             );
           })}
 
-          {anyStage.length > 0 && (
+          {anyStage.length + extras.length > 0 && (
             <section id={sectionId("any")} aria-labelledby="stage-any-h" className="scroll-mt-36 lg:grid lg:grid-cols-[15rem_1fr] lg:gap-8">
               <div className="mb-4 self-start border-l-4 pl-3" style={{ borderColor: ANY_STAGE_TINT }}>
                 <p className="text-xs font-bold uppercase tracking-wide" style={{ color: ANY_STAGE_TINT }}>Any stage</p>
@@ -235,6 +237,7 @@ const AIToolsHub = () => {
               </div>
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {anyStage.map((t) => <ToolCard key={t.key} tool={t} tint={ANY_STAGE_TINT} />)}
+                {extras.map((x) => <ToolCard key={x.key} tool={x} card={x} tint={ANY_STAGE_TINT} />)}
               </div>
             </section>
           )}

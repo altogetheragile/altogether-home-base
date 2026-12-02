@@ -29,7 +29,7 @@ export const OrganizationSchema = () => (
     name: COMPANY_NAME,
     url: SITE_URL,
     logo: `${SITE_URL}/og-image.png`,
-    description: 'Practical agile training and coaching from the co-author of AgilePM3 v2 and AgileBA v3. 80+ techniques, 25 years of hands-on experience, delivered personally.',
+    description: 'Practical agile training and coaching from the co-author of AgilePM3 v2 and AgileBA v3. 80+ techniques, 30 years of hands-on experience, delivered personally.',
     founder: {
       '@type': 'Person',
       name: FOUNDER_NAME,

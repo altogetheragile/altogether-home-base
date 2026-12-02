@@ -226,7 +226,7 @@ function organizationJsonLd() {
     name: 'Altogether Agile',
     url: SITE_URL,
     logo: BRAND_OG_IMAGE,
-    description: 'Practical agile training and coaching from the co-author of AgilePM3 v2 and AgileBA v3. 80+ techniques, 25 years of hands-on experience, delivered personally.',
+    description: 'Practical agile training and coaching from the co-author of AgilePM3 v2 and AgileBA v3. 80+ techniques, 30 years of hands-on experience, delivered personally.',
     founder: {
       '@type': 'Person',
       name: 'Alun Davies-Baker',
@@ -386,7 +386,7 @@ function profilePageJsonLd() {
       '@type': 'Person',
       name: 'Alun Davies-Baker',
       jobTitle: 'Agile Coach and Trainer',
-      description: 'Founder of Altogether Agile, with 25 years of hands-on agile experience as an ICF-accredited coach and accredited Scrum trainer.',
+      description: 'Founder of Altogether Agile, with 30 years of hands-on agile experience as an ICF-accredited coach and accredited Scrum trainer.',
       url: `${SITE_URL}/about`,
       image: `${SITE_URL}/images/alun.webp`,
       worksFor: { '@type': 'Organization', name: 'Altogether Agile', url: SITE_URL },
@@ -400,7 +400,7 @@ function coachingServiceJsonLd() {
     '@type': 'Service',
     serviceType: 'Agile Coaching',
     name: 'Agile Coaching and One-to-One Coaching',
-    description: 'Professional one-to-one coaching and agile team coaching using an ICF-aligned approach, drawing on 25 years of hands-on experience.',
+    description: 'Professional one-to-one coaching and agile team coaching with ICF-accredited coaching, drawing on 30 years of hands-on experience.',
     url: `${SITE_URL}/coaching`,
     provider: { '@type': 'Organization', name: 'Altogether Agile', url: SITE_URL },
     areaServed: ['London', 'United Kingdom'],
@@ -459,11 +459,11 @@ function faqPageJsonLd(faqs) {
 // Mirror of EXAM_FAQS in src/pages/Exams.tsx (kept in sync so it is crawler-visible).
 const EXAM_FAQS = [
   { q: 'What is the AgilePM Foundation exam?', a: 'The AgilePM Foundation exam is a closed-book, multiple-choice paper that tests your knowledge of the AgilePM framework, including its principles, roles, products, and the agile project lifecycle. It is the entry-level AgilePM qualification and the prerequisite for the AgilePM Practitioner exam.' },
-  { q: 'How many questions are in the AgilePM Foundation exam?', a: 'Our AgilePM3 Foundation practice papers contain 50 questions to answer in 40 minutes, with a pass mark of 25 out of 50 (50%). They follow the multiple-choice format of the Foundation paper and are based on the latest version of the AgilePM Handbook.' },
+  { q: 'How many questions are in the AgilePM Foundation exam?', a: 'My AgilePM3 Foundation practice papers contain 50 questions to answer in 40 minutes, with a pass mark of 25 out of 50 (50%). They follow the multiple-choice format of the Foundation paper and are based on the latest version of the AgilePM Handbook.' },
   { q: 'Are these AgilePM practice exams free?', a: 'Yes. Every practice paper on this page is free. You can sit a timed mock exam or switch to revision mode and work through the questions at your own pace, with answers and explanations.' },
   { q: 'What is the difference between AgilePM Foundation and Practitioner?', a: 'Foundation tests whether you understand the AgilePM framework and terminology. Practitioner goes further and tests whether you can apply the framework to a realistic project scenario. You need to pass Foundation before taking Practitioner.' },
   { q: 'How should I prepare for the AgilePM Foundation exam?', a: 'Read the AgilePM Handbook, learn the roles, products, and the eight principles, then practise under timed conditions. Sitting full practice papers helps you manage the time limit and spot the topics you still need to revise.' },
-  { q: 'Do you offer Scrum Master practice questions?', a: 'Yes. Our Professional Scrum Master practice exam has 40 questions to answer in 30 minutes, with a pass mark of 34 out of 40, so you can prepare for the Scrum Master assessment alongside AgilePM.' },
+  { q: 'Do you offer Scrum Master practice questions?', a: 'Yes. My Professional Scrum Master practice exam has 40 questions to answer in 30 minutes, with a pass mark of 34 out of 40, so you can prepare for the Scrum Master assessment alongside AgilePM.' },
 ];
 
 // ── Static page definitions ─────────────────────────────────────────
@@ -471,7 +471,7 @@ const EXAM_FAQS = [
 const STATIC_PAGES = {
   '/': {
     title: 'Altogether Agile - Agile Coaching & Training',
-    description: 'Practical agile training and coaching from the co-author of AgilePM3 v2 and AgileBA v3. 80+ techniques, 25 years of hands-on experience, delivered personally.',
+    description: 'Practical agile training and coaching from the co-author of AgilePM3 v2 and AgileBA v3. 80+ techniques, 30 years of hands-on experience, delivered personally.',
     ogType: 'website',
     jsonLd: organizationJsonLd(),
   },
@@ -481,7 +481,7 @@ const STATIC_PAGES = {
   },
   '/coaching': {
     title: 'Coaching - Altogether Agile',
-    description: 'Professional one-to-one coaching and agile team coaching. ICF-aligned approach with 25 years of experience.',
+    description: 'Professional one-to-one coaching and agile team coaching. ICF-accredited coaching with 30 years of experience.',
   },
   '/blog': {
     title: 'Blog - Altogether Agile',
@@ -493,7 +493,7 @@ const STATIC_PAGES = {
   },
   '/about': {
     title: 'About Alun - Altogether Agile',
-    description: 'Meet Alun, founder of Altogether Agile. 25 years of agile experience, ICF-accredited coach, and accredited Scrum trainer.',
+    description: 'Meet Alun, founder of Altogether Agile. 30 years of agile experience, ICF-accredited coach, and accredited Scrum trainer.',
   },
   '/contact': {
     title: 'Contact - Altogether Agile',

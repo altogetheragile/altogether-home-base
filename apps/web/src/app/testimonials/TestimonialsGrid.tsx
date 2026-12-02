@@ -25,7 +25,9 @@ function formatDate(iso: string) {
 }
 
 function Stars({ rating, outOf }: { rating: number | null; outOf: string }) {
-  const r = rating ?? 0;
+  // Twelve testimonials came without a score. They showed as five empty stars and "0/10".
+  if (!rating) return null;
+  const r = rating;
   const full = Math.floor(r / 2);
   const half = r % 2 === 1;
   return (
