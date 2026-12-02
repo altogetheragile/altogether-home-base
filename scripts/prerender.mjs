@@ -521,7 +521,7 @@ const STATIC_PAGES = {
   },
   '/journey-map': {
     title: 'Journey Map Studio - Altogether Agile',
-    description: 'Map a persona journey stage by stage: doing, thinking, feeling, pains and opportunities. Coached throughout, sending opportunities to your backlog.',
+    description: 'Map a persona journey the Nielsen Norman Group way: scenario and expectations, stages, actions, thoughts, feelings, pains and opportunities. Coached throughout, and it can start your user story map.',
   },
   '/story-map': {
     title: 'User Story Map - Altogether Agile',

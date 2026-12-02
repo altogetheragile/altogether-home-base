@@ -2,7 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { JourneyMapEditor } from './JourneyMapEditor';
-import { parseJourneyMap, actionsFromText, type JourneyMap } from '@/types/journeyMap';
+import { parseJourneyMap, actionsFromText, exampleJourneyMap, NNG_JOURNEY_MAPPING, type JourneyMap } from '@/types/journeyMap';
+import { examplePersona } from '@/types/persona';
+import JourneyMapPage from '@/pages/JourneyMap';
 import { toMarkdown } from '@/utils/journeyMap/exportJourneyMap';
 import { validateArtifactData } from '@/types/artifacts/schemas';
 
@@ -15,6 +17,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('@/hooks/useProjectArtifacts', () => ({ useProjectArtifactMutations: () => ({ updateArtifact: { mutateAsync: vi.fn() } }) }));
 vi.mock('@/components/coaching/CoachChat', () => ({ CoachChat: () => null }));
 vi.mock('@/components/projects/SaveToProjectDialog', () => ({ SaveToProjectDialog: () => null }));
+vi.mock('@/components/Navigation', () => ({ default: () => null }));
+vi.mock('@/components/Footer', () => ({ default: () => null }));
+vi.mock('@/components/seo/SEOHead', () => ({ SEOHead: () => null }));
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() } }));
 
 const OLD = {
@@ -71,5 +76,16 @@ describe('a journey is seen through a lens', () => {
     const md = toMarkdown(j);
     expect(md).toContain('**Scenario:** A day at the zoo');
     expect(md).toContain('**Actions:**\n\n- Parks the car\n- Finds the gate');
+  });
+
+  it('says where its layout comes from, with a link to NN/g', () => {
+    render(<MemoryRouter><JourneyMapPage /></MemoryRouter>);
+    const link = screen.getByRole('link', { name: 'Journey Mapping 101' });
+    expect(link).toHaveAttribute('href', NNG_JOURNEY_MAPPING.url);
+    expect(screen.getByText(/We add pains/)).toBeInTheDocument();
+  });
+
+  it("follows one family: the persona example is the journey example's actor", () => {
+    expect(exampleJourneyMap().personaName).toBe(examplePersona().name);
   });
 });
