@@ -81,7 +81,7 @@
       "group": "No dates yet"
     },
     "training.noDates.body": {
-      "value": "This course is available for private or scheduled delivery. Get in touch and we'll arrange dates that work for your team.",
+      "value": "This course is available for private or scheduled delivery. Get in touch and I'll arrange dates that work for your team.",
       "label": "No dates message",
       "hint": "Under that heading",
       "group": "No dates yet"
@@ -147,7 +147,7 @@
       "group": "Register interest form"
     },
     "training.interest.noteLabel": {
-      "value": "Anything we should know?",
+      "value": "Anything I should know?",
       "label": "Note box label",
       "hint": "The form under a course with no dates",
       "group": "Register interest form"
@@ -165,7 +165,7 @@
       "group": "Register interest form"
     },
     "training.interest.footnote": {
-      "value": "No spam. We'll only contact you about this course.",
+      "value": "No spam. I'll only contact you about this course.",
       "label": "Under the button",
       "hint": "A short reassurance under the button. Leave empty to leave it out",
       "group": "Register interest form"
@@ -177,7 +177,7 @@
       "group": "Register interest form"
     },
     "training.interest.sentBody": {
-      "value": "We'll be in touch when dates are confirmed.",
+      "value": "I'll be in touch when dates are confirmed.",
       "label": "Thank-you message",
       "hint": "Replaces the form once it has been sent",
       "group": "Register interest form"

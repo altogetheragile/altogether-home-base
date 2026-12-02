@@ -56,12 +56,12 @@
       "hint": "One short line under the booking heading. Say how long it takes and what it costs, because that is what somebody hesitating wants to know."
     },
     "contact.form.heading": {
-      "value": "Send us a Message",
+      "value": "Send Me A Message",
       "label": "Form heading",
       "hint": "The form at the foot of the page"
     },
     "contact.form.intro": {
-      "value": "Fill out the form below and we'll get back to you shortly.",
+      "value": "Fill out the form below and I'll get back to you shortly.",
       "label": "Form introduction",
       "hint": "One line under the form heading. Leave empty to leave it out"
     },
@@ -130,7 +130,7 @@
       "group": "Form boxes"
     },
     "contact.form.messagePlaceholder": {
-      "value": "Tell us more about your enquiry...",
+      "value": "Tell me more about your enquiry...",
       "label": "Message box example",
       "hint": "Shown faintly in the empty box",
       "group": "Form boxes"
@@ -166,7 +166,7 @@
       "hint": "Replaces the form once it has been sent"
     },
     "contact.form.sentBody": {
-      "value": "Thanks for getting in touch. We'll get back to you as soon as possible.",
+      "value": "Thanks for getting in touch. I'll get back to you as soon as possible.",
       "label": "Thank-you message",
       "hint": "Replaces the form once it has been sent. Say when they will hear back"
     },

@@ -15,7 +15,7 @@ vi.mock('@/lib/supabase/client', () => ({
 function fillValid() {
   fireEvent.change(screen.getByPlaceholderText('Your name'), { target: { value: 'Jane Smith' } });
   fireEvent.change(screen.getByPlaceholderText('your.email@example.com'), { target: { value: 'jane@example.com' } });
-  fireEvent.change(screen.getByPlaceholderText('Tell us more about your enquiry...'), {
+  fireEvent.change(screen.getByPlaceholderText('Tell me more about your enquiry...'), {
     target: { value: 'We would like to discuss agile team coaching for our group.' },
   });
 }
@@ -39,7 +39,7 @@ describe('ContactForm', () => {
 
   it('renders the form with its key fields', () => {
     render(<ContactForm />);
-    expect(screen.getByRole('heading', { name: /send us a message/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /send me a message/i })).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Your name')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('your.email@example.com')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /send message/i })).toBeInTheDocument();

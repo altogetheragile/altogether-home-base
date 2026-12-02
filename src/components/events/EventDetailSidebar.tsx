@@ -229,7 +229,7 @@ const EventDetailSidebar = ({ event }: EventDetailSidebarProps) => {
           marginBottom: 8,
         }}>No Dates Scheduled Yet</div>
         <p style={{ color: p.muted, fontSize: 14, lineHeight: 1.6, margin: 0 }}>
-          This course is available for private or scheduled delivery. Register your interest and we'll notify you when dates are confirmed.
+          This course is available for private or scheduled delivery. Register your interest and I'll let you know when dates are confirmed.
         </p>
       </div>
 
@@ -270,7 +270,7 @@ const EventDetailSidebar = ({ event }: EventDetailSidebarProps) => {
                 Thanks for your interest!
               </div>
               <div style={{ color: p.muted, fontSize: 13 }}>
-                We'll be in touch when dates are confirmed.
+                I'll be in touch when dates are confirmed.
               </div>
             </div>
           ) : (
