@@ -304,6 +304,8 @@ Wired into the registries, routes, prerender, ArtifactViewer, the AI Tools Hub a
 the project Add Tool menu. Standing stretch: "Which stage do we not actually have
 evidence for?"
 
+**2 December 2026.** Laid out the Nielsen Norman Group way (Al): a lens (persona, scenario, expectations), stages named as things the user does, separate actions under each (they were one "doing" text; saved maps split it by line), then thinking, feeling, pains and opportunities. **Start a Story Map** seeds a User Story Map (`src/lib/journeyMap/seedStoryMap.ts`): stages become activities, actions user tasks, opportunities details and pains "Answer the pain: ..." details, all unsliced; thinking and feeling stay on the journey. One way. In an Initiative it makes a new story-map artifact with a `derived_from` link from the journey; unsaved, it opens on /story-map in this browser.
+
 ### 6.13 Story Map view (Backlog): DONE
 A List / Story Map toggle on `/backlog`. The Story Map is a read-only view over the
 existing `backlog_items` (no new data model, after Jeff Patton): backbone columns
