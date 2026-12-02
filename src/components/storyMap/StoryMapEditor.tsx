@@ -45,6 +45,7 @@ import { BRANCH_COLOURS } from '@/components/mindMap/look';
 import { colors } from '@/theme/colors';
 import { cn } from '@/lib/utils';
 import { sendToBacklog, sentMessage, sourceLabel, type PbiToSend } from '@/lib/backlog/send';
+import { STORY_MAP_SEED_KEY } from '@/lib/journeyMap/seedStoryMap';
 
 /** A slice's cells sit straight in the map's grid, so the slice itself is only a grouping. */
 const SliceRow = ({ children }: { children: React.ReactNode }) => <>{children}</>;
@@ -54,6 +55,20 @@ const TEAL = colors.deepTeal;
 const NOT_SLICED = 'Not sliced yet';
 /** One column per story; the backbone step above spans its stories' columns. */
 const COL = '14rem';
+
+/** A story map an unsaved journey left for this page (seedStoryMap.ts). Read here; cleared in an
+ *  effect, so a double render cannot lose it. */
+const seedFromJourney = (): { map: StoryMap; notes: string[] } | null => {
+  try {
+    const raw = sessionStorage.getItem(STORY_MAP_SEED_KEY);
+    if (!raw) return null;
+    const o = JSON.parse(raw) as { map?: unknown; notes?: unknown };
+    const map = parseStoryMap(o.map);
+    return map ? { map, notes: Array.isArray(o.notes) ? o.notes.map(String) : [] } : null;
+  } catch {
+    return null;
+  }
+};
 
 const loadInitial = (): StoryMap => {
   try {
@@ -76,9 +91,19 @@ interface StoryMapEditorProps {
 
 export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapEditorProps = {}) {
   const isArtifact = Boolean(artifactId && projectId);
+  const [seed] = useState(() => (initialData ? null : seedFromJourney()));
   const [map, setMap] = useState<StoryMap>(() =>
-    initialData ? parseStoryMap(initialData) ?? emptyStoryMap() : loadInitial(),
+    initialData ? parseStoryMap(initialData) ?? emptyStoryMap() : seed?.map ?? loadInitial(),
   );
+  // A seeded map becomes this browser's story map, and says what came across, once
+  const seedShown = useRef(false);
+  useEffect(() => {
+    if (!seed || seedShown.current) return;
+    seedShown.current = true;
+    sessionStorage.removeItem(STORY_MAP_SEED_KEY);
+    try { localStorage.setItem(STORAGE_KEY, toJson(seed.map)); } catch { /* ignore */ }
+    seed.notes.forEach((n) => toast.info(n, { duration: 10000 }));
+  }, [seed]);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [coachFor, setCoachFor] = useState<string | null>(null); // cardId

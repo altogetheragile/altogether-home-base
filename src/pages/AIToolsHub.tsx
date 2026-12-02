@@ -70,7 +70,7 @@ const AIToolsHub = () => {
     {
       id: "journey-map",
       name: "Journey Map Studio",
-      description: "Walk a persona through their journey, one stage at a time: what they are doing, thinking and feeling, the pains and the opportunities. Coached throughout, with pains and opportunities you can send straight to the backlog.",
+      description: "Walk a persona through their journey, one stage at a time: what they are trying to do, their actions, what they think and feel, the pains and the opportunities. Coached throughout, with pains and opportunities you can send straight to the backlog.",
       typeKey: "journey-map",
       route: "/journey-map",
       badge: "Coached",
