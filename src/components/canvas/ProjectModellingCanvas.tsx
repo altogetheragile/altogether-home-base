@@ -13,6 +13,7 @@ import { StickyNoteElement } from './elements/StickyNoteElement';
 import { ArtifactLinkHexiElement } from './elements/ArtifactLinkHexiElement';
 import { Toolbar, SaveStatus } from './Toolbar';
 import { SaveToProjectDialog } from '@/components/projects/SaveToProjectDialog';
+import { sendToBacklog, sentMessage, sourceLabel } from '@/lib/backlog/send';
 import { useProjectArtifactMutations } from '@/hooks/useProjectArtifacts';
 import { toast } from 'sonner';
 const loadHtml2Canvas = () => import('html2canvas').then(m => m.default);
@@ -520,41 +521,12 @@ export const ProjectModellingCanvas: React.FC<ProjectModellingCanvasProps> = ({
     if (!el || !text) { toast.error('Add some text to this element first.'); return; }
     if (!targetProjectId) { toast.info('Save this canvas to an initiative first, then you can promote elements.'); return; }
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data: maxPos } = await supabase
-        .from('backlog_items')
-        .select('backlog_position')
-        .eq('project_id', targetProjectId)
-        .order('backlog_position', { ascending: false })
-        .limit(1);
-      const position = (maxPos?.[0]?.backlog_position ?? -1) + 1;
-      const { data: item, error } = await supabase
-        .from('backlog_items')
-        .insert({
-          project_id: targetProjectId,
-          title: text.length > 120 ? `${text.slice(0, 117)}...` : text,
-          description: text,
-          source: 'From Modelling Canvas',
-          status: 'idea',
-          backlog_position: position,
-          created_by: user?.id ?? null,
-        } as any)
-        .select('id')
-        .single();
-      if (error) throw error;
-      // Provenance is best-effort: the item exists, so a link failure must not
-      // report failure and prompt a duplicate promote.
-      const { error: linkErr } = await supabase.from('project_artifact_links').insert({
-        project_id: targetProjectId,
-        from_type: 'project-model',
-        from_id: `${artifactId || 'project-modelling'}#element:${el.id}`,
-        to_type: 'backlog_item',
-        to_id: item.id,
-        link_kind: 'derived_from',
-        created_by: user?.id ?? null,
-      } as any);
-      if (linkErr) console.error('Promoted, but provenance link failed:', linkErr.message);
-      toast.success('Promoted to the backlog');
+      const result = await sendToBacklog({
+        projectId: targetProjectId, artifactId: artifactId || 'project-modelling', fromType: 'project-model',
+        source: sourceLabel('Modelling Canvas', text),
+        items: [{ key: `element:${el.id}`, title: text, description: text, level: 'story' }],
+      });
+      (result.created > 0 ? toast.success : toast.info)(sentMessage(result));
     } catch (e) {
       toast.error('Could not promote: ' + (e instanceof Error ? e.message : 'please try again'));
     }

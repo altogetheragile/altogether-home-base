@@ -13,9 +13,9 @@ Eight tools write Product Backlog items today, each its own way (as of 1 Decembe
 | Product Backlog | By hand | n/a | n/a |
 | User Story Map, send a slice | Yes | Yes | Yes, since 2 December 2026 |
 | Impact Map, send to backlog | No | Yes | Yes |
-| Journey Map, send a row | No | Yes | No |
-| Coaching Studio, harvest | No | No | No |
-| Project Modelling Canvas | No | No | No |
+| Journey Map, send a row | No | Yes | Yes, since 2 December 2026 |
+| Coaching Studio, harvest | No | Yes, since 2 December 2026 | Yes, since 2 December 2026 |
+| Project Modelling Canvas | No | Yes | Yes, since 2 December 2026 |
 | User Story Canvas | No | No | No |
 | Mind Map Studio, open in the Product Backlog | Yes | No | No |
 
@@ -118,7 +118,7 @@ Every tool sends through one path (Phase 3, `src/lib/backlog/`). A tool's only j
 4. **Nothing twice.** An item already sent from the same source to the same backlog is skipped, and the person is told how many were.
 5. **One message.** "Sent 12 items to the backlog (3 already there)".
 
-Built 2 December 2026: `src/lib/backlog/send.ts` (`sendToBacklog`, with `planSend`, `pbiTitle` and `sourceLabel`). The User Story Map and the Impact Map send through it. A step or user task sent with one slice is reused when a later slice is sent, so the later slice's stories hang under the epic and feature already there. The slice link goes on each User Story sent from it. Still to move: Journey Map, Coaching Studio, Project Modelling Canvas, User Story Canvas and Mind Map Studio.
+Built 2 December 2026: `src/lib/backlog/send.ts` (`sendToBacklog`, with `planSend`, `pbiTitle` and `sourceLabel`). The User Story Map, Impact Map, Journey Map, Project Modelling Canvas and Coaching Studio send through it. A step or user task sent with one slice is reused when a later slice is sent, so the later slice's stories hang under the epic and feature already there. The slice link goes on each User Story sent from it. Still to move: the User Story Canvas (it also writes `user_stories`, so it waits for that table to fold into `backlog_items`) and Mind Map Studio (it hands an unsaved map to the Product Backlog page, not to the database).
 
 ## Mapping To Other Tools
 
