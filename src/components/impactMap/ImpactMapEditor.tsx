@@ -99,7 +99,7 @@ export function ImpactMapEditor({ initialData, artifactId, projectId }: ImpactMa
     sendToBacklog.mutate({
       projectId: projectId!,
       fromArtifactId: artifactId!,
-      source: `From Impact Map: ${map.goal || 'Untitled'}`,
+      goal: map.goal,
       deliverables: pendingDeliverables,
       backlogArtifactId,
     });

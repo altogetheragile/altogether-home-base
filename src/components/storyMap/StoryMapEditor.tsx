@@ -6,7 +6,6 @@ import {
   Plus, Trash2, ArrowUpRight, ChevronUp, ChevronDown, Network, FolderOpen,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectArtifactMutations } from '@/hooks/useProjectArtifacts';
 import { validateArtifactData } from '@/types/artifacts/schemas';
@@ -45,6 +44,7 @@ import { levelNames, modelByKey } from '@/lib/mindMap/models';
 import { BRANCH_COLOURS } from '@/components/mindMap/look';
 import { colors } from '@/theme/colors';
 import { cn } from '@/lib/utils';
+import { sendToBacklog, sentMessage, sourceLabel, type PbiToSend } from '@/lib/backlog/send';
 
 /** A slice's cells sit straight in the map's grid, so the slice itself is only a grouping. */
 const SliceRow = ({ children }: { children: React.ReactNode }) => <>{children}</>;
@@ -250,7 +250,7 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
       toast.info(`Put some details in the ${label} slice first, then send it to the backlog.`);
       return;
     }
-    if (!confirmReplace(true, `Send the ${ordered.length} ${ordered.length === 1 ? 'story' : 'stories'} in ${label} to the backlog? This adds new items; it does not update ones you sent before.`)) {
+    if (!confirmReplace(true, `Send the ${ordered.length} ${ordered.length === 1 ? 'story' : 'stories'} in ${label} to the backlog? Anything you sent before is skipped, not updated.`)) {
       return;
     }
     // Handoff contract: surface drift before it feeds the backlog (graceful).
@@ -259,63 +259,31 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
 
     setPushing(true);
     try {
-      const { data: maxPos } = await supabase
-        .from('backlog_items')
-        .select('backlog_position')
-        .eq('project_id', projectId)
-        .order('backlog_position', { ascending: false })
-        .limit(1);
-      let position = (maxPos?.[0]?.backlog_position ?? -1) + 1;
-
-      const links: Array<{ from_id: string; to_id: string }> = [];
-      const made = new Map<string, string>(); // map id -> backlog item id
-      const insert = async (row: Record<string, unknown>) => {
-        const { data, error } = await supabase
-          .from('backlog_items')
-          .insert({ project_id: projectId, created_by: user?.id ?? null, backlog_position: position++, ...row } as never)
-          .select('id')
-          .single();
-        if (error) throw error;
-        return (data as { id: string }).id;
-      };
-      const short = (t: string) => (t.length > 120 ? `${t.slice(0, 117)}...` : t);
-      const source = `From Story Map: ${label}`;
-
-      let created = 0;
+      // Each step an epic, each user task a feature, each detail a story, in priority order. A step
+      // or user task sent with an earlier slice is reused, so a later slice hangs under it.
+      const items: PbiToSend[] = [];
+      const listed = new Set<string>();
       for (const { step, story, item } of ordered) {
-        if (!made.has(step.id)) {
-          const id = await insert({ title: short(step.name.trim() || TIERS.activity.name), item_type: 'epic', source, target_release: release });
-          made.set(step.id, id);
-          links.push({ from_id: `${artifactId}#step:${step.id}`, to_id: id });
-          // The slice's Product Goal travels with what it sent, for the backlog to show
-          links.push({ from_id: `${artifactId}#slice:${slice.id}`, to_id: id });
+        if (!listed.has(step.id)) {
+          listed.add(step.id);
+          items.push({ key: `step:${step.id}`, title: step.name.trim() || TIERS.activity.name, level: 'epic' });
         }
-        if (!made.has(story.id)) {
-          const id = await insert({ title: short(story.title.trim() || step.name.trim() || TIERS.task.name), item_type: 'feature', parent_item_id: made.get(step.id), source, target_release: release });
-          made.set(story.id, id);
-          links.push({ from_id: `${artifactId}#story:${story.id}`, to_id: id });
+        if (!listed.has(story.id)) {
+          listed.add(story.id);
+          items.push({ key: `story:${story.id}`, parentKey: `step:${step.id}`, title: story.title.trim() || step.name.trim() || TIERS.task.name, level: 'feature' });
         }
         const text = item.title.trim();
-        const id = await insert({ title: short(text), description: text, item_type: 'story', parent_item_id: made.get(story.id), source, target_release: release });
-        links.push({ from_id: `${artifactId}#small:${item.id}`, to_id: id });
-        created++;
+        items.push({
+          key: `small:${item.id}`, parentKey: `story:${story.id}`, title: text, description: text, level: 'story',
+          targetRelease: release,
+          // The slice, and so its Product Goal, travels with each story sent from it
+          alsoFrom: [`slice:${slice.id}`],
+        });
       }
-
-      // Provenance is best-effort: the items exist, so a link failure must not
-      // report failure and prompt a duplicate push.
-      const { error: linkErr } = await supabase.from('project_artifact_links').insert(
-        links.map((l) => ({
-          project_id: projectId,
-          from_type: 'story-map',
-          from_id: l.from_id,
-          to_type: 'backlog_item',
-          to_id: l.to_id,
-          link_kind: 'derived_from',
-          created_by: user?.id ?? null,
-        })),
-      );
-      if (linkErr) console.error('Sent, but provenance links failed:', linkErr.message);
-      toast.success(`Sent ${created} ${created === 1 ? 'detail' : 'details'} from ${label} to the backlog, each as a User Story`);
+      const result = await sendToBacklog({
+        projectId, artifactId, fromType: 'story-map', source: sourceLabel('Story Map', label), items,
+      });
+      (result.created > 0 ? toast.success : toast.info)(sentMessage(result));
     } catch {
       toast.error('Could not send to the backlog. Please try again.');
     } finally {
