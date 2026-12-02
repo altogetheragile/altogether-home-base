@@ -559,7 +559,7 @@ export const ProjectModellingCanvas: React.FC<ProjectModellingCanvasProps> = ({
                   {preselectedProjectId ? 'Back to Initiative' : 'Back to AI Tools'}
                 </Button>
                 <div>
-                  <h1 className="text-2xl font-bold">Project Modelling Canvas</h1>
+                  <h1 className="text-2xl font-bold">Modelling Canvas</h1>
                   <p className="text-sm text-muted-foreground">
                     Brainstorm and model your project using techniques and frameworks
                   </p>
