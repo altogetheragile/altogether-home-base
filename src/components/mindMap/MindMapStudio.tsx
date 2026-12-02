@@ -17,8 +17,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { MindNode, countNodes, fileStemOf, mindNode } from '@/lib/mindMap/tree';
 import {
-  addChild, addSibling, cloneFresh, findNode, indent, moveAmongSiblings, outdent, removeNode, reparent,
-  setNote, setText, toggleFold,
+  AddKind, addChild, addSibling, cloneFresh, findNode, indent, insertParent, moveAmongSiblings, outdent, removeNode,
+  reparent, setNote, setText, toggleFold,
 } from '@/lib/mindMap/edit';
 import { layoutMindMap, Layout, exportBox } from '@/lib/mindMap/layout';
 import { mindMapToBacklog, leaveBacklogForTheBacklogPage } from '@/lib/mindMap/adapters/backlog';
@@ -546,10 +546,14 @@ export function MindMapStudio() {
     setEditingId(id);
   };
 
-  const add = (kind: 'child' | 'sibling', fromId?: string) => {
+  const add = (kind: AddKind, fromId?: string) => {
     if (!doc) return;
     const id = fromId ?? selectedId ?? doc.root.id;
-    const r = kind === 'child' ? addChild(doc.root, id) : addSibling(doc.root, id);
+    const r =
+      kind === 'child' ? addChild(doc.root, id)
+      : kind === 'parent' ? insertParent(doc.root, id)
+      : addSibling(doc.root, id, '', kind === 'siblingBefore' ? 'before' : 'after');
+    if (!r) return;
     commit(r.root);
     setSelectedId(r.id);
     if (mode === 'outline') setOutlineFocus(r.id);
@@ -640,7 +644,7 @@ export function MindMapStudio() {
       add('child', id);
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      add('sibling', id);
+      add(e.shiftKey ? 'siblingBefore' : 'sibling', id);
     } else if (e.key === 'F2') {
       e.preventDefault();
       startEdit(id);
@@ -845,6 +849,7 @@ export function MindMapStudio() {
                 onFinishEdit={finishEdit}
                 onCancelEdit={cancelEdit}
                 onReparent={(id, to) => commit(reparent(doc.root, id, to))}
+                onAdd={(kind, id) => add(kind, id)}
                 surfaceRef={surfaceRef}
               />
 

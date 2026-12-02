@@ -4,7 +4,8 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Layout, LaidNode } from '@/lib/mindMap/layout';
-import { findNode } from '@/lib/mindMap/edit';
+import { AddKind, findNode } from '@/lib/mindMap/edit';
+import { Plus } from 'lucide-react';
 import { MapDrawing } from './MapDrawing';
 import { FONT_FAMILY, PAPER, SELECT, cssFont, shade } from './look';
 import { View, clampZoom } from './view';
@@ -24,6 +25,8 @@ interface MindMapCanvasProps {
   onFinishEdit: (then: 'child' | 'sibling' | null) => void;
   onCancelEdit: () => void;
   onReparent: (id: string, newParentId: string) => void;
+  /** A "+" handle round the chosen idea was pressed. */
+  onAdd: (kind: AddKind, id: string) => void;
   /** The map's surface, for the studio's keyboard focus and size. */
   surfaceRef: React.RefObject<HTMLDivElement>;
 }
@@ -51,6 +54,7 @@ export const MindMapCanvas = ({
   onFinishEdit,
   onCancelEdit,
   onReparent,
+  onAdd,
   surfaceRef,
 }: MindMapCanvasProps) => {
   const pan = useRef<{ x: number; y: number; tx: number; ty: number } | null>(null);
@@ -153,6 +157,7 @@ export const MindMapCanvas = ({
   };
 
   const editing: LaidNode | undefined = editingId ? byId.get(editingId) : undefined;
+  const chosen: LaidNode | undefined = selectedId && !editingId && !drag?.moved ? byId.get(selectedId) : undefined;
   const dragged = drag?.moved ? byId.get(drag.id) : undefined;
   const transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.k})`;
 
@@ -161,7 +166,7 @@ export const MindMapCanvas = ({
       ref={surfaceRef}
       tabIndex={0}
       role="application"
-      aria-label="Mind map. Tab adds a child, Enter a sibling, arrows move between ideas, Space folds a branch."
+      aria-label="Mind map. Tab adds a child, Enter a sibling after, Shift+Enter a sibling before, arrows move between ideas, Space folds a branch."
       className="relative h-full w-full touch-none select-none overflow-hidden outline-none"
       style={{
         background: `radial-gradient(circle, #E4E1D8 1px, transparent 1.2px) 0 0 / 24px 24px, ${PAPER}`,
@@ -208,6 +213,8 @@ export const MindMapCanvas = ({
         </g>
       </svg>
 
+      {chosen && <Handles node={chosen} view={view} labelFor={labelFor} onAdd={onAdd} />}
+
       {editing && (
         <div className="pointer-events-none absolute left-0 top-0" style={{ transform, transformOrigin: '0 0' }}>
           <textarea
@@ -248,5 +255,77 @@ export const MindMapCanvas = ({
         </div>
       )}
     </div>
+  );
+};
+
+// ── The "+" handles round the chosen idea, as MindManager draws them ──
+//
+// Out from the centre: a child. Above and below: an idea beside it. Back towards the centre: a new
+// idea between it and its parent. The centre only takes children, on either side. They sit on the
+// screen, not in the drawing, so a saved picture never shows them, and they stay one size at any zoom.
+
+const HANDLE = 22;
+
+/** "an epic", "a feature", "a user task". */
+const art = (word: string) => `${/^[aeiou]/.test(word) && !/^(us|uni|eu)/.test(word) ? 'an' : 'a'} ${word}`;
+
+interface HandlesProps {
+  node: LaidNode;
+  view: View;
+  labelFor: (depth: number, id?: string) => string;
+  onAdd: (kind: AddKind, id: string) => void;
+}
+
+const Handles = ({ node, view, labelFor, onAdd }: HandlesProps) => {
+  const sx = (x: number) => view.tx + x * view.k;
+  const sy = (y: number) => view.ty + y * view.k;
+  const left = sx(node.x);
+  const right = sx(node.x + node.w);
+  // The chosen idea always shows its level's name just above it, so the handle above clears that
+  const top = sy(node.y) - 13 * view.k;
+  const bottom = sy(node.y + node.h);
+  const midX = (left + right) / 2;
+  const midY = (top + bottom) / 2;
+  const gap = 6 + HANDLE / 2;
+  const child = labelFor(node.depth + 1, node.id).toLowerCase();
+  const self = labelFor(node.depth, node.id).toLowerCase();
+  // First branches on the left are read clockwise, bottom to top, so "above" there comes after
+  const leftFirst = node.depth === 1 && node.side === -1;
+
+  const handles: Array<{ kind: AddKind; x: number; y: number; label: string }> = [];
+  if (node.side === 0) {
+    handles.push({ kind: 'child', x: right + gap, y: midY, label: `Add ${art(child)}` });
+    handles.push({ kind: 'child', x: left - gap, y: midY, label: `Add ${art(child)}` });
+  } else {
+    const outer = node.side === 1 ? right + gap : left - gap;
+    const inner = node.side === 1 ? left - gap : right + gap;
+    handles.push({ kind: 'child', x: outer, y: midY, label: `Add ${art(child)} (Tab)` });
+    handles.push({ kind: leftFirst ? 'sibling' : 'siblingBefore', x: midX, y: top - gap, label: `Add ${art(self)} above` });
+    handles.push({ kind: leftFirst ? 'siblingBefore' : 'sibling', x: midX, y: bottom + gap, label: `Add ${art(self)} below` });
+    handles.push({ kind: 'parent', x: inner, y: midY, label: 'Add a parent: a new idea between this one and the one it hangs from' });
+  }
+
+  return (
+    <>
+      {handles.map((h, i) => (
+        <button
+          key={`${h.kind}-${i}`}
+          type="button"
+          aria-label={h.label}
+          title={h.label}
+          data-handle={h.kind}
+          className="absolute z-10 flex items-center justify-center rounded-full border-2 bg-white shadow-sm transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2"
+          style={{ left: h.x - HANDLE / 2, top: h.y - HANDLE / 2, width: HANDLE, height: HANDLE, borderColor: node.color, color: shade(node.color, 0.2) }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onAdd(h.kind, node.id);
+          }}
+        >
+          <Plus className="h-3.5 w-3.5" strokeWidth={3} />
+        </button>
+      ))}
+    </>
   );
 };

@@ -91,4 +91,26 @@ describe('the studio draws a map', () => {
     studio();
     expect(screen.queryByText('What Are You Mapping?')).not.toBeInTheDocument();
   });
+
+  it('puts "+" handles round the chosen idea: a child out, beside it above and below, a parent in', () => {
+    const { container } = studio();
+    fireEvent.click(screen.getByRole('button', { name: 'See an example Product Backlog' }));
+    const ideas = () => container.querySelectorAll('[data-node]').length;
+    // The centre takes children only, on either side
+    expect([...container.querySelectorAll('[data-handle]')].map((b) => b.getAttribute('data-handle'))).toEqual(['child', 'child']);
+    expect(screen.getAllByRole('button', { name: 'Add an epic' })).toHaveLength(2);
+
+    // An Epic gets all four
+    fireEvent.keyDown(screen.getByRole('application'), { key: 'ArrowRight' });
+    const kinds = [...container.querySelectorAll('[data-handle]')].map((b) => b.getAttribute('data-handle')).sort();
+    expect(kinds).toEqual(['child', 'parent', 'sibling', 'siblingBefore']);
+    expect(screen.getByRole('button', { name: 'Add a feature (Tab)' })).toBeInTheDocument();
+
+    const before = ideas();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a feature (Tab)' }));
+    // The new idea opens for typing, so the handles step aside
+    expect(screen.getByLabelText('Text of this idea')).toBeInTheDocument();
+    expect(container.querySelectorAll('[data-handle]')).toHaveLength(0);
+    expect(ideas()).toBe(before + 1);
+  });
 });
