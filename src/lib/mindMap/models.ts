@@ -9,6 +9,8 @@ export interface MindMapLevel {
   label: string;
   /** The open question that draws out the next node at this level. */
   question: string;
+  /** What people also call this level, shown as a hint ("also called a backbone step"). */
+  also?: string;
 }
 
 /** A first branch, known by its text, whose levels mean something else ("Slices" on a Story Map). */
@@ -45,12 +47,12 @@ export const MIND_MAP_MODELS: MindMapModel[] = [
   {
     key: 'story-map',
     name: 'User Story Map',
-    summary: 'The journey as a backbone, stories under each step, smaller stories under those. Tag a smaller story [Now], [Next] or [Later] to slice it.',
+    summary: 'Activities in journey order, user tasks under each, details under those (also called the backbone, stories and smaller stories). Tag a detail [Now], [Next] or [Later] to slice it.',
     centre: { label: 'Product', question: 'Whose journey is this, and what are they trying to get done?' },
     levels: [
-      { label: 'Backbone step', question: 'What does the user do next, in their words?' },
-      { label: 'Story', question: 'What do they need at this step?' },
-      { label: 'Smaller story', question: 'Could this be smaller and still be useful on its own?' },
+      { label: 'Activity', question: 'What does the user do next, in their words?', also: 'backbone step' },
+      { label: 'User task', question: 'What step do they take inside this activity?', also: 'story' },
+      { label: 'Detail', question: 'Could this be smaller and still be useful on its own?', also: 'smaller story' },
     ],
     // The roadmap rides along as a branch of its own (adapters/storyMap.ts)
     branches: [

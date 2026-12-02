@@ -4,8 +4,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { StoryMapEditor } from './StoryMapEditor';
 import type { StoryMap } from '@/types/storyMap';
 
-// The editor draws Al's three tiers: backbone, stories, smaller stories in priority order, with
-// Now / Next / Later slices across the smaller stories, each with its own Product Goal.
+// The editor draws Patton's three tiers: activities, user tasks, details in priority order (once the
+// backbone, stories and smaller stories), with Now / Next / Later slices across the details, each
+// with its own Product Goal.
 
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
@@ -27,16 +28,24 @@ const MAP: StoryMap = {
 };
 
 const show = () => render(<MemoryRouter><StoryMapEditor initialData={MAP} artifactId="a" projectId="p" /></MemoryRouter>);
-const smaller = () => screen.getAllByLabelText('Smaller story').map((t) => (t as HTMLTextAreaElement).value);
+const smaller = () => screen.getAllByLabelText('Detail').map((t) => (t as HTMLTextAreaElement).value);
 
 describe('the map is sliced into goals', () => {
   beforeEach(() => localStorage.clear());
 
-  it('draws the backbone, the story under it and the smaller stories', () => {
+  it('draws the activity, the user task under it and the details', () => {
     show();
-    expect((screen.getByLabelText('Backbone step') as HTMLInputElement).value).toBe('Plan the visit');
-    expect((screen.getByLabelText('Story') as HTMLTextAreaElement).value).toBe('Purchase tickets');
+    expect((screen.getByLabelText('Activity') as HTMLInputElement).value).toBe('Plan the visit');
+    expect((screen.getByLabelText('User task') as HTMLTextAreaElement).value).toBe('Purchase tickets');
     expect(smaller()).toEqual(['Select ticket', 'Check out securely']);
+  });
+
+  it('keeps the names people may already know, in the help and on each tier', () => {
+    show();
+    expect(screen.getByText(/Also called the backbone, stories and smaller stories/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Activity')).toHaveAttribute('title', 'Activity (also called a backbone step)');
+    expect(screen.getByLabelText('User task')).toHaveAttribute('title', 'User task (also called a story)');
+    expect(screen.getAllByLabelText('Detail')[0]).toHaveAttribute('title', 'Detail (also called a smaller story)');
   });
 
   it('gives each slice its own Product Goal', () => {
@@ -61,7 +70,7 @@ describe('the map is sliced into goals', () => {
 
   it('adds a smaller story straight into the slice it was added in', () => {
     show();
-    fireEvent.click(screen.getAllByRole('button', { name: /Add smaller story/ })[1]); // the Next row
+    fireEvent.click(screen.getAllByRole('button', { name: /Add detail/ })[1]); // the Next row
     const selects = screen.getAllByLabelText('Slice') as HTMLSelectElement[];
     expect(selects.map((s) => s.value)).toEqual(['now', 'now', 'next']);
   });

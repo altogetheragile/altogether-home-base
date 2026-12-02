@@ -101,7 +101,7 @@ export const mindMapToStoryMap = (root: MindNode): StoryMapImport => {
     })),
   }));
   if (flattened > 0) {
-    notes.push(`${flattened} ${flattened === 1 ? 'node was' : 'nodes were'} deeper than a smaller story, so ${flattened === 1 ? 'it now sits' : 'they now sit'} in the smaller stories under ${flattened === 1 ? 'its' : 'their'} story.`);
+    notes.push(`${flattened} ${flattened === 1 ? 'idea was' : 'ideas were'} deeper than a detail, so ${flattened === 1 ? 'it now sits' : 'they now sit'} with the details under ${flattened === 1 ? 'its' : 'their'} user task.`);
   }
 
   const map = parseStoryMap({ version: 2, backbone, slices }) as StoryMap;

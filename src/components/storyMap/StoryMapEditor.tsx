@@ -21,6 +21,8 @@ import {
   SmallStory,
   STORY_MAP_STRETCH,
   CARD_COACH,
+  TIERS,
+  tierHint,
   PRODUCT_GOAL_PROMPT,
   emptyStoryMap,
   exampleStoryMap,
@@ -241,7 +243,7 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
     const { slice, ordered } = nowSlice(map);
     const label = slice?.name || 'Now';
     if (!slice || ordered.length === 0) {
-      toast.info(`Put some smaller stories in the ${label} slice first, then send it to the backlog.`);
+      toast.info(`Put some details in the ${label} slice first, then send it to the backlog.`);
       return;
     }
     if (!confirmReplace(true, `Send the ${ordered.length} ${ordered.length === 1 ? 'story' : 'stories'} in ${label} to the backlog? This adds new items; it does not update ones you sent before.`)) {
@@ -278,14 +280,14 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
       let created = 0;
       for (const { step, story, item } of ordered) {
         if (!made.has(step.id)) {
-          const id = await insert({ title: short(step.name.trim() || 'Backbone step'), item_type: 'epic', source, target_release: label });
+          const id = await insert({ title: short(step.name.trim() || TIERS.activity.name), item_type: 'epic', source, target_release: label });
           made.set(step.id, id);
           links.push({ from_id: `${artifactId}#step:${step.id}`, to_id: id });
           // The slice's Product Goal travels with what it sent, for the backlog to show
           links.push({ from_id: `${artifactId}#slice:${slice.id}`, to_id: id });
         }
         if (!made.has(story.id)) {
-          const id = await insert({ title: short(story.title.trim() || step.name.trim() || 'Story'), item_type: 'feature', parent_item_id: made.get(step.id), source, target_release: label });
+          const id = await insert({ title: short(story.title.trim() || step.name.trim() || TIERS.task.name), item_type: 'feature', parent_item_id: made.get(step.id), source, target_release: label });
           made.set(story.id, id);
           links.push({ from_id: `${artifactId}#story:${story.id}`, to_id: id });
         }
@@ -309,7 +311,7 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
         })),
       );
       if (linkErr) console.error('Sent, but provenance links failed:', linkErr.message);
-      toast.success(`Sent ${created} ${created === 1 ? 'story' : 'stories'} from ${label} to the backlog`);
+      toast.success(`Sent ${created} ${created === 1 ? 'detail' : 'details'} from ${label} to the backlog, each as a User Story`);
     } catch {
       toast.error('Could not send to the backlog. Please try again.');
     } finally {
@@ -371,6 +373,12 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
         />
       </div>
 
+      <p className="sm-no-export text-sm text-muted-foreground">
+        <strong className="text-foreground">{TIERS.activity.plural}</strong> along the top, in the order the user does them.{' '}
+        <strong className="text-foreground">{TIERS.task.plural}</strong> beneath each one.{' '}
+        <strong className="text-foreground">{TIERS.detail.plural}</strong> below those, highest priority at the top.{' '}
+        Also called the backbone, stories and smaller stories.
+      </p>
       <p className="text-sm italic" style={{ color: TEAL }}>{STORY_MAP_STRETCH}</p>
 
       <div ref={diagramRef} className="rounded-lg border border-border bg-white p-5">
@@ -383,16 +391,17 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
                 className="flex min-w-0 items-center gap-1 rounded-md">
                   <input
                     value={step.name}
-                    placeholder="A step in the journey..."
-                    aria-label="Backbone step"
+                    placeholder="An activity: something the user does..."
+                    aria-label={TIERS.activity.name}
+                    title={tierHint(TIERS.activity)}
                     onChange={(e) => setStep(step.id, (b) => ({ ...b, name: e.target.value }))}
                     className="sm-edit min-w-0 flex-1 bg-transparent p-2 text-sm font-semibold text-white placeholder:text-white/50 focus:outline-none"
                   />
                   <span className="sm-export-only min-w-0 flex-1 p-2 text-sm font-semibold text-white">{step.name}</span>
-                  <button aria-label="Add a story under this step" title="Add a story under this step" className="sm-no-export px-1 text-white/70 hover:text-white" onClick={() => addStory(step.id)}>
+                  <button aria-label="Add a user task under this activity" title="Add a user task under this activity" className="sm-no-export px-1 text-white/70 hover:text-white" onClick={() => addStory(step.id)}>
                     <Plus className="h-3.5 w-3.5" />
                   </button>
-                  <button aria-label="Remove backbone step" className="sm-no-export pr-2 text-white/70 hover:text-white" onClick={() => removeStep(step.id)}>
+                  <button aria-label="Remove activity" className="sm-no-export pr-2 text-white/70 hover:text-white" onClick={() => removeStep(step.id)}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
               </div>
@@ -409,15 +418,16 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
               <div key={story.id} data-tier="story" className="mt-2 flex items-start gap-1 rounded-md border border-amber-300 bg-amber-50 p-2">
                 <AutoTextarea
                   value={story.title}
-                  placeholder={step.stories.length === 1 && !story.title ? 'Name the story under this step...' : 'A story under this step...'}
-                  aria-label="Story"
+                  placeholder={step.stories.length === 1 && !story.title ? 'Name the user task under this activity...' : 'A user task: a step in this activity...'}
+                  aria-label={TIERS.task.name}
+                  title={tierHint(TIERS.task)}
                   rows={1}
                   onChange={(e) => setStory(step.id, story.id, (st) => ({ ...st, title: e.target.value }))}
                   className="sm-edit min-w-0 flex-1 resize-none overflow-hidden bg-transparent text-sm font-medium text-slate-900 placeholder:text-amber-700/60 focus:outline-none"
                 />
                 <span className="sm-export-only min-w-0 flex-1 text-sm font-medium text-slate-900">{story.title}</span>
                 {step.stories.length > 1 && (
-                  <button aria-label="Remove story" className="sm-no-export text-muted-foreground hover:text-foreground" onClick={() => removeStory(step.id, story.id)}>
+                  <button aria-label="Remove user task" className="sm-no-export text-muted-foreground hover:text-foreground" onClick={() => removeStory(step.id, story.id)}>
                     <Trash2 className="h-3 w-3" />
                   </button>
                 )}
@@ -481,14 +491,15 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
                             >
                               <MessageCircle className="h-3 w-3" /> {coachFor === card.id ? 'Hide' : 'Coach'}
                             </button>
-                            <button aria-label="Remove smaller story" className="sm-no-export text-muted-foreground hover:text-foreground" onClick={() => removeSmall(step.id, story.id, card.id)}>
+                            <button aria-label="Remove detail" className="sm-no-export text-muted-foreground hover:text-foreground" onClick={() => removeSmall(step.id, story.id, card.id)}>
                               <Trash2 className="h-3 w-3" />
                             </button>
                           </div>
                           <AutoTextarea
                             value={card.title}
-                            placeholder="A small thing the user can do..."
-                            aria-label="Smaller story"
+                            placeholder="A detail: a small thing the user can do..."
+                            aria-label={TIERS.detail.name}
+                            title={tierHint(TIERS.detail)}
                             onChange={(e) => setSmall(step.id, story.id, card.id, { title: e.target.value })}
                             rows={2}
                             className="sm-edit w-full resize-none overflow-hidden bg-transparent text-sm text-slate-900 placeholder:text-muted-foreground/60 focus:outline-none"
@@ -521,7 +532,7 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
                         className="sm-no-export flex w-full items-center justify-center gap-1 rounded border border-dashed border-border py-1 text-[11px] text-muted-foreground hover:bg-accent/40"
                         onClick={() => addSmall(step.id, story.id, row.id)}
                       >
-                        <Plus className="h-3 w-3" /> Add smaller story
+                        <Plus className="h-3 w-3" /> Add detail
                       </button>
                     </div>
                   );

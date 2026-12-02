@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
  * Coached editors used fixed-height, resize-none textareas, which hid any text
  * past the visible rows. Use this wherever a coached value can run long.
  */
-export function AutoTextarea({ value, onChange, className, placeholder, rows = 2, 'aria-label': ariaLabel }: {
+export function AutoTextarea({ value, onChange, className, placeholder, rows = 2, title, 'aria-label': ariaLabel }: {
   value: string;
   /** A box with no visible label still needs a name for a screen reader. */
   'aria-label'?: string;
@@ -13,6 +13,8 @@ export function AutoTextarea({ value, onChange, className, placeholder, rows = 2
   className?: string;
   placeholder?: string;
   rows?: number;
+  /** Shown on hover: a hint such as what else this is called. */
+  title?: string;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const grow = () => {
@@ -28,6 +30,7 @@ export function AutoTextarea({ value, onChange, className, placeholder, rows = 2
       onChange={(e) => { onChange(e); grow(); }}
       rows={rows}
       aria-label={ariaLabel}
+      title={title}
       className={className}
     />
   );

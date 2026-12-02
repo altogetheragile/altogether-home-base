@@ -525,7 +525,7 @@ const STATIC_PAGES = {
   },
   '/story-map': {
     title: 'User Story Map - Altogether Agile',
-    description: 'Build a Jeff Patton user story map: a backbone of activities, story cards beneath each, and release slices that right-size your backlog, then push the whole map across.',
+    description: 'Build a user story map in Jeff Patton\'s three tiers: activities, the user tasks beneath each, and details in priority order. Slice it into Now, Next and Later, each with its own Product Goal, and send Now to your Product Backlog.',
   },
   '/mind-map': {
     title: 'Mind Map Studio - Altogether Agile',
