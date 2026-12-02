@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { sendToBacklog, sentMessage, sourceLabel } from '@/lib/backlog/send';
 import { Loader2, Send, Save, Sparkles, FileJson, FileText, ArrowRight, Check, Compass } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -175,24 +176,13 @@ export function CoachingStudioEditor({ initialData, artifactId, projectId }: Coa
         return;
       }
       try {
-        const { data: { user: u } } = await supabase.auth.getUser();
-        const { data: maxPos } = await supabase
-          .from('backlog_items')
-          .select('backlog_position')
-          .eq('project_id', preselectedProjectId)
-          .order('backlog_position', { ascending: false })
-          .limit(1);
-        const position = (maxPos?.[0]?.backlog_position ?? -1) + 1;
-        const { error } = await supabase.from('backlog_items').insert({
-          project_id: preselectedProjectId,
-          title: item.text.slice(0, 200),
-          source: 'From a coaching session',
-          backlog_position: position,
-          created_by: u?.id ?? null,
+        const result = await sendToBacklog({
+          projectId: preselectedProjectId, artifactId: artifactId || 'coaching-session', fromType: 'coaching-session',
+          source: sourceLabel('Coaching Studio', session.topic || 'a coaching session'),
+          items: [{ key: `harvest:${item.id}`, title: item.text, description: item.text, level: 'story' }],
         });
-        if (error) throw error;
         markSent(item.id);
-        toast.success('Sent to the initiative backlog');
+        (result.created > 0 ? toast.success : toast.info)(sentMessage(result));
       } catch (e) {
         toast.error(`Could not send to backlog: ${e instanceof Error ? e.message : 'try again'}`);
       }

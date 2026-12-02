@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { sendToBacklog, sentMessage, sourceLabel } from '@/lib/backlog/send';
 import { Sparkles, RotateCcw, Save, Image, FileText, FileJson, MessageCircle, Plus, Trash2, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectArtifactMutations } from '@/hooks/useProjectArtifacts';
 import { validateArtifactData } from '@/types/artifacts/schemas';
@@ -141,40 +141,12 @@ export function JourneyMapEditor({ initialData, artifactId, projectId }: Journey
     const contract = validateArtifactData('journey-map', journey);
     if (!contract.valid) console.warn('[artifact-contract] journey-map -> backlog handoff, journey does not match schema:', contract.issues);
     try {
-      const { data: maxPos } = await supabase
-        .from('backlog_items')
-        .select('backlog_position')
-        .eq('project_id', projectId)
-        .order('backlog_position', { ascending: false })
-        .limit(1);
-      const position = (maxPos?.[0]?.backlog_position ?? -1) + 1;
-      const source = `From Journey Map: ${journey.personaName || 'persona'} / ${stage.name || 'stage'} (${rowKey})`;
-      const { data: item, error } = await supabase
-        .from('backlog_items')
-        .insert({
-          project_id: projectId,
-          title: text.length > 120 ? `${text.slice(0, 117)}...` : text,
-          description: text,
-          source,
-          backlog_position: position,
-          created_by: user?.id ?? null,
-        })
-        .select('id')
-        .single();
-      if (error) throw error;
-      // Provenance is best-effort: the item exists, so a link failure must not
-      // report failure and prompt a duplicate promote.
-      const { error: linkErr } = await supabase.from('project_artifact_links').insert({
-        project_id: projectId,
-        from_type: 'journey-map',
-        from_id: `${artifactId}#stage:${stage.id}:${rowKey}`,
-        to_type: 'backlog_item',
-        to_id: item.id,
-        link_kind: 'derived_from',
-        created_by: user?.id ?? null,
+      const result = await sendToBacklog({
+        projectId, artifactId, fromType: 'journey-map',
+        source: sourceLabel('Journey Map', `${journey.personaName || 'persona'} / ${stage.name || 'stage'} (${rowKey})`),
+        items: [{ key: `stage:${stage.id}:${rowKey}`, title: text, description: text, level: 'story' }],
       });
-      if (linkErr) console.error('Promoted, but provenance link failed:', linkErr.message);
-      toast.success('Sent to the backlog as a candidate');
+      (result.created > 0 ? toast.success : toast.info)(sentMessage(result));
     } catch {
       toast.error('Could not send to the backlog. Please try again.');
     }
