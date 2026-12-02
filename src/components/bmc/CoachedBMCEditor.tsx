@@ -11,6 +11,7 @@ import BusinessModelCanvas, { BusinessModelCanvasRef } from '@/components/bmc/Bu
 import BMCExportDialog from '@/components/bmc/BMCExportDialog';
 import type { CellCoach } from '@/types/coaching';
 import { colors } from '@/theme/colors';
+import { INITIATIVE_EXPLAINED } from '@/components/tools/ToolBar';
 
 const TEAL = colors.deepTeal;
 const MIDTEAL = '#1A9090';
@@ -98,7 +99,7 @@ export function CoachedBMCEditor({ initialData, initialCompanyName, preselectedP
         )}
         <div className="flex flex-wrap items-center gap-2">
           <BMCExportDialog companyName={companyName || 'Business Model Canvas'} canvasRef={bmcRef} bmcData={bmc} />
-          <Button size="sm" onClick={handleSaveToProject}><Save className="mr-1.5 h-4 w-4" /> Save to Initiative</Button>
+          <Button size="sm" variant={BMC_CELLS.some((c) => bmc[c.key].length > 0) ? 'default' : 'outline'} onClick={handleSaveToProject} title={INITIATIVE_EXPLAINED}><Save className="mr-1.5 h-4 w-4" /> Save to Initiative</Button>
         </div>
       </div>
 

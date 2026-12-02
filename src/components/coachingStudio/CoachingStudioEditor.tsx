@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { sendToBacklog, sentMessage, sourceLabel } from '@/lib/backlog/send';
-import { Loader2, Send, Save, Sparkles, FileJson, FileText, ArrowRight, Check, Compass } from 'lucide-react';
+import { Loader2, Send, Sparkles, FileJson, FileText, ArrowRight, Check, Compass } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
@@ -22,6 +22,7 @@ import {
 } from '@/types/coachingSession';
 import { toolForStep, prettySlug } from '@/config/pathTools';
 import { colors } from '@/theme/colors';
+import { ToolBar } from '@/components/tools/ToolBar';
 
 const TEAL = colors.deepTeal;
 const ORANGE = colors.orange;
@@ -295,18 +296,13 @@ export function CoachingStudioEditor({ initialData, artifactId, projectId }: Coa
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
-        {!isArtifact && (
-          <Button size="sm" onClick={handleSaveToProject}><Save className="mr-1.5 h-4 w-4" /> Save to Initiative</Button>
-        )}
-        {isArtifact && saveStatus !== 'idle' && (
-          <span className="text-xs text-muted-foreground">
-            {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'saved' ? 'Saved' : 'Save failed'}
-          </span>
-        )}
-        <Button variant="outline" size="sm" onClick={handleExportJson}><FileJson className="mr-1.5 h-4 w-4" /> JSON</Button>
-        <Button variant="outline" size="sm" onClick={handleExportMarkdown}><FileText className="mr-1.5 h-4 w-4" /> Markdown</Button>
-      </div>
+      <ToolBar
+        isArtifact={isArtifact}
+        saveStatus={saveStatus}
+        onSave={handleSaveToProject}
+        hasOwnWork={started}
+        exports={[{ label: 'JSON', icon: FileJson, onSelect: handleExportJson }, { label: 'Markdown', icon: FileText, onSelect: handleExportMarkdown }]}
+      />
 
       <div>
         <label className="text-xs font-bold tracking-wide text-muted-foreground">WHAT WOULD YOU LIKE TO THINK ABOUT? (OPTIONAL)</label>

@@ -82,7 +82,7 @@ describe('a journey is seen through a lens', () => {
     render(<MemoryRouter><JourneyMapPage /></MemoryRouter>);
     const link = screen.getByRole('link', { name: 'Journey Mapping 101' });
     expect(link).toHaveAttribute('href', NNG_JOURNEY_MAPPING.url);
-    expect(screen.getByText(/We add pains/)).toBeInTheDocument();
+    expect(screen.getByText(/This map adds pains/)).toBeInTheDocument();
   });
 
   it("follows one family: the persona example is the journey example's actor", () => {

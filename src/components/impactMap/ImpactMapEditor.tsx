@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Plus, Trash2, Download, Upload, FileJson, FileText, Image, Sparkles, RotateCcw, Save, Loader2, ListPlus, MessageCircle } from 'lucide-react';
+import { Plus, Trash2, Download, FileJson, FileText, Image, Sparkles, Loader2, ListPlus, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { CoachChat } from '@/components/coaching/CoachChat';
@@ -26,6 +26,8 @@ import {
 } from '@/types/impactMap';
 import { toFreeMind, toOpml, toMarkdown, toJson, downloadText, fileStem } from '@/utils/impactMap/exportImpactMap';
 import { exportCanvas, downloadFile } from '@/utils/canvas/canvasExporter';
+import { ToolBar } from '@/components/tools/ToolBar';
+import { useExample } from '@/components/tools/useExample';
 
 const STORAGE_KEY = 'impactMap.v1';
 
@@ -42,6 +44,10 @@ const loadInitial = (): ImpactMap => {
   return exampleImpactMap();
 };
 
+const hasSaved = (): boolean => {
+  try { return !!localStorage.getItem(STORAGE_KEY); } catch { return false; }
+};
+
 interface ImpactMapEditorProps {
   /** When opened from a saved project artifact, the stored map. */
   initialData?: ImpactMap;
@@ -52,9 +58,11 @@ interface ImpactMapEditorProps {
 
 export function ImpactMapEditor({ initialData, artifactId, projectId }: ImpactMapEditorProps = {}) {
   const isArtifact = Boolean(artifactId && projectId);
+  const [startedOnExample] = useState(() => !initialData && !hasSaved());
   const [map, setMap] = useState<ImpactMap>(() =>
     initialData ? parseImpactMap(initialData) ?? emptyImpactMap() : loadInitial(),
   );
+  const example = useExample(map, startedOnExample);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [aiBusy, setAiBusy] = useState<string | null>(null);
@@ -375,58 +383,20 @@ export function ImpactMapEditor({ initialData, artifactId, projectId }: ImpactMa
         </div>
       </div>
 
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2">
-        {!isArtifact && (
-          <Button size="sm" onClick={handleSaveToProject}>
-            <Save className="mr-1.5 h-4 w-4" /> Save to Initiative
-          </Button>
-        )}
-        {isArtifact && saveStatus !== 'idle' && (
-          <span className="text-xs text-muted-foreground">
-            {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'saved' ? 'Saved' : 'Save failed'}
-          </span>
-        )}
-        <Button variant="outline" size="sm" onClick={() => setMap(exampleImpactMap())}>
-          <Sparkles className="mr-1.5 h-4 w-4" /> Load Example
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => setMap(emptyImpactMap())}>
-          <RotateCcw className="mr-1.5 h-4 w-4" /> Clear
-        </Button>
-        {canSendToBacklog && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={sendToBacklog.isPending}
-            onClick={() => handleSendToBacklog(allDeliverables())}
-          >
-            {sendToBacklog.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <ListPlus className="mr-1.5 h-4 w-4" />} Send all to Backlog
-          </Button>
-        )}
-        <div className="mx-1 h-6 w-px bg-border" />
-        <Button variant="outline" size="sm" onClick={handleExportMM}>
-          <Download className="mr-1.5 h-4 w-4" /> FreeMind .mm
-        </Button>
-        <Button variant="outline" size="sm" onClick={handleExportOpml}>
-          <Download className="mr-1.5 h-4 w-4" /> OPML
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => handleExportImage('png')}>
-          <Image className="mr-1.5 h-4 w-4" /> PNG
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => handleExportImage('pdf')}>
-          <FileText className="mr-1.5 h-4 w-4" /> PDF
-        </Button>
-        <Button variant="outline" size="sm" onClick={handleExportJson}>
-          <FileJson className="mr-1.5 h-4 w-4" /> JSON
-        </Button>
-        <Button variant="outline" size="sm" onClick={handleExportMarkdown}>
-          <FileText className="mr-1.5 h-4 w-4" /> Markdown
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
-          <Upload className="mr-1.5 h-4 w-4" /> Import JSON
-        </Button>
-        <input ref={fileInputRef} type="file" accept="application/json,.json" className="hidden" onChange={handleImport} />
-      </div>
+      <ToolBar
+        isArtifact={isArtifact}
+        saveStatus={saveStatus}
+        onSave={handleSaveToProject}
+        hasOwnWork={!example.showing && (map.goal.trim() !== "" || map.actors.length > 0)}
+        showingExample={example.showing}
+        onLoadExample={() => example.show(exampleImpactMap(), setMap)}
+        onStartBlank={() => setMap(emptyImpactMap())}
+        startBlankLabel="Clear"
+        actions={<>{canSendToBacklog && (<Button variant="outline" size="sm" disabled={sendToBacklog.isPending} onClick={() => handleSendToBacklog(allDeliverables())}>{sendToBacklog.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <ListPlus className="mr-1.5 h-4 w-4" />} Send all to Backlog</Button>)}</>}
+        exports={[{ label: 'FreeMind (.mm)', icon: Download, onSelect: handleExportMM }, { label: 'OPML', icon: Download, onSelect: handleExportOpml }, { label: 'PNG image', icon: Image, onSelect: () => handleExportImage('png') }, { label: 'PDF', icon: FileText, onSelect: () => handleExportImage('pdf') }, { label: 'JSON', icon: FileJson, onSelect: handleExportJson }, { label: 'Markdown', icon: FileText, onSelect: handleExportMarkdown }]}
+        imports={[{ label: 'Import JSON', onSelect: () => fileInputRef.current?.click() }]}
+      />
+      <input ref={fileInputRef} type="file" accept="application/json,.json" className="hidden" onChange={handleImport} />
 
       {/* Diagram (exportable region) */}
       <div ref={diagramRef} className="overflow-x-auto rounded-lg border border-border bg-white p-5">

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Plus, Trash2, Save, RotateCcw, Image, FileText, FileJson, MessageCircle, Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Plus, Trash2, Image, FileText, FileJson, MessageCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectArtifactMutations } from '@/hooks/useProjectArtifacts';
 import { useDebouncedCallback } from 'use-debounce';
@@ -11,6 +10,8 @@ import { CoachChat } from '@/components/coaching/CoachChat';
 import { exportCanvas, downloadFile } from '@/utils/canvas/canvasExporter';
 import { confirmReplace } from '@/utils/confirmDiscard';
 import { colors } from '@/theme/colors';
+import { ToolBar } from '@/components/tools/ToolBar';
+import { useExample } from '@/components/tools/useExample';
 import {
   BenefitsScorecard,
   Benefit,
@@ -79,6 +80,10 @@ function Sparkline({ readings }: { readings: Reading[] }) {
   );
 }
 
+const hasSaved = (): boolean => {
+  try { return !!localStorage.getItem(STORAGE_KEY); } catch { return false; }
+};
+
 interface BenefitsScorecardEditorProps {
   initialData?: BenefitsScorecard;
   artifactId?: string;
@@ -87,9 +92,11 @@ interface BenefitsScorecardEditorProps {
 
 export function BenefitsScorecardEditor({ initialData, artifactId, projectId }: BenefitsScorecardEditorProps = {}) {
   const isArtifact = Boolean(artifactId && projectId);
+  const [startedOnExample] = useState(() => !initialData && !hasSaved());
   const [scorecard, setScorecard] = useState<BenefitsScorecard>(() =>
     initialData ? parseBenefitsScorecard(initialData) ?? emptyBenefitsScorecard() : loadInitial(),
   );
+  const example = useExample(scorecard, startedOnExample);
   const [coachFor, setCoachFor] = useState<string | null>(null);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -207,27 +214,17 @@ export function BenefitsScorecardEditor({ initialData, artifactId, projectId }: 
         .exporting .benefit-export-only { display: block !important; }
       `}</style>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {!isArtifact && (
-          <Button size="sm" onClick={handleSaveToProject}><Save className="mr-1.5 h-4 w-4" /> Save to Initiative</Button>
-        )}
-        {isArtifact && saveStatus !== 'idle' && (
-          <span className="text-xs text-muted-foreground">
-            {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'saved' ? 'Saved' : 'Save failed'}
-          </span>
-        )}
-        {!isArtifact && (
-          <>
-            <Button variant="outline" size="sm" onClick={() => { if (confirmReplace(scorecardHasContent(scorecard))) setScorecard(exampleBenefitsScorecard()); }}><Sparkles className="mr-1.5 h-4 w-4" /> Load Example</Button>
-            <Button variant="outline" size="sm" onClick={() => { if (confirmReplace(scorecardHasContent(scorecard))) setScorecard(emptyBenefitsScorecard()); }}><RotateCcw className="mr-1.5 h-4 w-4" /> New scorecard</Button>
-          </>
-        )}
-        <div className="mx-1 h-6 w-px bg-border" />
-        <Button variant="outline" size="sm" onClick={() => handleExportImage('png')}><Image className="mr-1.5 h-4 w-4" /> PNG</Button>
-        <Button variant="outline" size="sm" onClick={() => handleExportImage('pdf')}><FileText className="mr-1.5 h-4 w-4" /> Benefits on a Page (PDF)</Button>
-        <Button variant="outline" size="sm" onClick={handleExportJson}><FileJson className="mr-1.5 h-4 w-4" /> JSON</Button>
-        <Button variant="outline" size="sm" onClick={handleExportMarkdown}><FileText className="mr-1.5 h-4 w-4" /> Markdown</Button>
-      </div>
+      <ToolBar
+        isArtifact={isArtifact}
+        saveStatus={saveStatus}
+        onSave={handleSaveToProject}
+        hasOwnWork={!example.showing && scorecardHasContent(scorecard)}
+        showingExample={example.showing}
+        onLoadExample={() => { if (confirmReplace(scorecardHasContent(scorecard))) example.show(exampleBenefitsScorecard(), setScorecard); }}
+        onStartBlank={() => { if (example.showing || confirmReplace(scorecardHasContent(scorecard))) setScorecard(emptyBenefitsScorecard()); }}
+        startBlankLabel="New scorecard"
+        exports={[{ label: 'PNG image', icon: Image, onSelect: () => handleExportImage('png') }, { label: 'Benefits on a Page (PDF)', icon: FileText, onSelect: () => handleExportImage('pdf') }, { label: 'JSON', icon: FileJson, onSelect: handleExportJson }, { label: 'Markdown', icon: FileText, onSelect: handleExportMarkdown }]}
+      />
 
       <p className="text-sm italic" style={{ color: TEAL }}>{BENEFITS_STRETCH}</p>
 

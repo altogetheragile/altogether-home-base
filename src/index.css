@@ -38,7 +38,7 @@
     --popover-foreground: 222.2 84% 4.9%;
 
     --primary: var(--aa-orange-hsl); /* was 24 95% 53%, Tailwind's orange, not this brand's */
-    --primary-foreground: var(--aa-white-hsl);
+    --primary-foreground: var(--aa-deep-teal-hsl); /* Deep Teal on Orange, as the brand spec says: white on orange is about 2:1 */
     --primary-glow: 31 100% 70%;
     
     /* BMC Theme Colors */
@@ -95,7 +95,7 @@
     --popover-foreground: 210 40% 98%;
 
     --primary: var(--aa-orange-hsl); /* was 24 95% 53%, Tailwind's orange, not this brand's */
-    --primary-foreground: var(--aa-white-hsl);
+    --primary-foreground: var(--aa-deep-teal-hsl); /* Deep Teal on Orange, as the brand spec says: white on orange is about 2:1 */
     
     /* Dark mode BMC colors */
     --bmc-orange: var(--aa-orange-hsl);

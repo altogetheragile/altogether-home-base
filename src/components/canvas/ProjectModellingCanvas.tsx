@@ -23,6 +23,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useDebouncedCallback } from 'use-debounce';
 import { useCanvasHistory } from '@/hooks/useCanvasHistory';
 import { useCanvasInteraction } from '@/hooks/canvas/useCanvasInteraction';
+import { colors } from '@/theme/colors';
 
 interface CanvasElement {
   id: string;
@@ -561,7 +562,7 @@ export const ProjectModellingCanvas: React.FC<ProjectModellingCanvasProps> = ({
                 <div>
                   <h1 className="text-2xl font-bold">Modelling Canvas</h1>
                   <p className="text-sm text-muted-foreground">
-                    Brainstorm and model your project using techniques and frameworks
+                    Sketch the Initiative freely with hexagons, knowledge items and sticky notes
                   </p>
                 </div>
               </div>
@@ -671,12 +672,16 @@ export const ProjectModellingCanvas: React.FC<ProjectModellingCanvasProps> = ({
             />
           )}
           {elements.length === 0 && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="text-center text-muted-foreground max-w-md">
-                <h3 className="text-lg font-semibold mb-2">Start Building Your Project Model</h3>
-                <p className="text-sm">
-                  Use the toolbar above to add Knowledge Items, Planning Focuses, Custom Hexis, or Sticky Notes to your canvas.
+            // It looked blank (site review, 2 December 2026): the hint was centred on a canvas of
+            // 2048 by 1548, off the screen. Top left is always in view when the canvas opens.
+            <div className="pointer-events-none absolute left-8 top-8">
+              <div className="pointer-events-auto max-w-md rounded-xl border border-border bg-background/95 p-6 text-center shadow-sm">
+                <h3 className="mb-2 text-lg font-semibold" style={{ color: colors.deepTeal }}>A Blank Canvas For Your Thinking</h3>
+                <p className="mb-4 text-sm text-muted-foreground">
+                  Start with a sticky note for anything on your mind. When a thought takes shape, add a technique from the
+                  toolbar above, or a hexagon of your own, and drag them into groups.
                 </p>
+                <Button size="sm" onClick={() => handleAddElement('sticky')}>Add a sticky note</Button>
               </div>
             </div>
           )}
