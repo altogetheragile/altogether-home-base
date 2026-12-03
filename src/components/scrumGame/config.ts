@@ -196,7 +196,7 @@ export const STAKEHOLDER_START = 50;
 /** The improvement actions offered at a Retrospective. Picking one carries into
  *  the next Sprint and nudges the team's effectiveness up (kaizen compounds). */
 export const RETRO_IMPROVEMENTS = [
-  'Limit work in progress - swarm on fewer stories at once',
+  'Limit work in progress - swarm on fewer items at once',
   'Forecast against what we have actually finished, not hope',
   'Tighten the Definition of Done - fewer surprises late',
   'Pair up on the hardest work to move it faster',

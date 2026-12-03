@@ -52,7 +52,7 @@ export function ScrumFinal({ state, onReset }: ScrumFinalProps) {
         </div>
         <div className="rounded-lg border border-border p-3">
           <div className="text-2xl font-bold">{storiesDone}</div>
-          <div className="text-xs text-muted-foreground">stories accepted</div>
+          <div className="text-xs text-muted-foreground">items Done</div>
         </div>
         <div className="rounded-lg border border-border p-3">
           <div className="text-2xl font-bold">{avgVel}</div>

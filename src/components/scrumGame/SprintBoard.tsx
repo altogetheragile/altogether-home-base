@@ -214,7 +214,7 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
       {canReview && (
         <div className="rounded-lg border border-border bg-muted/40 px-5 py-3 text-sm">
           <strong>{over ? 'Sprint over.' : 'Everything forecast is Done.'}</strong> Done: <strong>{delivered}</strong> pts against a forecast of {forecast}
-          {' '}({done.length} {done.length === 1 ? 'story' : 'stories'}). {workLeft
+          {' '}({done.length} {done.length === 1 ? 'item' : 'items'}). {workLeft
             ? 'Unfinished work returns to the Product Backlog.'
             : delivered > forecast
               ? 'You pulled in extra work beyond the forecast - nicely done.'

@@ -9,9 +9,9 @@ interface DailyScrumProps {
 
 const STATUS = {
   ahead: { label: 'Ahead of the plan', tone: 'emerald', hint: 'Consider renegotiating with the Product Owner to pull a little more in.' },
-  ontrack: { label: 'On track for the Sprint Goal', tone: 'emerald', hint: 'Keep the plan focused - swarm on the nearest story to Done.' },
+  ontrack: { label: 'On track for the Sprint Goal', tone: 'emerald', hint: 'Keep the plan focused: swarm on the item nearest to Done.' },
   atrisk: { label: 'At risk', tone: 'amber', hint: 'Slipping behind the ideal. Swarm the team, cut work in progress, clear impediments.' },
-  behind: { label: 'Behind the plan', tone: 'rose', hint: 'The forecast is at risk. Focus everyone on the fewest stories, and talk to the PO about the Sprint Goal.' },
+  behind: { label: 'Behind the plan', tone: 'rose', hint: 'The forecast is at risk. Focus everyone on the fewest items, and talk to the Product Owner about the scope. The Sprint Goal stays.' },
   complete: { label: 'Everything forecast is Done', tone: 'emerald', hint: 'Time left? Talk to the Product Owner about pulling more in, or go to the Review.' },
 } as const;
 

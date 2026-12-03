@@ -25,9 +25,9 @@ export const EXAM_NAME = 'Professional Scrum Master';
 /** The tag for anything the game teaches that the Scrum Guide does not define: story points,
  *  velocity, planning poker, burndowns. Useful, common, and not Scrum, so a learner heading for
  *  the exam can tell the two apart. */
-export const PRACTICE = 'Common practice, not Scrum';
+export const PRACTICE = 'Not Scrum, used by many agile teams';
 /** The same, mid-sentence. */
-export const PRACTICE_INLINE = 'common practice, not Scrum';
+export const PRACTICE_INLINE = 'not Scrum, but used by many agile teams';
 
 /** Keyed by the sim moment (trigger) that surfaces them. */
 export const LEARNING: Record<string, LearningPoint> = {
@@ -101,12 +101,12 @@ export const LEARNING: Record<string, LearningPoint> = {
     title: 'Refinement readies the Backlog',
     body: 'Product Backlog Refinement breaks items down and adds detail, until they could be Done within one Sprint: that is what the Scrum Guide means by ready. It is an ongoing activity, not an event, done a little each Sprint.',
   },
-  estimation: {
-    id: 'estimation',
+  sizing: {
+    id: 'sizing',
     page: 'refinement',
     area: PRACTICE,
-    title: 'The doers estimate',
-    body: 'Scrum says the Developers who will do the work are responsible for the sizing. How they size is up to them: this game uses relative points and planning poker, common practices that are not part of Scrum. An estimate is a forecast, not a promise.',
+    title: 'The Developers size the work',
+    body: 'Scrum says the Developers who will do the work are responsible for the sizing. How they size is up to them: this game uses relative points and planning poker, practices many agile teams use that are not part of Scrum. A size is a forecast, not a promise.',
   },
 };
 
