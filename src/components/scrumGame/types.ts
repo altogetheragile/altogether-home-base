@@ -239,7 +239,7 @@ export type ScrumAction =
   | { type: 'MOVE_STORY'; storyId: string; dir: 'up' | 'down' }
   | { type: 'SPLIT_STORY'; storyId: string }
   | { type: 'ESTIMATE_STORY'; storyId: string; points: number }
-  | { type: 'PLAN_SPRINT'; goal: string; storyIds: string[]; length: number; goalTag?: string }
+  | { type: 'PLAN_SPRINT'; goal: string; storyIds: string[]; length: number; goalTag?: string; startWith?: Record<string, string> }
   | { type: 'START_STORY'; storyId: string }
   | { type: 'ADD_TO_SPRINT'; storyId: string }
   | { type: 'ASSIGN_DEV'; devId: string; storyId: string }

@@ -44,8 +44,8 @@ export function ScrumIntro({ onStart }: ScrumIntroProps) {
           <div className="space-y-2 rounded-lg bg-muted/50 p-5">
             <h2 className="text-lg font-semibold">How it works</h2>
             <ul className="space-y-1.5 text-sm text-muted-foreground">
-              <li><strong>Refine the Backlog:</strong> size the unsized items and split the big ones, just enough to start - then keep refining a little during each Sprint, as much as it needs.</li>
-              <li><strong>Sprint Planning:</strong> agree a Sprint Goal, then forecast the items that serve it. You agree the Sprint length once, before the first Sprint.</li>
+              <li><strong>Before the first Sprint:</strong> agree the Sprint length and the Definition of Done. Refining the Product Backlog first is optional: you can refine just enough in Sprint Planning.</li>
+              <li><strong>Sprint Planning, in three topics:</strong> why is this Sprint valuable (the Sprint Goal), what can be Done (the items), and how the work will get done (who starts on what).</li>
               <li><strong>Each day starts with a Daily Scrum:</strong> check progress toward the Sprint Goal, then drag the Developers to where they are needed: onto a card to build it, onto an impediment to unblock it, or onto Refine to ready the next item.</li>
               <li><strong>Money:</strong> each Sprint costs money, and the stakeholders pay for a met Sprint Goal. Run out and the work stops.</li>
               <li><strong>Sprint Review:</strong> what met the Definition of Done? Forecast vs actual.</li>

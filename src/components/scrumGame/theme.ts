@@ -74,6 +74,8 @@ export interface ThemeConfig {
   buildMetaphor: string;
   /** What "value" is called in this theme. */
   valueLabel: string;
+  /** Who the product is for, as the Sprint Goal wizard names them ("customers"). */
+  audience?: string;
   /** The Product Goal the backlog is ordered toward. */
   productGoal: string;
   /** The starting Definition of Done (editable in play). */
@@ -96,6 +98,7 @@ export const bookingTheme: ThemeConfig = {
   name: 'Booking Platform',
   buildMetaphor: 'Build a booking experience customers love and trust',
   valueLabel: 'Customer value',
+  audience: 'customers',
   productGoal: 'Launch a booking experience customers love and trust.',
   definitionOfDone: [
     { id: 'dod-reviewed', label: 'Reviewed by someone else' },
@@ -194,6 +197,7 @@ export const missionTheme: ThemeConfig = {
   name: 'Mission: Orbit',
   buildMetaphor: 'Build a spacecraft that reaches orbit',
   valueLabel: 'Mission value',
+  audience: 'the crew',
   productGoal: 'Launch a crewed spacecraft that safely reaches orbit.',
   definitionOfDone: [
     { id: 'dod-reviewed', label: 'Reviewed by another engineer' },
