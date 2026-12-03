@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import type { ScrumState, Story, Developer, Criterion } from './types';
-import { availableStories } from './engine';
-import { sprintCapacity, totalPoints, devColor, SPRINT_LENGTH_OPTIONS, storyReady, REFINE_MAX, suggestSprintGoal } from './config';
-import { getTheme } from './theme';
+import { availableStories, goalOptions } from './engine';
+import { sprintCapacity, totalPoints, devColor, SPRINT_LENGTH_OPTIONS, storyReady, REFINE_MAX, SPRINT_COST, GOAL_PAY, GOAL_SHARE } from './config';
 import { DevBadge } from './DevBadge';
 import { ScrumTeamEditor } from './ScrumTeamEditor';
 import { ScrumDodEditor } from './ScrumDodEditor';
@@ -13,11 +12,11 @@ import { learningFor } from './learning';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { Plus, X, ChevronUp, ChevronDown, Lock, Wand2 } from 'lucide-react';
+import { Plus, X, ChevronUp, ChevronDown, Lock } from 'lucide-react';
 
 interface SprintPlanningProps {
   state: ScrumState;
-  onCommit: (goal: string, storyIds: string[], length: number) => void;
+  onCommit: (goal: string, storyIds: string[], length: number, goalTag?: string) => void;
   onSetTeam: (team: Developer[]) => void;
   onSetDod: (dod: Criterion[]) => void;
   onMoveStory: (storyId: string, dir: 'up' | 'down') => void;
@@ -33,6 +32,8 @@ interface SprintPlanningProps {
 export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveStory, onBack }: SprintPlanningProps) {
   const sprintNumber = (state.currentSprint?.number ?? state.sprints.length) + 1;
   const [goal, setGoal] = useState('');
+  const [goalTag, setGoalTag] = useState<string | null>(null);
+  const options = goalOptions(state);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const length = state.sprintLength; // development days - the agreed cadence, not a choice made here
   const lengthOpt = SPRINT_LENGTH_OPTIONS.find((o) => o.devDays === length);
@@ -43,7 +44,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
   const committed = totalPoints(chosen);
   const capacity = sprintCapacity(state.velocity, state.team.length, length);
   const over = committed > capacity;
-  const canStart = goal.trim().length > 0 && chosen.length > 0;
+  const canStart = !!goalTag && goal.trim().length > 0 && chosen.length > 0;
 
   const toggle = (id: string) =>
     setSelected((prev) => {
@@ -147,29 +148,35 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
         </p>
       )}
 
-      {/* Sprint Goal */}
+      {/* Sprint Goal. Topic one: the Product Owner proposes how the product could increase its value
+          this Sprint; the whole Scrum Team agrees the Goal. Priya offers the outcomes the ready work
+          could serve, and pays for the one you choose if most of the value aimed at it is Done. */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <label htmlFor="sprint-goal" className="text-sm font-semibold">Sprint Goal</label>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-7 px-2 text-xs"
-            disabled={chosen.length === 0}
-            onClick={() => setGoal(suggestSprintGoal(chosen, getTheme(state.theme.id).tagOutcomes))}
-            title="Draft a Sprint Goal from the selected items - then shape it into one clear objective"
-          >
-            <Wand2 className="mr-1 h-3.5 w-3.5" /> Suggest from selection
-          </Button>
+        <span className="text-sm font-semibold">Sprint Goal</span>
+        <p className="text-[11px] text-muted-foreground">
+          {state.productOwner} suggests an outcome. Choose one with the team, then select the items that serve it.
+        </p>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Sprint Goal">
+          {options.map((o) => (
+            <button
+              key={o.tag}
+              type="button"
+              role="radio"
+              aria-checked={goalTag === o.tag}
+              onClick={() => { setGoalTag(o.tag); setGoal(o.outcome); }}
+              className={cn('rounded-md border px-3 py-1.5 text-left text-sm transition-colors',
+                goalTag === o.tag ? 'border-primary bg-primary/10 font-medium' : 'border-border hover:bg-muted')}
+            >
+              {o.outcome}
+            </button>
+          ))}
         </div>
-        <Input
-          id="sprint-goal"
-          value={goal}
-          onChange={(e) => setGoal(e.target.value)}
-          placeholder="One outcome this Sprint is aiming for, e.g. 'A customer can book and pay for a slot'"
-        />
-        <p className="text-[11px] text-muted-foreground">A good Sprint Goal is one outcome - "deliver [capability] so that [value]". The suggestion pre-fills the value from what you selected; shape it into a single, clear objective.</p>
+        {goalTag && (
+          <Input id="sprint-goal" value={goal} onChange={(e) => setGoal(e.target.value)} aria-label="Sprint Goal, in your words" />
+        )}
+        <p className="text-[11px] text-muted-foreground">
+          Funding: <strong>{state.funding}</strong>. This Sprint costs {SPRINT_COST}. {state.productOwner} pays {GOAL_PAY} if the Goal is met: most ({Math.round(GOAL_SHARE * 100)}%) of the value you forecast toward it is Done.
+        </p>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
@@ -263,7 +270,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
       {over && <LearningTip point={learningFor('over-forecast')} />}
 
       <div className="flex justify-end">
-        <Button size="lg" disabled={!canStart} onClick={() => onCommit(goal, [...selected], length)}>
+        <Button size="lg" disabled={!canStart} onClick={() => onCommit(goal, [...selected], length, goalTag ?? undefined)}>
           Start Sprint {sprintNumber}
         </Button>
       </div>

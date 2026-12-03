@@ -2,12 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts';
-import type { ScrumState, Story, Developer } from './types';
-import { sprintStories, availableStories, isSprintOver, deliveredPoints, forecastPoints, changeRequestDue, eventDue, currentEventCard } from './engine';
+import type { ScrumState, Story, Developer, DayMove } from './types';
+import { sprintStories, availableStories, isSprintOver, deliveredPoints, forecastPoints, changeRequestDue, eventDue, currentEventCard, usualMove } from './engine';
 import { devColor } from './config';
 import { DevBadge } from './DevBadge';
-import { TeamBench } from './TeamBench';
-import { ScrumMasterPanel } from './ScrumMasterPanel';
+import { DayMovePicker } from './DayMovePicker';
 import { ChangeRequestPanel } from './ChangeRequestPanel';
 import { EventCardPanel } from './EventCardPanel';
 import { DaySummary } from './DaySummary';
@@ -18,21 +17,15 @@ import { LearningTip } from './LearningTip';
 import { learningFor, PRACTICE_INLINE } from './learning';
 import { FloatingBar } from './FloatingBar';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { FastForward } from 'lucide-react';
 
 interface SprintBoardProps {
   state: ScrumState;
-  onAssignDev: (devId: string, storyId: string) => void;
-  onUnassignDev: (devId: string) => void;
   onAddToSprint: (storyId: string) => void;
-  onSplitStory: (storyId: string) => void;
-  onEstimate: (storyId: string, points: number) => void;
-  onClearImpediment: () => void;
   onAcceptChange: () => void;
   onDeclineChange: () => void;
   onChooseEvent: (index: number) => void;
-  onRunDay: () => void;
+  onRunDay: (move: DayMove) => void;
   onRunToEnd: () => void;
   onReview: () => void;
 }
@@ -44,29 +37,10 @@ function storyDevs(state: ScrumState, storyId: string): { dev: Developer; index:
     .filter(({ dev }) => state.assignments[dev.id] === storyId);
 }
 
-function StoryCard({
-  s, devs, assignable, onAssign, onUnassignDev,
-}: {
-  s: Story;
-  devs: { dev: Developer; index: number }[];
-  /** True when a Developer is selected and this card can take them. */
-  assignable: boolean;
-  onAssign: () => void;
-  onUnassignDev: (devId: string) => void;
-}) {
+function StoryCard({ s, devs }: { s: Story; devs: { dev: Developer; index: number }[] }) {
   const worked = s.points - s.effortRemaining;
   return (
-    <div
-      role={assignable ? 'button' : undefined}
-      tabIndex={assignable ? 0 : undefined}
-      onClick={assignable ? onAssign : undefined}
-      onKeyDown={assignable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAssign(); } } : undefined}
-      aria-label={assignable ? `Assign to ${s.title}` : undefined}
-      className={cn(
-        'rounded-md border border-border bg-card p-2 text-sm transition-all',
-        assignable && 'cursor-pointer ring-2 ring-primary/60 hover:ring-primary hover:bg-primary/5',
-      )}
-    >
+    <div className="rounded-md border border-border bg-card p-2 text-sm">
       <div className="flex items-center justify-between gap-2">
         <span className="truncate">{s.title}</span>
         <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.points} pts</span>
@@ -76,21 +50,11 @@ function StoryCard({
           <div className="h-full rounded-full bg-primary" style={{ width: `${(worked / s.points) * 100}%` }} />
         </div>
       )}
-      {(devs.length > 0 || assignable) && (
+      {devs.length > 0 && (
         <div className="mt-1.5 flex items-center gap-1">
           {devs.map(({ dev, index }) => (
-            <DevBadge
-              key={dev.id}
-              initials={dev.initials}
-              colorClass={devColor(index)}
-              size="sm"
-              title={`${dev.name} - click to send to the bench`}
-              onClick={(e) => { e.stopPropagation(); onUnassignDev(dev.id); }}
-            />
+            <DevBadge key={dev.id} initials={dev.initials} colorClass={devColor(index)} size="sm" title={dev.name} />
           ))}
-          {devs.length === 0 && assignable && (
-            <span className="text-[10px] text-muted-foreground">click to assign</span>
-          )}
         </div>
       )}
     </div>
@@ -114,9 +78,9 @@ function Column({ title, stories, render }: { title: string; stories: Story[]; r
 /** The Sprint board: To Do / Doing / Done, played day by day. Each day is a Daily
  *  Scrum - assign Developers to the stories they'll swarm, then Run Day. A burndown
  *  tracks remaining work; when the timebox runs out, the Sprint is reviewed. */
-export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, onSplitStory, onEstimate, onClearImpediment, onAcceptChange, onDeclineChange, onChooseEvent, onRunDay, onRunToEnd, onReview }: SprintBoardProps) {
+export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineChange, onChooseEvent, onRunDay, onRunToEnd, onReview }: SprintBoardProps) {
   const sprint = state.currentSprint;
-  const [selectedDevId, setSelectedDevId] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<{ day: number; move: DayMove } | null>(null);
   // After Run Day the day's dice, any impediment and any event appear at the top, where a player
   // looking at the board never saw them. Bring the top of the Sprint back into view each new day.
   const topRef = useRef<HTMLDivElement>(null);
@@ -138,7 +102,6 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
   const delivered = deliveredPoints(state, sprint.number);
   const forecast = forecastPoints(state, sprint.number); // the original commitment
   const available = availableStories(state); // Product Backlog items that could be pulled in
-  const working = Object.keys(state.assignments).length; // Developers actually on stories today
 
   // The Sprint can be reviewed when the timebox is up OR everything forecast is
   // already Done (finishing early is a good outcome, not a dead end).
@@ -153,16 +116,9 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
     : !over && available.length > 0 ? 'renegotiate'
     : null;
 
-  const storyTitleById = new Map(state.productBacklog.map((s) => [s.id, s.title]));
-  // A story a selected Developer could be placed on (not started-and-done, timebox open).
-  const assignableIds = new Set(locked ? [] : [...todo, ...doing].map((s) => s.id));
-
-  const select = (devId: string) => setSelectedDevId((cur) => (cur === devId ? null : devId));
-  const assignTo = (storyId: string) => {
-    if (!selectedDevId) return;
-    onAssignDev(selectedDevId, storyId);
-    setSelectedDevId(null);
-  };
+  // The day's move: the team's usual choice unless the player picks another for today.
+  const move: DayMove = chosen && chosen.day === sprint.day ? chosen.move : usualMove(state);
+  const setMove = (m: DayMove) => setChosen({ day: sprint.day, move: m });
 
   // Burndown: ideal straight line vs actual remaining points per day.
   const start = sprint.burndown[0] ?? forecast;
@@ -172,16 +128,7 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
     remaining: i < sprint.burndown.length ? sprint.burndown[i] : null,
   }));
 
-  const card = (s: Story) => (
-    <StoryCard
-      key={s.id}
-      s={s}
-      devs={storyDevs(state, s.id)}
-      assignable={!!selectedDevId && assignableIds.has(s.id)}
-      onAssign={() => assignTo(s.id)}
-      onUnassignDev={onUnassignDev}
-    />
-  );
+  const card = (s: Story) => <StoryCard key={s.id} s={s} devs={storyDevs(state, s.id)} />;
 
   return (
     <div ref={topRef} className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-6 pb-28 space-y-4">
@@ -198,6 +145,7 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
           <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">Sprint Goal</span>
           <span className="truncate font-medium" title={sprint.goal}>{sprint.goal}</span>
         </span>
+        <span className="ml-auto shrink-0 text-xs text-muted-foreground">Funding <strong className="font-mono text-foreground">{state.funding}</strong></span>
         {state.improvements.length > 0 && (
           <span className="w-full text-xs text-muted-foreground">
             <span className="font-semibold uppercase tracking-wide">Trying this Sprint</span> · {state.improvements[state.improvements.length - 1]}
@@ -205,20 +153,12 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
         )}
       </div>
 
-      {/* The Daily Scrum (Developers inspect + re-plan) and, beside it, the Scrum
-          Master's impediment when there is one - half width each so the board sits
-          higher. */}
+      {/* The Daily Scrum: the Developers inspect progress toward the Sprint Goal and choose the
+          day's move. They plan who does what themselves. */}
       {!canReview && (
-        <div className={cn('grid gap-3', state.currentImpediment && 'md:grid-cols-2')}>
+        <div className="space-y-3">
           <DailyScrum state={state} />
-          {state.currentImpediment && (
-            <ScrumMasterPanel
-              scrumMaster={state.scrumMaster}
-              impediment={state.currentImpediment}
-              onClear={onClearImpediment}
-              disabled={locked}
-            />
-          )}
+          <DayMovePicker state={state} move={move} onChoose={setMove} disabled={locked} />
         </div>
       )}
 
@@ -245,17 +185,6 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
         </div>
       )}
 
-      {/* ...then the team decides who's working on what today */}
-      <TeamBench
-        state={state}
-        selectedDevId={selectedDevId}
-        onSelect={select}
-        onUnassign={onUnassignDev}
-        storyTitleById={storyTitleById}
-        workAvailable={workLeft}
-        disabled={locked}
-      />
-
       {canReview && (
         <div className="rounded-lg border border-border bg-muted/40 px-5 py-3 text-sm">
           <strong>{over ? 'Sprint over.' : 'Everything forecast is Done.'}</strong> Done: <strong>{delivered}</strong> pts against a forecast of {forecast}
@@ -277,7 +206,7 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
         {/* Product Backlog: pull Ready items across, refine the big ones here. */}
         {/* On a phone the board comes first: it is the work. The Backlog follows it. */}
         <div className="order-2 lg:order-none">
-          <BacklogSidebar state={state} onAddToSprint={onAddToSprint} onSplitStory={onSplitStory} onEstimate={onEstimate} disabled={over} />
+          <BacklogSidebar state={state} onAddToSprint={onAddToSprint} disabled={over} />
         </div>
 
         {/* The Scrum board, with the charts filling the space below the columns. */}
@@ -286,7 +215,7 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
             <Column title="To Do" stories={todo} render={card} />
             <Column title="Doing" stories={doing} render={card} />
             <Column title="Done ✓" stories={done} render={(s) => (
-              <StoryCard key={s.id} s={s} devs={[]} assignable={false} onAssign={() => {}} onUnassignDev={onUnassignDev} />
+              <StoryCard key={s.id} s={s} devs={[]} />
             )} />
           </div>
 
@@ -339,12 +268,11 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
         {!canReview ? (
           <>
             {sprint.day < sprint.length && (
-              <Button variant="outline" size="sm" onClick={onRunToEnd} disabled={working === 0} title="Fast-forward the rest of the Sprint; the Scrum Master keeps the way clear">
+              <Button variant="outline" size="sm" onClick={onRunToEnd} title="Play the rest of the Sprint with the team's usual move: unblock a blocker, otherwise swarm">
                 <FastForward className="mr-1.5 h-4 w-4" /> Run remaining
               </Button>
             )}
-            <Button size="sm" onClick={onRunDay} disabled={working === 0}>Run Day</Button>
-            {working === 0 && <span className="hidden text-[10px] text-muted-foreground sm:inline">assign a Developer first</span>}
+            <Button size="sm" onClick={() => onRunDay(move)}>Run Day</Button>
           </>
         ) : (
           <Button size="sm" onClick={onReview}>Sprint Review</Button>

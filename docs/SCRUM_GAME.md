@@ -128,6 +128,26 @@ book. The committed baseline (`committedStoryIds`) stays fixed for scoring.
 
 ## 4. Key Mechanics
 
+**Since 3 December 2026 (play test, agreed with Al):**
+
+- **One move a day.** At the Daily Scrum the player chooses Swarm, Unblock or
+  Refine (`runDay`, `planDay`). The Developers plan who does what themselves:
+  enough people on the item nearest Done to finish it, then the next.
+  Unblocking and refining each take one Developer off building, so neither is
+  always right (`IMPEDIMENT_EFFECT`: a distraction costs 15% ignored, a blocker
+  70% and stays until unblocked). Refine readies the next item (`refineNext`).
+  "Run remaining" uses the usual move: unblock a blocker, otherwise swarm.
+- **Paying for the Sprint Goal.** At Planning the Product Owner offers outcomes
+  (`goalOptions`, from the theme's `tagOutcomes`); the team picks one. At the
+  Review she judges it met when 75% of the value forecast toward it is Done
+  (`goalMetByValue`). Funding starts at 300; a Sprint costs 100; a met Goal pays
+  100; the stakeholders' mood adds or takes up to 30. When the money cannot fund
+  another Sprint the game ends (`endReason: 'funding'`).
+- **The play test holds it.** `theGameRewardsWhatItTeaches.test.ts` plays five
+  Sprints per strategy on both themes. Aiming at the Goal, unblocking blockers,
+  refining ahead and pulling in when done early must beat forecasting on hope,
+  ignoring blockers, never refining and forecasting low. Tune numbers there.
+
 - **Dev-days.** `devDays = workingDays x 0.9` (events take about a tenth of the
   timebox): 5 -> 4.5, 10 -> 9, 20 -> 18. `Sprint.length = ceil(devDays)`; the
   final day is weighted when `devDays` is fractional.
