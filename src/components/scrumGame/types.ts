@@ -80,6 +80,11 @@ export interface Story {
   visualKey?: string;
   /** Theme tags (which stakeholder agendas this serves) - used by later slices. */
   tags?: string[];
+  /** What the item actually took, watched as it happened: Developer-days spent on it, and days it
+   *  sat in Doing. For the Retrospective to inspect and nothing else: nothing reads these back into
+   *  a size, because a size derived from what it took makes velocity a tautology (see retro.ts). */
+  developerDays?: number;
+  daysInDoing?: number;
 }
 
 /** One Sprint: a fixed timebox with a single Sprint Goal and a committed set of

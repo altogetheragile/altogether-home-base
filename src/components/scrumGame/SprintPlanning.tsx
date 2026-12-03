@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Plus, X, ChevronUp, ChevronDown, Scissors, Wand2 } from 'lucide-react';
 import { colors, fonts } from '@/theme/colors';
+import { Terms } from './Terms';
 
 interface SprintPlanningProps {
   state: ScrumState;
@@ -217,7 +218,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
           <h2 id="topic-why" className="text-lg font-semibold">Topic One: Why is this Sprint valuable?</h2>
           <div className="space-y-1.5">
             <Hat who="Product Owner" />
-            <p className="text-sm text-muted-foreground">Propose how the product could increase its value this Sprint. Which outcome?</p>
+            <p className="text-sm text-muted-foreground"><Terms text="Propose how the product could increase its value this Sprint. Which outcome?" /></p>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Sprint Goal">
               {options.map((o) => (
                 <button key={o.tag} type="button" role="radio" aria-checked={goalTag === o.tag}
@@ -240,7 +241,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
                   <Wand2 className="mr-1 h-3.5 w-3.5" /> {goal.trim() ? 'Reword it for me' : 'Word it for me'}
                 </Button>
               </div>
-              <p className="text-sm text-muted-foreground">Define the Sprint Goal together: one outcome, and why it matters to {audience}.</p>
+              <p className="text-sm text-muted-foreground"><Terms text={`Define the Sprint Goal together: one outcome, and why it matters to ${audience}.`} /></p>
               <textarea id="sprint-goal" value={goal} onChange={(e) => { setGoal(e.target.value); setReworded(null); }} rows={2}
                 aria-label="Sprint Goal, in your words" placeholder="One outcome for this Sprint"
                 className="w-full resize-none rounded-lg border-2 border-primary/40 bg-background px-3 py-2 text-base font-medium leading-snug outline-none focus:border-primary" />
@@ -262,7 +263,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
           <p className="text-sm"><span className="font-semibold">Sprint Goal:</span> {goal}</p>
           <div className="flex flex-wrap items-center gap-2">
             <Hat who="Developers" />
-            <span className="text-xs text-muted-foreground">Select the items, through discussion with the Product Owner. You can refine an item here to make it ready: Scrum allows it, and a well-refined Backlog rarely needs it.</span>
+            <span className="text-xs text-muted-foreground"><Terms text="Select the items, through discussion with the Product Owner. You can refine an item here to make it ready: Scrum allows it, and a well-refined Product Backlog rarely needs it." /></span>
           </div>
           <div className="grid gap-6 md:grid-cols-2">
             <section className="space-y-2">
@@ -335,7 +336,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <Hat who="Developers" />
-              <span className="text-xs text-muted-foreground">How is the Developers&apos; call alone. Who starts on what on day one? Tap people onto items. You can move them every day.</span>
+              <span className="text-xs text-muted-foreground"><Terms text="How is the Developers' call alone. Who starts on what on day one? Tap people onto items. You can move them every day." /></span>
             </div>
             <Button size="sm" variant="outline" onClick={planForUs}><Wand2 className="mr-1 h-3.5 w-3.5" /> Plan day one for us</Button>
           </div>

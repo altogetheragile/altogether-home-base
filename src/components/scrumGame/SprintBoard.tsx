@@ -21,6 +21,7 @@ import { FastForward, Coins, LineChart as LineChartIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { colors, fonts } from '@/theme/colors';
 import { getTheme } from './theme';
+import { Terms } from './Terms';
 
 interface SprintBoardProps {
   state: ScrumState;
@@ -246,7 +247,7 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
             <div className="space-y-1">
               <Hat who="Developers" />
               <p className="text-[11px] leading-snug text-muted-foreground">
-                Drag a person onto a card, the impediment or Refine (or tap a person, then a place). Drag a To Do card into Doing to start it.
+                <Terms text="Drag a person onto a card, the impediment or Refine (or tap a person, then a place). Drag a To Do card into Doing to start it." />
               </p>
             </div>
             <Spot id="spot:bench" label="the bench" active={!!chosenDev} onTap={() => tapPlace('spot:bench')}
