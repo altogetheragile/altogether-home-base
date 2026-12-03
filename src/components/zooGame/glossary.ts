@@ -49,6 +49,18 @@ export function glossary(): GlossaryEntry[] {
   return [...fromCards, ...words].sort((a, b) => a.term.localeCompare(b.term));
 }
 
+/** The glossary for a game that is not the zoo (the Scrum game, 3 December 2026): the same
+ *  definitions, without the sentences about this zoo ("In this zoo the park checks some, and Priya
+ *  judges the rest"). An entry with nothing left is dropped. */
+export function outsideTheZoo(entries: GlossaryEntry[] = glossary()): GlossaryEntry[] {
+  const strip = (t?: string) => t?.split(/(?<=[.;])\s+/)
+    .filter((x) => !/\bzoo\b|\bPriya\b|\bpark\b|\bvisitors\b/i.test(x))
+    .join(' ').replace(/;$/, '.').trim();
+  return entries
+    .map((e) => ({ ...e, definition: strip(e.definition) ?? '', notScrum: strip(e.notScrum) || undefined }))
+    .filter((e) => e.definition.length > 0);
+}
+
 export type Piece = string | { id: string; text: string };
 
 /** Running text, with the first mention of each glossary term marked. Longest forms first, so

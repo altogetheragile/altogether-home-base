@@ -2,6 +2,7 @@ import type { ScrumState } from './types';
 import { sprintOutlook } from './engine';
 import { cn } from '@/lib/utils';
 import { CalendarClock } from 'lucide-react';
+import { Terms } from './Terms';
 
 interface DailyScrumProps {
   state: ScrumState;
@@ -50,7 +51,7 @@ export function DailyScrum({ state }: DailyScrumProps) {
         <span className={cn('h-2 w-2 rounded-full', DOT[tone])} />
         <span className="text-xs font-medium">{s.label}</span>
       </span>
-      <p className="w-full text-xs text-muted-foreground">{s.hint} Re-plan below, then Run the day.</p>
+      <p className="w-full text-xs text-muted-foreground"><Terms text={`${s.hint} Re-plan below, then Run the day.`} /></p>
     </div>
   );
 }

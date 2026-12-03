@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { Lightbulb, X, ArrowRight } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { BoardPageReader } from '@/components/zooGame/board/ScrumBoard';
+import { Terms } from './Terms';
 
 interface LearningTipProps {
   point: LearningPoint | undefined;
@@ -29,7 +30,7 @@ export function LearningTip({ point, className }: LearningTipProps) {
             <span className="text-sm font-semibold">{point.title}</span>
             <span className="rounded-full bg-amber-200/70 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">{point.area}</span>
           </div>
-          <p className="mt-0.5 text-xs text-muted-foreground">{point.body}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground"><Terms text={point.body} /></p>
           <button type="button" onClick={() => setReading(true)}
             className="mt-1 text-xs font-medium text-primary underline-offset-2 hover:underline">
             Why? Read the page on Scrum on one page

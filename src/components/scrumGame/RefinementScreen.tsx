@@ -12,6 +12,7 @@ import { ChevronUp, ChevronDown, Scissors, AlertTriangle, CheckCircle2 } from 'l
 import { ScrumDodEditor } from './ScrumDodEditor';
 import type { Criterion } from './types';
 import { colors, fonts } from '@/theme/colors';
+import { Terms } from './Terms';
 
 interface RefinementScreenProps {
   state: ScrumState;
@@ -48,7 +49,7 @@ export function RefinementScreen({ state, onSetDod, onSetSprintLength, onMoveSto
         <div className="space-y-1">
           <h1 className="text-3xl" style={{ color: colors.deepTeal, fontFamily: fonts.serif, fontWeight: 400 }}>Before the First Sprint</h1>
           <p className="text-sm text-muted-foreground">
-            Agree the Sprint length and the Definition of Done. A refined Product Backlog is <strong>not essential</strong> to
+            <Terms text="Agree the Sprint length and the Definition of Done." /> A refined Product Backlog is <strong>not essential</strong> to
             start: you can refine a little here, or go straight to Sprint Planning and refine <strong>just enough</strong> there
             to get going. Either way, refining carries on <strong>during</strong> every Sprint.
           </p>

@@ -200,6 +200,7 @@ export const RETRO_IMPROVEMENTS = [
   'Forecast against what we have actually finished, not hope',
   'Tighten the Definition of Done - fewer surprises late',
   'Pair up on the hardest work to move it faster',
+  'Deal with an impediment the day it appears',
 ];
 
 /** Extra daily capacity from accumulated improvements, capped so it stays modest. */

@@ -507,8 +507,14 @@ export function runSprintDay(input: ScrumState): ScrumState {
     }
   }
 
+  // What each item in Doing took today, for the Retrospective: everyone on it, and the day it aged.
+  const peopleOn = new Map<string, number>();
+  for (const r of rolls) peopleOn.set(r.storyId, (peopleOn.get(r.storyId) ?? 0) + 1);
   const finished: string[] = [];
-  const productBacklog = state.productBacklog.map((s) => {
+  const productBacklog = state.productBacklog.map((s0) => {
+    const s = s0.status === 'doing' && s0.sprintNumber === sprint.number
+      ? { ...s0, daysInDoing: (s0.daysInDoing ?? 0) + dayWeight, developerDays: (s0.developerDays ?? 0) + (peopleOn.get(s0.id) ?? 0) * dayWeight }
+      : s0;
     const work = effortByStory.get(s.id);
     if (!work || s.status !== 'doing') return s;
     const effortRemaining = Math.max(0, s.effortRemaining - work);
@@ -824,7 +830,7 @@ export function reviewSprint(state: ScrumState): ScrumState {
   // nearly-finished story comes back small. A never-started story is unchanged.
   const productBacklog = state.productBacklog.map((s) =>
     s.sprintNumber === sprint.number && s.status !== 'done'
-      ? { ...s, status: 'backlog' as const, sprintNumber: null, points: s.effortRemaining, trueEffort: s.effortRemaining, estimated: true }
+      ? { ...s, status: 'backlog' as const, sprintNumber: null, points: s.effortRemaining, trueEffort: s.effortRemaining, estimated: true, developerDays: undefined, daysInDoing: undefined }
       : s,
   );
   return {
