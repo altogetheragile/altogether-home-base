@@ -18,7 +18,7 @@ const CoachingStudioPage = () => {
       <Navigation />
 
       <main className="flex-grow">
-        <ToolPageHeader toolKey="coaching-session" projectId={projectId}>
+        <ToolPageHeader toolKey="coaching-session" projectId={projectId} fromHub={false}>
           <p>
               Bring whatever is on your mind. The coach asks open questions and follows your thinking, never tells you
               what to do. When you are ready, harvest the conversation and the coach proposes where each thing could

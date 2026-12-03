@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
-import { ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import { SITE_URL } from "@/config/featureFlags";
 import { getToolVisual } from "@/config/toolIcons";
 import { PIPELINE, STAGES, STAGE_TINTS, servesEveryStage, toolByKey, type PipelineStage, type PipelineToolDef } from "@/config/pipeline";
@@ -124,7 +124,6 @@ const SECTION_IDS = STAGES.map((s) => sectionId(s.id));
 
 const AIToolsHub = () => {
   const active = useActiveSection(SECTION_IDS);
-  const frontDoor = toolByKey(FRONT_DOOR)!;
   const anyStage = toolsAt("any");
   const { settings } = useSiteSettings();
   const extras = HUB_EXTRAS.filter((x) => (settings as Record<string, unknown> | undefined)?.[`show_${x.feature}`] === true);
@@ -146,18 +145,21 @@ const AIToolsHub = () => {
               From Idea To Value, One Stage At A Time
             </h1>
             <p className="mb-6 text-lg text-muted-foreground">
-              Six stages, each with a question to answer and tools to help you answer it. Not sure where to start? Talk it
-              through with the coach, and it will point you to the right tool.
+              Six stages, each with a question to answer and tools to help you answer it. Start at the beginning, or
+              jump to the stage you are at.
             </p>
-            <Link
-              to={frontDoor.route}
+            {/* It said "Start With The Coaching Studio" until Coaching Studio moved under Resources
+                (Al, 3 December 2026). The one orange button now starts the journey itself. */}
+            <a
+              href={`#${sectionId("intent")}`}
+              onClick={(e) => jumpTo(e, sectionId("intent"))}
               className="inline-flex items-center gap-2 rounded-lg px-6 py-3 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
               style={{ backgroundColor: colors.orange, color: TEAL, ["--tw-ring-color" as string]: TEAL }}
               onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = colors.orangeHover; }}
               onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = colors.orange; }}
             >
-              Start With The Coaching Studio <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
+              Start At Stage 1 <ArrowDown className="h-4 w-4" aria-hidden />
+            </a>
             <p className="mt-3 text-sm text-muted-foreground">Browse freely. Building needs a free account.</p>
           </div>
         </section>

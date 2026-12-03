@@ -310,7 +310,7 @@ export function CoachingStudioEditor({ initialData, artifactId, projectId }: Coa
       </div>
 
       {!started ? (
-        <Button onClick={begin} style={{ backgroundColor: TEAL }}>
+        <Button onClick={begin} className="text-white" style={{ backgroundColor: TEAL }}>
           <Sparkles className="mr-1.5 h-4 w-4" /> Start the conversation
         </Button>
       ) : (
@@ -403,7 +403,7 @@ export function CoachingStudioEditor({ initialData, artifactId, projectId }: Coa
               <p className="mb-3 text-sm text-muted-foreground">
                 Would it help if I stepped out of coaching for a moment and suggested a path from here, grounded in the Knowledge Base? You can ignore it, or open any step.
               </p>
-              <Button size="sm" style={{ backgroundColor: ORANGE }} disabled={suggesting} onClick={suggestPath}>
+              <Button size="sm" style={{ backgroundColor: ORANGE, color: TEAL }} disabled={suggesting} onClick={suggestPath}>
                 {suggesting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Compass className="mr-1.5 h-4 w-4" />}
                 Suggest a path
               </Button>
