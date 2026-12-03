@@ -55,7 +55,8 @@ describe('the tools follow the journey', () => {
 
   it('has one call to action in the hero, and the whole card opens the tool', () => {
     show();
-    expect(screen.getAllByRole('link', { name: /Start With The Coaching Studio/ })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: /Start At Stage 1/ })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: /Start At Stage 1/ })).toHaveAttribute('href', '#stage-intent');
     expect(screen.queryByRole('button', { name: /Launch Tool/ })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Persona Studio' }).closest('a')).toHaveAttribute('href', '/personas');
   });
@@ -79,9 +80,10 @@ describe('the tools follow the journey', () => {
     settings.show_mind_maps = true;
   });
 
-  it('keeps only a pointer to Coaching Studio, which has its own entry under Resources', () => {
+  it('leaves Coaching Studio to its own entry under Resources: no card, no button', () => {
     show();
     expect(screen.queryByRole('heading', { name: 'Coaching Studio' })).toBeNull();
-    expect(screen.getByRole('link', { name: /Start With The Coaching Studio/ })).toHaveAttribute('href', '/coach');
+    expect(screen.queryByRole('link', { name: /Coaching Studio/ })).toBeNull();
   });
+
 });

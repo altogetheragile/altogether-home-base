@@ -12,18 +12,26 @@ import { HUB_CARDS } from '@/config/hubCards';
  * called and described the same way on the hub and on its own page. Anything longer goes in
  * `children`, folded under "How this works".
  */
-export function ToolPageHeader({ toolKey, projectId, children }: { toolKey: string; projectId?: string | null; children?: ReactNode }) {
+export function ToolPageHeader({ toolKey, projectId, children, fromHub = true }: {
+  toolKey: string;
+  projectId?: string | null;
+  children?: ReactNode;
+  /** Reached from the AI Tools Hub. Coaching Studio is not: it has its own place under Resources. */
+  fromHub?: boolean;
+}) {
   const name = toolByKey(toolKey)?.name ?? toolKey;
   const intro = HUB_CARDS.find((c) => c.key === toolKey)?.line ?? '';
   return (
     <section className="border-b border-border bg-gradient-to-b from-accent to-background px-4 py-5 md:py-8">
       <div className="mx-auto max-w-5xl">
-        <Link
-          to={projectId ? `/projects/${projectId}` : '/ai-tools'}
-          className="mb-2 inline-flex items-center text-sm text-muted-foreground hover:text-foreground md:mb-3"
-        >
-          <ArrowLeft className="mr-1.5 h-4 w-4" /> {projectId ? 'Back to Initiative' : 'Back to AI Tools'}
-        </Link>
+        {(projectId || fromHub) && (
+          <Link
+            to={projectId ? `/projects/${projectId}` : '/ai-tools'}
+            className="mb-2 inline-flex items-center text-sm text-muted-foreground hover:text-foreground md:mb-3"
+          >
+            <ArrowLeft className="mr-1.5 h-4 w-4" /> {projectId ? 'Back to Initiative' : 'Back to AI Tools'}
+          </Link>
+        )}
         <h1 className="text-2xl md:text-4xl" style={{ color: colors.deepTeal, fontFamily: fonts.serif, fontWeight: 400 }}>{name}</h1>
         {intro && <p className="mt-1 max-w-2xl text-sm text-muted-foreground md:text-base">{intro}</p>}
         {children && (

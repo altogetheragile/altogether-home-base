@@ -137,7 +137,7 @@ const EventCard = ({ event }: EventCardProps) => {
             </Button>
           </Link>
           <Button
-            className="w-full font-medium hover:shadow-md transition-shadow"
+            className="w-full font-medium text-white hover:shadow-md transition-shadow"
             onClick={() => registerForEvent(event.id)}
             disabled={registrationLoading}
             style={{ backgroundColor: templateBrandColor }}
