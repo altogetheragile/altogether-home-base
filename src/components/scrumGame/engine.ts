@@ -707,14 +707,24 @@ export function refineNext(state: ScrumState): ScrumState {
 }
 
 /** The outcomes the Product Owner offers as Sprint Goals: those the Ready items could serve. */
-export function goalOptions(state: ScrumState): { tag: string; outcome: string }[] {
+export function goalOptions(state: ScrumState): { tag: string; outcome: string; items: number; points: number }[] {
   const outcomes = getTheme(state.theme.id).tagOutcomes;
   // The outcomes the ready work could serve; with nothing ready yet (refining can wait for Planning),
   // the outcomes the top of the Product Backlog serves.
   const ready = availableStories(state).filter(storyReady);
   const source = ready.length > 0 ? ready : availableStories(state).slice(0, 4);
   const tags = new Set(source.flatMap((x) => x.tags ?? []));
-  return [...tags].filter((t) => outcomes[t]).map((t) => ({ tag: t, outcome: outcomes[t].charAt(0).toUpperCase() + outcomes[t].slice(1) }));
+  // With each outcome, how much of the Product Backlog serves it: the Goal is the outcome, and the
+  // work toward it can be several items.
+  return [...tags].filter((t) => outcomes[t]).map((t) => {
+    const serving = availableStories(state).filter((x) => (x.tags ?? []).includes(t));
+    return {
+      tag: t,
+      outcome: outcomes[t].charAt(0).toUpperCase() + outcomes[t].slice(1),
+      items: serving.length,
+      points: totalPoints(serving.filter(storyReady)),
+    };
+  });
 }
 
 /** The Product Owner's judgement: the Goal is met when most of the value aimed at it is Done.
