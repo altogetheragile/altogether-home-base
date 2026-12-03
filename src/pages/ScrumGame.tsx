@@ -14,7 +14,7 @@ import Footer from '@/components/Footer';
  *  daily Run + burndown) -> Review -> Retrospective -> next Sprint. */
 export default function ScrumGame() {
   const {
-    state, start, setPhase, setSprintLength, setTeam, setDod, moveStory, splitStory, estimateStory, planSprint, addToSprint,
+    state, start, setPhase, setSprintLength, setTeam, setDod, moveStory, splitStory, estimateStory, planSprint, addToSprint, assignDev, unassignDev, startStory, placeInSlot, escalate, reorder,
     acceptChange, declineChange, chooseEvent, runDay, runToEnd, reviewSprint,
     nextSprint, endGame, reset,
   } = useScrumGame();
@@ -34,7 +34,7 @@ export default function ScrumGame() {
       case 'planning':
         return <SprintPlanning state={state} onCommit={planSprint} onSetTeam={setTeam} onSetDod={setDod} onMoveStory={moveStory} onBack={state.sprints.length === 0 ? () => setPhase('refine') : undefined} />;
       case 'sprint':
-        return <SprintBoard state={state} onAddToSprint={addToSprint} onAcceptChange={acceptChange} onDeclineChange={declineChange} onChooseEvent={chooseEvent} onRunDay={runDay} onRunToEnd={runToEnd} onReview={reviewSprint} />;
+        return <SprintBoard state={state} onAddToSprint={addToSprint} onAcceptChange={acceptChange} onDeclineChange={declineChange} onChooseEvent={chooseEvent} onRunDay={() => runDay()} onAssignDev={assignDev} onUnassignDev={unassignDev} onPlaceInSlot={placeInSlot} onStartStory={startStory} onEscalate={escalate} onReorder={reorder} onRunToEnd={runToEnd} onReview={reviewSprint} />;
       case 'review':
         return <SprintReview state={state} onContinue={() => setPhase('retro')} onEnd={endGame} />;
       case 'retro':

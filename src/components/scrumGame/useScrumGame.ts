@@ -2,7 +2,7 @@ import { useReducer, useCallback } from 'react';
 import type { ScrumState, ScrumAction } from './types';
 import { initialScrumState } from './config';
 import type { DayMove } from './types';
-import { planSprint, moveBacklogStory, splitStory, estimateStory, startStory, addToSprint, assignDev, unassignDev, setTeam, setDefinitionOfDone, clearImpediment, acceptChange, declineChange, chooseEvent, runRemainingDays, reviewSprint, startNextSprint, endGame, setSprintLength, runDay as runDayWith } from './engine';
+import { planSprint, moveBacklogStory, splitStory, estimateStory, startStory, addToSprint, assignDev, unassignDev, setTeam, setDefinitionOfDone, clearImpediment, acceptChange, declineChange, chooseEvent, runRemainingDays, reviewSprint, startNextSprint, endGame, setSprintLength, runDay as runDayWith, runSprintDay, placeInSlot, escalateImpediment, reorderBacklog } from './engine';
 
 // The Sprint loop is built out slice by slice. Planning is live; daily execution,
 // Review and Retro follow.
@@ -45,7 +45,13 @@ function reducer(state: ScrumState, action: ScrumAction): ScrumState {
     case 'CHOOSE_EVENT':
       return chooseEvent(state, action.index);
     case 'RUN_SPRINT_DAY':
-      return runDayWith(state, action.move);
+      return action.move ? runDayWith(state, action.move) : runSprintDay(state);
+    case 'PLACE_IN_SLOT':
+      return placeInSlot(state, action.devId, action.slot);
+    case 'ESCALATE':
+      return escalateImpediment(state);
+    case 'REORDER_BACKLOG':
+      return reorderBacklog(state, action.storyId, action.toIndex);
     case 'RUN_TO_END':
       return runRemainingDays(state);
     case 'REVIEW_SPRINT':
@@ -84,7 +90,10 @@ export function useScrumGame() {
   const acceptChangeAction = useCallback(() => dispatch({ type: 'ACCEPT_CHANGE' }), []);
   const declineChangeAction = useCallback(() => dispatch({ type: 'DECLINE_CHANGE' }), []);
   const chooseEventAction = useCallback((index: number) => dispatch({ type: 'CHOOSE_EVENT', index }), []);
-  const runDay = useCallback((move: DayMove) => dispatch({ type: 'RUN_SPRINT_DAY', move }), []);
+  const runDay = useCallback((move?: DayMove) => dispatch({ type: 'RUN_SPRINT_DAY', move }), []);
+  const placeInSlotAction = useCallback((devId: string, slot: string) => dispatch({ type: 'PLACE_IN_SLOT', devId, slot }), []);
+  const escalate = useCallback(() => dispatch({ type: 'ESCALATE' }), []);
+  const reorder = useCallback((storyId: string, toIndex: number) => dispatch({ type: 'REORDER_BACKLOG', storyId, toIndex }), []);
   const runToEnd = useCallback(() => dispatch({ type: 'RUN_TO_END' }), []);
   const reviewSprintAction = useCallback(() => dispatch({ type: 'REVIEW_SPRINT' }), []);
   const nextSprint = useCallback((improvement: string) => dispatch({ type: 'NEXT_SPRINT', improvement }), []);
@@ -111,6 +120,9 @@ export function useScrumGame() {
     declineChange: declineChangeAction,
     chooseEvent: chooseEventAction,
     runDay,
+    placeInSlot: placeInSlotAction,
+    escalate,
+    reorder,
     runToEnd,
     reviewSprint: reviewSprintAction,
     nextSprint,

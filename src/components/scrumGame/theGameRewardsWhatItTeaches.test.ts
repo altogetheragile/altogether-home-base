@@ -50,7 +50,7 @@ function play(p: Policy, theme: string, sprints = 5) {
         const next = E.availableStories(s).find(C.storyReady);
         if (next) s = E.addToSprint(s, next.id);
       }
-      s = E.runDay(s, move(s, p));
+      s = E.runDay(s, move(s, p), p.goalFirst); // a team that does not aim at the Goal does not pull for it either
     }
     s = E.reviewSprint(s);
     if (!s.currentSprint!.goalMet) missed++;

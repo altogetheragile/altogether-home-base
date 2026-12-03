@@ -1,0 +1,170 @@
+import type { ReactNode } from 'react';
+import { useDraggable, useDroppable } from '@dnd-kit/core';
+import { Ban, AlertTriangle, Scissors, ShieldCheck } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import type { Developer, Impediment, Story } from './types';
+import { devColor, IMPEDIMENT_EFFECT } from './config';
+
+// The Sprint as a table you play on (3 December 2026). The player is the Scrum Team and each
+// decision says whose it is. As the Developers you drag people: onto a card to build it, onto the
+// impediment to unblock it, onto Refine to ready the next item, or back to the bench. A To Do card
+// dragged into Doing is pulled. Tap a person, then a place, does the same without dragging.
+
+/** Whose decision this is. */
+export function Hat({ who }: { who: 'Developers' | 'Scrum Master' | 'Product Owner' | 'Scrum Team' }) {
+  return (
+    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-foreground">
+      As {who === 'Scrum Team' ? 'the Scrum Team' : who === 'Developers' ? 'the Developers' : `the ${who}`}
+    </span>
+  );
+}
+
+export function DevChip({ dev, index, selected, onSelect, disabled }: {
+  dev: Developer; index: number; selected: boolean; onSelect: () => void; disabled?: boolean;
+}) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `dev:${dev.id}`, disabled });
+  return (
+    <button
+      ref={setNodeRef}
+      type="button"
+      {...attributes}
+      {...listeners}
+      onClick={(e) => { e.stopPropagation(); onSelect(); }}
+      disabled={disabled}
+      aria-pressed={selected}
+      aria-label={`${dev.name}${selected ? ', chosen: now choose where' : ''}`}
+      title={`${dev.name}: drag, or tap then tap a place`}
+      className={cn(
+        'flex touch-none select-none items-center gap-1 rounded-full border bg-background py-0.5 pl-0.5 pr-2 text-xs font-medium shadow-sm',
+        selected ? 'border-primary ring-2 ring-primary' : 'border-border',
+        isDragging && 'opacity-40',
+      )}
+    >
+      <span className={cn('flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white', devColor(index))}>{dev.initials}</span>
+      {dev.name}
+    </button>
+  );
+}
+
+/** Anywhere a Developer can be put. Tapping it places the chosen Developer. */
+export function Spot({ id, onTap, active, className, children, label }: {
+  id: string; onTap?: () => void; active: boolean; className?: string; children: ReactNode; label: string;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+  return (
+    <div
+      ref={setNodeRef}
+      onClick={active ? onTap : undefined}
+      role={active ? 'button' : undefined}
+      tabIndex={active ? 0 : undefined}
+      aria-label={active ? `Place here: ${label}` : undefined}
+      onKeyDown={active && onTap ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap(); } } : undefined}
+      className={cn(className, isOver && 'ring-2 ring-primary', active && 'cursor-pointer ring-1 ring-primary/50')}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** The impediment, as the Scrum Master sees it and as a place a Developer can go. */
+export function ImpedimentSpot({ imp, devs, escalate, chosen, onTap, renderDev }: {
+  imp: Impediment;
+  devs: ReactNode;
+  escalate?: () => void;
+  chosen: boolean;
+  onTap: () => void;
+  renderDev: boolean;
+}) {
+  const pct = (keep: number) => `${Math.round((1 - keep) * 100)}%`;
+  const handled = imp.addressed;
+  return (
+    <Spot id="spot:unblock" label="unblock the impediment" active={chosen && !handled} onTap={onTap}
+      className="rounded-lg border border-border bg-card px-4 py-3">
+      <div className="mb-1 flex flex-wrap items-center gap-2">
+        <Hat who="Scrum Master" />
+        {imp.kind === 'blocker' ? <Ban className="h-4 w-4 text-rose-600" /> : <AlertTriangle className="h-4 w-4 text-amber-600" />}
+        <strong className="text-sm">{imp.kind === 'blocker' ? 'Blocker' : 'Distraction'}: {imp.title}</strong>
+      </div>
+      <p className="text-xs text-muted-foreground">{imp.detail}</p>
+      <p className="mt-1 text-xs">
+        {handled
+          ? imp.by === 'sm' ? 'You have escalated it. Nobody leaves the work; it lifts in a day or two.' : 'A Developer is on it today.'
+          : <>Left alone it costs {pct(IMPEDIMENT_EFFECT[imp.kind].ignored)} of the team&apos;s day. Drop a Developer here to unblock it today{imp.kind === 'blocker' ? ', or escalate it yourself.' : '.'}</>}
+      </p>
+      {renderDev && <div className="mt-2 flex flex-wrap gap-1.5">{devs}</div>}
+      {!handled && escalate && (
+        <Button size="sm" variant="outline" className="mt-2" onClick={(e) => { e.stopPropagation(); escalate(); }}>
+          <ShieldCheck className="mr-1.5 h-4 w-4" /> Escalate it (two days, nobody leaves the work)
+        </Button>
+      )}
+    </Spot>
+  );
+}
+
+export function RefineSpot({ next, devs, chosen, onTap }: { next: string | null; devs: ReactNode; chosen: boolean; onTap: () => void }) {
+  return (
+    <Spot id="spot:refine" label="refine the next item" active={chosen && !!next} onTap={onTap}
+      className="rounded-lg border border-dashed border-border bg-card px-4 py-3">
+      <div className="flex items-center gap-2 text-sm font-semibold"><Scissors className="h-4 w-4" /> Refine</div>
+      <p className="text-xs text-muted-foreground">
+        {next ? <>Someone here spends today readying <strong>{next}</strong> for a later Sprint.</> : 'Everything in the Product Backlog is ready.'}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-1.5">{devs}</div>
+    </Spot>
+  );
+}
+
+export function BoardCard({ s, devs, draggable, chosen, onTap }: {
+  s: Story; devs: ReactNode; draggable: boolean; chosen: boolean; onTap: () => void;
+}) {
+  const drag = useDraggable({ id: `card:${s.id}`, disabled: !draggable });
+  const drop = useDroppable({ id: `card:${s.id}`, disabled: s.status === 'done' });
+  const worked = s.points - s.effortRemaining;
+  const active = chosen && s.status !== 'done';
+  return (
+    <div
+      ref={(n) => { drag.setNodeRef(n); drop.setNodeRef(n); }}
+      {...(draggable ? drag.attributes : {})}
+      {...(draggable ? drag.listeners : {})}
+      onClick={active ? onTap : undefined}
+      role={active ? 'button' : undefined}
+      aria-label={active ? `Place on ${s.title}` : s.title}
+      onKeyDown={active ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap(); } } : undefined}
+      className={cn(
+        'rounded-md border border-border bg-card p-2 text-sm',
+        draggable && 'touch-none select-none cursor-grab',
+        drop.isOver && 'ring-2 ring-primary',
+        active && 'cursor-pointer ring-1 ring-primary/50',
+        drag.isDragging && 'opacity-40',
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate">{s.title}</span>
+        <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.points} pts</span>
+      </div>
+      {s.status === 'doing' && (
+        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full bg-primary" style={{ width: `${(worked / s.points) * 100}%` }} />
+        </div>
+      )}
+      <div className="mt-1.5 flex flex-wrap items-center gap-1">{devs}</div>
+    </div>
+  );
+}
+
+export function BoardColumn({ id, title, count, children, hint }: { id: string; title: string; count: number; children: ReactNode; hint?: string }) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+  return (
+    <div className="flex flex-col">
+      <div className="rounded-t-lg border border-b-0 border-border bg-muted px-3 py-2">
+        <h3 className="text-sm font-semibold">{title} <span className="font-normal text-muted-foreground">({count})</span></h3>
+        {hint && <p className="text-[10px] text-muted-foreground">{hint}</p>}
+      </div>
+      <div ref={setNodeRef} className={cn('min-h-[64px] flex-1 space-y-1.5 rounded-b-lg border border-border bg-card/50 p-2', isOver && 'ring-2 ring-primary')}>
+        {count === 0 && <div className="py-4 text-center text-xs text-muted-foreground/40">-</div>}
+        {children}
+      </div>
+    </div>
+  );
+}

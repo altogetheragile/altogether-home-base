@@ -1,6 +1,7 @@
 import type { ChangeRequest } from './types';
 import { Button } from '@/components/ui/button';
 import { Sparkles } from 'lucide-react';
+import { Hat } from './SprintTable';
 
 interface ChangeRequestPanelProps {
   productOwner: string;
@@ -19,7 +20,7 @@ export function ChangeRequestPanel({ productOwner, request, onAccept, onDecline,
       <div className="flex items-center gap-2 shrink-0">
         <Sparkles className="h-5 w-5 text-violet-600" />
         <div className="leading-tight">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-400">Change request</div>
+          <div className="flex items-center gap-2"><Hat who="Product Owner" /><span className="text-[11px] font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-400">Change request</span></div>
           <div className="text-sm font-medium">{productOwner}</div>
         </div>
       </div>
@@ -33,8 +34,8 @@ export function ChangeRequestPanel({ productOwner, request, onAccept, onDecline,
       </div>
 
       <div className="flex shrink-0 gap-2">
-        <Button size="sm" onClick={onAccept} disabled={disabled}>Pull it in</Button>
-        <Button size="sm" variant="outline" onClick={onDecline} disabled={disabled}>Protect the Goal</Button>
+        <Button size="sm" onClick={onAccept} disabled={disabled}>Add it to this Sprint</Button>
+        <Button size="sm" variant="outline" onClick={onDecline} disabled={disabled}>Order it in the Product Backlog</Button>
       </div>
     </div>
   );

@@ -1,7 +1,10 @@
 import type { ScrumState } from './types';
 import { availableStories } from './engine';
 import { storyReady } from './config';
-import { Plus } from 'lucide-react';
+import { Plus, GripVertical } from 'lucide-react';
+import { useDraggable, useDroppable } from '@dnd-kit/core';
+import { cn } from '@/lib/utils';
+import { Hat } from './SprintTable';
 
 interface BacklogSidebarProps {
   state: ScrumState;
@@ -21,33 +24,41 @@ export function BacklogSidebar({ state, onAddToSprint, disabled }: BacklogSideba
         <h2 className="text-sm font-semibold">Product Backlog</h2>
         <span className="font-mono text-[11px] text-muted-foreground">{items.length}</span>
       </div>
+      <div className="mb-2"><Hat who="Product Owner" /></div>
       <p className="mb-2 text-[11px] text-muted-foreground">
-        Done early? Pull a ready item in, agreed with {state.productOwner}. Items that are not ready yet are readied by a Refine day.
+        Drag an item to change the order. Done early? Add a ready item to the Sprint, agreed with the Developers. Items that are not ready are readied by Refine.
       </p>
       <div className="space-y-1.5">
         {items.length === 0 && <p className="text-xs text-muted-foreground/60">The Backlog is empty.</p>}
-        {items.map((s) =>
-          storyReady(s) ? (
-            <button
-              key={s.id}
-              type="button"
-              disabled={disabled}
-              onClick={() => onAddToSprint(s.id)}
-              className="flex w-full items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-left text-sm hover:border-primary hover:bg-primary/5 disabled:opacity-50"
-              aria-label={`Pull ${s.title} into the Sprint`}
-            >
-              <Plus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-              <span className="flex-1 truncate">{s.title}</span>
-              <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.points}</span>
-            </button>
-          ) : (
-            <div key={s.id} className="flex w-full items-center gap-2 rounded-md border border-dashed border-border px-2.5 py-1.5 text-sm text-muted-foreground">
-              <span className="flex-1 truncate">{s.title}</span>
-              <span className="shrink-0 text-[10px]">needs refining</span>
-            </div>
-          ),
-        )}
+        {items.map((s) => <BacklogItem key={s.id} id={s.id} title={s.title} points={s.points} ready={storyReady(s)} disabled={disabled} onAdd={() => onAddToSprint(s.id)} />)}
       </div>
     </section>
+  );
+}
+
+function BacklogItem({ id, title, points, ready, disabled, onAdd }: { id: string; title: string; points: number; ready: boolean; disabled?: boolean; onAdd: () => void }) {
+  const drag = useDraggable({ id: `pbi:${id}`, disabled });
+  const drop = useDroppable({ id: `pbi:${id}` });
+  return (
+    <div
+      ref={(n) => { drag.setNodeRef(n); drop.setNodeRef(n); }}
+      {...drag.attributes}
+      {...drag.listeners}
+      className={cn('flex w-full touch-none select-none items-center gap-2 rounded-md border bg-card px-2 py-1.5 text-sm',
+        ready ? 'border-border' : 'border-dashed border-border text-muted-foreground',
+        drop.isOver && 'ring-2 ring-primary', drag.isDragging && 'opacity-40', !disabled && 'cursor-grab')}
+    >
+      <GripVertical className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="flex-1 truncate">{title}</span>
+      {ready ? (
+        <button type="button" disabled={disabled} onClick={onAdd} onPointerDown={(e) => e.stopPropagation()}
+          aria-label={`Add ${title} to the Sprint`} title="Add to the Sprint"
+          className="flex shrink-0 items-center gap-0.5 rounded border border-border px-1.5 py-0.5 text-[11px] hover:border-primary disabled:opacity-50">
+          <Plus className="h-3 w-3" /> {points}
+        </button>
+      ) : (
+        <span className="shrink-0 text-[10px]">needs refining</span>
+      )}
+    </div>
   );
 }

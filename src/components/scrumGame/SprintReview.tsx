@@ -59,13 +59,13 @@ export function SprintReview({ state, onContinue, onEnd }: SprintReviewProps) {
         {/* Judged by its outcome, not by counting items: the Product Owner looks at how much of the
             value aimed at the Goal is Done. Scope can flex; an item short can still meet it. */}
         <p className="mt-1 text-sm">
-          {state.productOwner}: {met ? 'met.' : 'not met.'}{' '}
+          The stakeholders: {met ? 'met.' : 'not met.'}{' '}
           <span className="text-muted-foreground">{aimedDone} of {aimedTotal} value aimed at the Goal is Done (the Goal needs {Math.round(GOAL_SHARE * 100)}%).</span>
         </p>
         {sprint.pay && (
           <p className="mt-1 text-sm">
             Funding: −{SPRINT_COST} for the Sprint
-            {sprint.pay.goal > 0 && <>, <span className="text-emerald-700">+{sprint.pay.goal} for the Goal</span></>}
+            {sprint.pay.goal > 0 && <>, <span className="text-emerald-700">+{sprint.pay.goal} from the stakeholders for the Goal</span></>}
             {sprint.pay.mood !== 0 && <>, {sprint.pay.mood > 0 ? '+' : '−'}{Math.abs(sprint.pay.mood)} from the stakeholders' mood</>}
             . Now <strong>{state.funding}</strong>.
             {!canFundNextSprint(state) && <span className="text-destructive"> Not enough to fund another Sprint.</span>}
