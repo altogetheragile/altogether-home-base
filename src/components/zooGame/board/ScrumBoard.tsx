@@ -27,10 +27,11 @@ function Prose({ html }: { html: string }) {
     dangerouslySetInnerHTML={{ __html: asProse(html) }} />;
 }
 
-function Page({ page, onOpen, onBack }: {
+function Page({ page, onOpen, onBack, backLabel = 'Back to the board' }: {
   page: BoardPage;
   onOpen: (id: string) => void;
   onBack: () => void;
+  backLabel?: string;
 }) {
   // A cross-link inside the prose opens the page it names rather than leaving for the address bar.
   const follow = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -45,7 +46,7 @@ function Page({ page, onOpen, onBack }: {
     <div className="space-y-3" data-part="board-page" data-page={page.id}>
       <button type="button" onClick={onBack} data-part="board-back"
         className={cn(FOCUS, 'flex items-center gap-1 text-[11px] font-semibold text-muted-foreground underline-offset-2 hover:text-foreground hover:underline')}>
-        <ArrowLeft className="h-3.5 w-3.5" /> Back to the board
+        <ArrowLeft className="h-3.5 w-3.5" /> {backLabel}
       </button>
 
       <header className="space-y-1">
@@ -195,5 +196,23 @@ export function ScrumBoard({ under }: {
       </p>
       {under}
     </div>
+  );
+}
+
+/** One page from behind the board, on its own: where a game wants to answer "why?" without the
+ *  whole board. Cross-links and "Read next" open further pages; Back retraces them, and from the
+ *  first page it closes. The Scrum Game's tips use it (3 December 2026), so both games explain
+ *  Scrum from the same pages. */
+export function BoardPageReader({ startId, onClose }: { startId: string; onClose: () => void }) {
+  const [trail, setTrail] = useState<string[]>([startId]);
+  const page = pageById(trail[trail.length - 1]);
+  if (!page) return null;
+  return (
+    <Page
+      page={page}
+      onOpen={(id) => setTrail((t) => [...t, id])}
+      onBack={() => (trail.length > 1 ? setTrail((t) => t.slice(0, -1)) : onClose())}
+      backLabel={trail.length > 1 ? `Back to ${pageById(trail[trail.length - 2])?.title ?? 'the last page'}` : 'Close'}
+    />
   );
 }

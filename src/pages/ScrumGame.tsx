@@ -9,10 +9,14 @@ import { SprintRetro } from '@/components/scrumGame/SprintRetro';
 import { ScrumFinal } from '@/components/scrumGame/ScrumFinal';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
+import { useZooCopy } from '@/components/zooGame/useZooCopy';
 
 /** The Scrum Simulation: intro -> Sprint Planning -> Sprint execution (board +
  *  daily Run + burndown) -> Review -> Retrospective -> next Sprint. */
 export default function ScrumGame() {
+  // The Scrum one-pager is the zoo game's, and so are its words: edits made in the zoo's copy editor
+  // live in zoo_copy and apply here too. If they cannot load, the board shows its defaults.
+  useZooCopy();
   const {
     state, start, setPhase, setSprintLength, setTeam, setDod, moveStory, splitStory, estimateStory, planSprint, addToSprint, assignDev, unassignDev, startStory, placeInSlot, escalate, reorder,
     acceptChange, declineChange, chooseEvent, runDay, runToEnd, reviewSprint,
