@@ -1,0 +1,39 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { LEARNING, PRACTICE } from './learning';
+import { RETRO_IMPROVEMENTS } from './config';
+
+// Two reviews on 3 December 2026 found the game teaching a few things the Scrum Guide does not say.
+// These hold the corrections. Al asked for the game to stay simple: these are wording rules, not
+// new mechanics.
+
+const dir = 'src/components/scrumGame';
+const screens = readdirSync(dir).filter((f) => f.endsWith('.tsx'));
+const text = (f: string) => readFileSync(join(dir, f), 'utf8');
+
+describe('the game says what Scrum says', () => {
+  it('never calls the forecast a commitment: that word is for the Product Goal, the Sprint Goal and the DoD', () => {
+    const offenders = screens.filter((f) => /committed work|over-commit|commit to less/i.test(text(f)));
+    expect(offenders).toEqual([]);
+    expect(RETRO_IMPROVEMENTS.join(' ')).not.toMatch(/commit/i);
+  });
+
+  it('tags a tip about points, velocity or planning poker as a common practice', () => {
+    const untagged = Object.values(LEARNING)
+      .filter((p) => /\b(points|velocity|planning poker)\b/i.test(p.title + p.body) && p.id !== 'over-forecast')
+      .filter((p) => p.area !== PRACTICE)
+      .map((p) => p.id);
+    expect(untagged).toEqual([]);
+  });
+
+  it('does not say the Scrum Master clears impediments: the Guide says "causing the removal"', () => {
+    const all = screens.map(text).join('\n') + JSON.stringify(LEARNING);
+    expect(all).not.toMatch(/Scrum Master clears/);
+  });
+
+  it('labels the burndown and velocity charts as practices', () => {
+    expect(text('SprintBoard.tsx')).toMatch(/Burndown[^\n]*PRACTICE_INLINE/);
+    expect(text('SprintBoard.tsx')).toMatch(/Velocity[^\n]*PRACTICE_INLINE/);
+  });
+});

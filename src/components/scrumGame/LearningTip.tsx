@@ -11,8 +11,8 @@ interface LearningTipProps {
 }
 
 /** A light-touch coaching callout tied to what just happened in the sim, with an
- *  invitation to test the concept on the site's own Scrum Master exam. Dismissible,
- *  so it teaches without nagging. */
+ *  invitation to test it at the Review. Dismissible, so it teaches without nagging. The exam link
+ *  was in every tip, up to three times a screen; it is once now, on the Review (ExamLink). */
 export function LearningTip({ point, className }: LearningTipProps) {
   const [dismissed, setDismissed] = useState(false);
   if (!point || dismissed) return null;
@@ -27,12 +27,6 @@ export function LearningTip({ point, className }: LearningTipProps) {
             <span className="rounded-full bg-amber-200/70 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">{point.area}</span>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">{point.body}</p>
-          <Link
-            to={EXAM_URL}
-            className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-          >
-            Test yourself on the {EXAM_NAME} exam <ArrowRight className="h-3 w-3" />
-          </Link>
         </div>
         <button
           type="button"
@@ -44,5 +38,14 @@ export function LearningTip({ point, className }: LearningTipProps) {
         </button>
       </div>
     </div>
+  );
+}
+
+/** One invitation to test yourself, where a Sprint's learning comes together. */
+export function ExamLink({ className }: { className?: string }) {
+  return (
+    <Link to={EXAM_URL} className={cn('inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline', className)}>
+      Test yourself on the {EXAM_NAME} exam <ArrowRight className="h-3 w-3" />
+    </Link>
   );
 }

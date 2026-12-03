@@ -54,7 +54,7 @@ export function TeamBench({ state, selectedDevId, onSelect, onUnassign, storyTit
   };
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2">
+    <div className="flex flex-col items-start gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 sm:flex-row sm:items-center sm:gap-3">
       <span
         className={cn(
           'shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-xs font-semibold',
@@ -66,7 +66,7 @@ export function TeamBench({ state, selectedDevId, onSelect, onUnassign, storyTit
       >
         {idle === 0 ? 'All working' : wasting ? `${idle} on the bench - work is waiting` : `${idle} on the bench`}
       </span>
-      <div className="flex flex-1 flex-nowrap gap-2 overflow-x-auto py-0.5">
+      <div className="flex flex-1 flex-wrap gap-2 py-0.5">
         {state.team.map(pawn)}
       </div>
       {selectedDevId && !state.assignments[selectedDevId] && !disabled && (

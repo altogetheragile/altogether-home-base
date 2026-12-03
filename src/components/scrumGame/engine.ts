@@ -62,6 +62,7 @@ export function planSprint(state: ScrumState, goal: string, storyIds: string[], 
     devDays,
     day: 1,
     committedStoryIds: storyIds,
+    forecastPoints: startPoints,
     status: 'active',
     burndown: [startPoints], // day 0: the full commitment
     impedimentsHit: 0,
@@ -563,9 +564,30 @@ export function runRemainingDays(state: ScrumState): ScrumState {
   let guard = 0;
   while (s.currentSprint && !isSprintOver(s.currentSprint) && guard++ < 200) {
     if (s.currentImpediment && !s.currentImpediment.addressed) s = clearImpediment(s);
+    s = replanIdle(s);
     s = runSprintDay(s);
   }
   return s;
+}
+
+/** The Developers re-plan each day: anyone on the bench joins the unfinished Sprint item nearest
+ *  to Done. "Run remaining" used to leave people idle for the rest of the Sprint once their item
+ *  was Done, so a team forecasting 34 delivered 13 (site review, 3 December 2026). */
+export function replanIdle(state: ScrumState): ScrumState {
+  const sprint = state.currentSprint;
+  if (!sprint) return state;
+  const open = state.productBacklog
+    .filter((x) => x.sprintNumber === sprint.number && (x.status === 'todo' || x.status === 'doing'))
+    .sort((a, b) => a.effortRemaining - b.effortRemaining);
+  if (open.length === 0) return state;
+  return benchedDevs(state).reduce((s, dev) => assignDev(s, dev.id, open[0].id), state);
+}
+
+/** The Scrum Team's call at the Review: was the Sprint Goal met? */
+export function judgeSprintGoal(state: ScrumState, met: boolean): ScrumState {
+  const sprint = state.currentSprint;
+  if (!sprint || state.phase !== 'review') return state;
+  return { ...state, currentSprint: { ...sprint, goalMet: met } };
 }
 
 /** Points delivered - stories that reached Done (and so meet the Definition of
@@ -592,9 +614,9 @@ export function sprintScore(state: ScrumState, sprintNumber: number): SprintScor
   const ignored = sprint?.impedimentsIgnored ?? 0;
 
   const items: SprintScoreItem[] = [
-    { label: 'Sprint Goal met', ok: met, detail: met ? 'Every committed story reached Done' : 'Some committed work missed' },
-    { label: 'Hit the forecast', ok: forecast > 0 && delivered >= forecast, detail: `${delivered} of ${forecast} forecast points delivered` },
-    { label: 'Way kept clear', ok: ignored === 0, detail: ignored === 0 ? 'The Scrum Master addressed every impediment' : `${ignored} impediment day(s) went unaddressed` },
+    { label: 'Sprint Goal met', ok: met, detail: sprint?.goalMet === undefined ? 'The team has not said yet' : met ? 'The team judged the Sprint Goal met' : 'The team judged the Sprint Goal missed' },
+    { label: 'Forecast held', ok: forecast > 0 && delivered >= forecast, detail: `${delivered} of ${forecast} forecast points Done` },
+    { label: 'Impediments acted on', ok: ignored === 0, detail: ignored === 0 ? 'Every impediment was acted on' : `${ignored} impediment day(s) went unaddressed` },
     { label: 'Delivered value', ok: valueDelivered > 0, detail: `${valueDelivered} value delivered toward the Product Goal` },
   ];
   return { stars: items.filter((i) => i.ok).length, max: items.length, items };
@@ -608,18 +630,22 @@ const sprintByNumber = (state: ScrumState, n: number): Sprint | undefined =>
 export const forecastPoints = (state: ScrumState, sprintNumber: number): number => {
   const sprint = sprintByNumber(state, sprintNumber);
   if (!sprint) return 0;
+  if (sprint.forecastPoints !== undefined) return sprint.forecastPoints;
   const committed = new Set(sprint.committedStoryIds);
   return totalPoints(state.productBacklog.filter((s) => committed.has(s.id)));
 };
 
-/** Whether the Sprint Goal is met: every story the team COMMITTED to at planning
- *  reached Done (met the Definition of Done). Extra work pulled in mid-Sprint is a
- *  bonus and doesn't fail the Goal if it's unfinished. */
-export const sprintGoalMet = (state: ScrumState, sprintNumber: number): boolean => {
+/** Whether the Sprint Goal was met: the team's own judgement at the Review. Not "every item
+ *  forecast reached Done" - that is the habit the 2020 Guide set out to break. */
+export const sprintGoalMet = (state: ScrumState, sprintNumber: number): boolean =>
+  sprintByNumber(state, sprintNumber)?.goalMet === true;
+
+/** Whether everything forecast into the Sprint is Done. A fact about the items, not the Goal. */
+export const allForecastDone = (state: ScrumState, sprintNumber: number): boolean => {
   const sprint = sprintByNumber(state, sprintNumber);
   if (!sprint || sprint.committedStoryIds.length === 0) return false;
-  const committed = new Set(sprint.committedStoryIds);
-  return state.productBacklog.filter((s) => committed.has(s.id)).every((s) => s.status === 'done');
+  const forecast = new Set(sprint.committedStoryIds);
+  return state.productBacklog.filter((s) => forecast.has(s.id)).every((s) => s.status === 'done');
 };
 
 /** End the Sprint and open the Review: record velocity (Done points - work is Done

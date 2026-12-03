@@ -9,6 +9,8 @@ import { FloatingBar } from './FloatingBar';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ChevronUp, ChevronDown, Scissors, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { ScrumDodEditor } from './ScrumDodEditor';
+import type { Criterion } from './types';
 
 interface RefinementScreenProps {
   state: ScrumState;
@@ -21,6 +23,9 @@ interface RefinementScreenProps {
   onBack?: () => void;
   /** Agreed here, before the first Sprint. After that only a Retrospective changes it. */
   onSetSprintLength?: (devDays: number) => void;
+  /** The Definition of Done, agreed before anything is sized: you cannot size work without knowing
+   *  what finished looks like (the zoo game's rule too, #1061). */
+  onSetDod?: (dod: Criterion[]) => void;
 }
 
 /** Product Backlog Refinement - a one-time bootstrap before the FIRST Sprint. A
@@ -29,7 +34,7 @@ interface RefinementScreenProps {
  *  to plan Sprint 1. From then on refinement is not a separate step - it is ongoing,
  *  done DURING each Sprint on the board (as much as each Sprint needs), which is
  *  where it costs the running Sprint a little capacity. */
-export function RefinementScreen({ state, onSetSprintLength, onMoveStory, onSplitStory, onEstimate, onPlan, onBack }: RefinementScreenProps) {
+export function RefinementScreen({ state, onSetDod, onSetSprintLength, onMoveStory, onSplitStory, onEstimate, onPlan, onBack }: RefinementScreenProps) {
   const sprintNumber = (state.currentSprint?.number ?? state.sprints.length) + 1;
   const items = availableStories(state);
   const ready = items.filter(storyReady);
@@ -81,6 +86,21 @@ export function RefinementScreen({ state, onSetSprintLength, onMoveStory, onSpli
         </div>
       )}
 
+      {onSetDod && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold">Definition of Done</span>
+              {state.definitionOfDone.map((c) => (
+                <span key={c.id} className="rounded-full border border-border bg-background px-2 py-0.5 text-[11px] text-muted-foreground">{c.label}</span>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">Agree what finished looks like before you size anything: the size depends on it.</p>
+          </div>
+          <ScrumDodEditor dod={state.definitionOfDone} onSave={onSetDod} />
+        </div>
+      )}
+
       <LearningTip point={learningFor(unsized > 0 ? 'estimation' : 'refinement')} />
 
       <section className="space-y-2">
@@ -98,7 +118,7 @@ export function RefinementScreen({ state, onSetSprintLength, onMoveStory, onSpli
         </div>
         <p className="text-[11px] text-muted-foreground">
           Ordered by the Product Owner ({state.productOwner}). Un-sized items need estimating first (the
-          Developers size them). Items over {REFINE_MAX} points aren't Ready - split them to refine.
+          Developers size them). In this game, items over {REFINE_MAX} points are too big to be Done in one Sprint: split them.
           Refining now, before the Sprint starts, is free; once a Sprint is running, refining on the board
           takes some of the team's time.
         </p>
@@ -136,7 +156,7 @@ export function RefinementScreen({ state, onSetSprintLength, onMoveStory, onSpli
                     <span className="flex-1 truncate">{s.title}</span>
                     <span className="shrink-0 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">Ready</span>
                     <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.points} pts</span>
-                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">v{s.value}</span>
+                    <span className="shrink-0 text-[11px] text-muted-foreground">Value {s.value}</span>
                   </div>
                 ) : (
                   <button

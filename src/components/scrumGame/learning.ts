@@ -8,7 +8,8 @@
 
 export interface LearningPoint {
   id: string;
-  /** The Scrum Guide area this relates to (matches the exam's areas). */
+  /** The Scrum Guide area this relates to (matches the exam's areas), or PRACTICE for a common
+   *  practice the Guide does not define. */
   area: string;
   title: string;
   body: string;
@@ -18,13 +19,20 @@ export interface LearningPoint {
 export const EXAM_URL = '/exams/professional-scrum-master';
 export const EXAM_NAME = 'Professional Scrum Master';
 
+/** The tag for anything the game teaches that the Scrum Guide does not define: story points,
+ *  velocity, planning poker, burndowns. Useful, common, and not Scrum, so a learner heading for
+ *  the exam can tell the two apart. */
+export const PRACTICE = 'Common practice, not Scrum';
+/** The same, mid-sentence. */
+export const PRACTICE_INLINE = 'common practice, not Scrum';
+
 /** Keyed by the sim moment (trigger) that surfaces them. */
 export const LEARNING: Record<string, LearningPoint> = {
-  'over-commit': {
-    id: 'over-commit',
+  'over-forecast': {
+    id: 'over-forecast',
     area: 'Scrum Events',
     title: 'Forecast, don\'t wish',
-    body: 'The Developers forecast what they believe they can finish, using past velocity as the guide. Committing well beyond it tends to miss the Sprint Goal and carry work over.',
+    body: 'The Developers forecast what they believe they can finish. The more they know about their past performance, their capacity and their Definition of Done, the more confident the forecast. Forecasting well beyond that tends to miss the Sprint Goal and carry work over.',
   },
   renegotiate: {
     id: 'renegotiate',
@@ -35,8 +43,8 @@ export const LEARNING: Record<string, LearningPoint> = {
   impediment: {
     id: 'impediment',
     area: 'Scrum Team',
-    title: 'The Scrum Master clears the way',
-    body: 'The Scrum Master serves the team by causing the removal of impediments, so the Developers can stay focused on the Sprint Goal.',
+    title: 'The Scrum Master causes the removal of impediments',
+    body: 'The Scrum Master is accountable for causing the removal of impediments to the team\'s progress. Often the Developers can remove one themselves; the Scrum Master makes sure it happens, so they stay focused on the Sprint Goal.',
   },
   'change-request': {
     id: 'change-request',
@@ -78,13 +86,13 @@ export const LEARNING: Record<string, LearningPoint> = {
     id: 'refinement',
     area: 'Scrum Artifacts',
     title: 'Refinement readies the Backlog',
-    body: 'Product Backlog Refinement breaks items down and adds detail so they are small, clear and Ready before Planning. It is an ongoing activity, not a formal event - a little each Sprint - and the team needs a rough Backlog to refine before the first Sprint even starts.',
+    body: 'Product Backlog Refinement breaks items down and adds detail, until they could be Done within one Sprint: that is what the Scrum Guide means by ready. It is an ongoing activity, not an event, done a little each Sprint.',
   },
   estimation: {
     id: 'estimation',
-    area: 'Scrum Artifacts',
-    title: 'The doers estimate, by relative size',
-    body: 'The Developers who will do the work estimate its size, because they know it best - not a manager. Estimate in relative points, not hours: people are poor at absolute time but good at "bigger than". Planning poker surfaces different views so the team can discuss and agree. The estimate is a forecast, and velocity makes forecasts honest over time.',
+    area: PRACTICE,
+    title: 'The doers estimate',
+    body: 'Scrum says the Developers who will do the work are responsible for the sizing. How they size is up to them: this game uses relative points and planning poker, common practices that are not part of Scrum. An estimate is a forecast, not a promise.',
   },
 };
 

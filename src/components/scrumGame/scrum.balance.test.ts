@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { initialScrumState, sprintCapacity } from './config';
 import {
   planSprint, sprintStories, assignDev, clearImpediment, runSprintDay, isSprintOver,
-  deliveredPoints, reviewSprint, sprintGoalMet, estimateStory,
+  deliveredPoints, reviewSprint, allForecastDone, estimateStory,
 } from './engine';
 import type { ScrumState } from './types';
 
@@ -29,7 +29,7 @@ function playSprintSwarm(state: ScrumState, clearImp: boolean): { delivered: num
   }
   const delivered = deliveredPoints(s, n);
   s = reviewSprint(s);
-  return { delivered, met: sprintGoalMet(s, n) };
+  return { delivered, met: allForecastDone(s, n) }; // the forecast all Done (the Goal itself is the team's call)
 }
 
 /** Commit stories greedily (in backlog order) up to a points budget. */

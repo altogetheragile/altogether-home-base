@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ScrumState, Criterion } from './types';
-import { RETRO_IMPROVEMENTS } from './config';
+import { RETRO_IMPROVEMENTS, SPRINT_LENGTH_OPTIONS } from './config';
 import { availableStories } from './engine';
 import { ScrumDodEditor } from './ScrumDodEditor';
 import { LearningTip } from './LearningTip';
@@ -14,13 +14,15 @@ interface SprintRetroProps {
   onChoose: (improvement: string) => void;
   onSetDod: (dod: Criterion[]) => void;
   onEnd: () => void;
+  /** The one place the cadence changes, applying from the next Sprint. */
+  onSetSprintLength: (devDays: number) => void;
 }
 
 /** Retrospective: the team inspects HOW it worked and its quality bar - the
  *  Definition of Done - and commits to ONE improvement to carry forward.
  *  Improvements accumulate and make the team a little more effective over time.
  *  (The product and the Product Goal are inspected at the Review, not here.) */
-export function SprintRetro({ state, onChoose, onSetDod, onEnd }: SprintRetroProps) {
+export function SprintRetro({ state, onChoose, onSetDod, onEnd, onSetSprintLength }: SprintRetroProps) {
   const sprint = state.currentSprint;
   const number = sprint?.number ?? state.sprints.length;
   const [selected, setSelected] = useState<string | null>(null);
@@ -49,6 +51,22 @@ export function SprintRetro({ state, onChoose, onSetDod, onEnd }: SprintRetroPro
       </div>
 
       <LearningTip point={learningFor('dod')} />
+
+      {/* Planning says "change it at a Retrospective"; this is where. Kept to one row. */}
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/30 px-4 py-2.5">
+        <span className="text-sm font-semibold">Sprint length</span>
+        <div className="flex gap-1.5">
+          {SPRINT_LENGTH_OPTIONS.map((opt) => (
+            <button key={opt.devDays} type="button" onClick={() => onSetSprintLength(opt.devDays)}
+              aria-pressed={state.sprintLength === opt.devDays}
+              className={cn('rounded-md border px-3 py-1.5 text-sm transition-colors',
+                state.sprintLength === opt.devDays ? 'border-primary bg-primary/10 font-medium text-primary' : 'border-border hover:bg-muted')}>
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        <span className="text-xs text-muted-foreground">Only change it if the cadence itself is wrong. It applies from the next Sprint.</span>
+      </div>
 
       <div className="space-y-2">
         <h2 className="text-sm font-semibold">Pick one improvement to carry forward</h2>

@@ -28,8 +28,8 @@ interface SprintPlanningProps {
 }
 
 /** Sprint Planning: name the Sprint Goal and forecast stories from the Product
- *  Backlog into the Sprint, watching the forecast against capacity/velocity so an
- *  over-commitment is visible before you make it. */
+ *  Backlog into the Sprint, watching the forecast against capacity/velocity so a
+ *  forecast beyond capacity is visible before you make it. */
 export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveStory, onBack }: SprintPlanningProps) {
   const sprintNumber = (state.currentSprint?.number ?? state.sprints.length) + 1;
   const [goal, setGoal] = useState('');
@@ -61,7 +61,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
       {action === 'add' ? <Plus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <X className="h-3.5 w-3.5 shrink-0 text-destructive" />}
       <span className="flex-1 truncate">{s.title}</span>
       <span className="shrink-0 font-mono text-xs">{s.points} pts</span>
-      <span className="shrink-0 font-mono text-[11px] text-muted-foreground">v{s.value}</span>
+      <span className="shrink-0 text-[11px] text-muted-foreground">Value {s.value}</span>
     </button>
   );
 
@@ -107,8 +107,8 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
         <ScrumTeamEditor team={state.team} onSave={onSetTeam} />
       </div>
 
-      {/* Definition of Done - the team's quality bar for the Increment, editable.
-          Acceptance at the Review checks finished work against this. */}
+      {/* Definition of Done - the team's quality bar for the Increment, editable. Work is Done
+          when it meets it; the Review is not a sign-off. */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold">Definition of Done</span>
@@ -141,6 +141,12 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
       {/* Who you're serving - their agendas conflict, so choose what to deliver. */}
       <StakeholderPanel state={state} />
 
+      {state.improvements.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          <span className="font-semibold uppercase tracking-wide">Trying this Sprint</span> · {state.improvements[state.improvements.length - 1]}
+        </p>
+      )}
+
       {/* Sprint Goal */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
@@ -172,7 +178,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
         <section className="space-y-2">
           <h2 className="text-sm font-semibold">Product Backlog <span className="font-normal text-muted-foreground">({remaining.length})</span></h2>
           <p className="text-[11px] text-muted-foreground">
-            Ordered by the Product Owner ({state.productOwner}). Select from the Ready items (this is the "what" of Planning). Items over {REFINE_MAX} points aren't Ready - refine those in the Refinement step or on the board, not here.
+            Ordered by the Product Owner ({state.productOwner}). Select from the Ready items (this is the "what" of Planning). In this game, items over {REFINE_MAX} points are too big for one Sprint, and you refine them on the board. (Scrum lets a team refine in Planning too; a well-refined Backlog rarely needs it.)
           </p>
           <div className="space-y-1.5">
             {remaining.length === 0 && <p className="text-xs text-muted-foreground/60">Everything's been pulled into the Sprint.</p>}
@@ -212,7 +218,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
                       <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
                       <span className="flex-1 truncate text-muted-foreground">{s.title}</span>
                       <span className="text-[10px] font-medium text-muted-foreground">{s.estimated ? 'not Ready' : 'un-sized'}</span>
-                      <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.estimated ? `${s.points} pts` : 'v' + s.value}</span>
+                      <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.estimated ? `${s.points} pts` : `Value ${s.value}`}</span>
                     </div>
                   )}
                 </div>
@@ -243,18 +249,18 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
           {over && (
             <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs text-destructive">
               You're forecasting <strong>{committed} pts</strong> against a capacity of ~{capacity}. Teams that
-              over-commit tend to miss the Sprint Goal and carry unfinished work.
+              forecast beyond what they can do tend to miss the Sprint Goal and carry unfinished work.
             </p>
           )}
           <p className="text-[11px] text-muted-foreground">
             {state.velocity.length
-              ? `Capacity is your average velocity over ${state.velocity.length} sprint${state.velocity.length > 1 ? 's' : ''}.`
+              ? `Capacity is your average velocity over ${state.velocity.length} Sprint${state.velocity.length > 1 ? 's' : ''} (velocity is a common practice, not part of Scrum).`
               : `No velocity yet - this is a first-Sprint guess scaled to ${state.team.length} Developers over ${length} development days. Velocity will replace it after Sprint 1.`}
           </p>
         </section>
       </div>
 
-      {over && <LearningTip point={learningFor('over-commit')} />}
+      {over && <LearningTip point={learningFor('over-forecast')} />}
 
       <div className="flex justify-end">
         <Button size="lg" disabled={!canStart} onClick={() => onCommit(goal, [...selected], length)}>

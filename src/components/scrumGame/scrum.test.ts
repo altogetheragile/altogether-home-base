@@ -14,7 +14,7 @@ import {
   assignDev, unassignDev, setTeam, setDefinitionOfDone, benchedDevs, devsOnStory,
   clearImpediment, generateImpediment, generateChangeRequest, acceptChange, declineChange,
   runSprintDay, runRemainingDays,
-  reviewSprint, startNextSprint, sprintGoalMet, forecastPoints,
+  reviewSprint, startNextSprint, sprintGoalMet, forecastPoints, allForecastDone, judgeSprintGoal,
   devRoll, isSprintOver, deliveredPoints, incrementStories, sprintOutlook,
   productGoalTotalValue, productGoalDeliveredValue, productGoalProgress, productGoalReachable, endGame,
   sprintScore,
@@ -75,20 +75,21 @@ describe('scrum game scaffold', () => {
     expect(totalValue(stories)).toBe(PRODUCT_BACKLOG.reduce((n, s) => n + s.value, 0));
   });
 
-  it('suggestSprintGoal drafts an outcome-shaped goal with a tag-derived value clause', () => {
+  it('suggestSprintGoal drafts one outcome, never a list of the items', () => {
     expect(suggestSprintGoal([])).toBe('');
     const outcomes = { core: 'customers can book with confidence', revenue: 'the business grows revenue' };
-    // The capability comes from the items (lower-cased into the sentence); the value
-    // clause is pre-filled from the selection's dominant (highest-value) tag.
+    // The outcome the selection serves, from its dominant (highest-value) tag.
     expect(suggestSprintGoal([{ title: 'Book a slot', value: 10, tags: ['core'] }], outcomes))
-      .toBe('Our goal is to deliver book a slot so that customers can book with confidence');
-    expect(suggestSprintGoal(
+      .toBe('Customers can book with confidence');
+    const two = suggestSprintGoal(
       [{ title: 'Browse', value: 8, tags: ['core'] }, { title: 'Pay', value: 9, tags: ['revenue'] }],
       outcomes,
-    )).toBe('Our goal is to deliver browse and pay so that the business grows revenue'); // revenue 9 > core 8
+    );
+    expect(two).toBe('The business grows revenue'); // revenue 9 > core 8
+    expect(two).not.toMatch(/Browse|Pay/);
     // Falls back gracefully when the selection has no known tag outcome.
     expect(suggestSprintGoal([{ title: 'Admin', value: 5, tags: ['ops'] }], outcomes))
-      .toBe('Our goal is to deliver admin so that we move closer to the Product Goal');
+      .toBe('We move closer to the Product Goal');
   });
 
   it('dominantTag picks the highest-value agenda in a selection', () => {
@@ -641,11 +642,32 @@ describe('impediments and the Scrum Master', () => {
 });
 
 describe('review and retrospective', () => {
-  it('sprintGoalMet is true when every committed story reached Done (meets the DoD)', () => {
-    let s = swarm(planSprint(initialScrumState(), 'g', ['s3']), 's3'); // 8 pts
-    expect(sprintGoalMet(s, 1)).toBe(false);
+  it('the Sprint Goal is the team\'s judgement at the Review, not a count of Done items', () => {
+    let s = swarm(planSprint(initialScrumState(), 'g', ['s3', 's2']), 's3');
     s = runUntilDone(s, 's3');
-    expect(sprintGoalMet(s, 1)).toBe(true); // Done = meets the DoD, no separate acceptance
+    expect(allForecastDone(s, 1)).toBe(false); // s2 is not Done...
+    s = reviewSprint(s);
+    expect(sprintGoalMet(s, 1)).toBe(false); // ...and nothing is judged until the team says
+    s = judgeSprintGoal(s, true);
+    expect(sprintGoalMet(s, 1)).toBe(true); // met, with an item still undone
+    s = judgeSprintGoal(s, false);
+    expect(sprintGoalMet(s, 1)).toBe(false);
+  });
+
+  it('keeps the forecast the team made, even after unfinished work is re-sized', () => {
+    let s = planSprint(initialScrumState(), 'g', ['s3', 's2']); // 8 + 21
+    const forecast = forecastPoints(s, 1);
+    s = swarm(s, 's2');
+    s = runSprintDay(s); // some work done on s2, not finished
+    s = reviewSprint(s); // s2 goes back re-sized to what is left
+    expect(forecastPoints(s, 1)).toBe(forecast); // was recomputed from the smaller sizes
+  });
+
+  it('"Run remaining" re-plans each day, so nobody sits idle while work is left', () => {
+    let s = planSprint(initialScrumState(), 'g', ['s3', 's5']);
+    s = swarm(s, 's3'); // everyone on s3, nobody on s5
+    s = runRemainingDays(s);
+    expect(sprintStories(s, 1).find((x) => x.id === 's5')?.status).toBe('done');
   });
 
   it('improvementBonus grows with retros, capped', () => {
@@ -695,7 +717,7 @@ describe('day summary (dice reveal) and the Sprint scorecard', () => {
     // Clean: swarm a small story, clear impediments through to the Review.
     let good = swarm(planSprint(initialScrumState(), 'g', ['s3']), 's3');
     good = runUntilDone(good, 's3');
-    good = reviewSprint(good);
+    good = judgeSprintGoal(reviewSprint(good), true);
     const gScore = sprintScore(good, 1);
     expect(gScore.max).toBe(4);
     expect(gScore.stars).toBe(4);
@@ -704,7 +726,7 @@ describe('day summary (dice reveal) and the Sprint scorecard', () => {
     let bad = planSprint(initialScrumState(), 'g', ['s2']); // 21 pts
     bad = assignDev(bad, bad.team[0].id, 's2');
     while (bad.currentSprint && !isSprintOver(bad.currentSprint)) bad = runSprintDay(bad);
-    bad = reviewSprint(bad);
+    bad = judgeSprintGoal(reviewSprint(bad), false);
     const bScore = sprintScore(bad, 1);
     expect(bScore.items.find((i) => i.label === 'Sprint Goal met')!.ok).toBe(false);
     expect(bScore.stars).toBeLessThan(gScore.stars);
@@ -756,14 +778,14 @@ describe('renegotiating scope mid-sprint (velocity can exceed the forecast)', ()
     s = swarm(addToSprint(s, 's5'), 's5'); // pull in an 8-pt story and swarm the free team onto it
     s = runUntilDone(s, 's5');
     expect(deliveredPoints(s, 1)).toBeGreaterThan(forecastPoints(s, 1));
-    expect(sprintGoalMet(s, 1)).toBe(true); // committed story is Done
+    expect(allForecastDone(s, 1)).toBe(true); // the forecast story is Done
   });
 
-  it('Sprint Goal depends on the committed forecast, not on extra pulled-in work', () => {
-    let s = swarm(planSprint(initialScrumState(), 'g', ['s3']), 's3'); // 8 pts committed, swarmed
+  it('extra pulled-in work does not change what was forecast', () => {
+    let s = swarm(planSprint(initialScrumState(), 'g', ['s3']), 's3'); // 8 pts forecast, swarmed
     s = addToSprint(s, 's2'); // 21 pts extra, nobody assigned to it
     s = runUntilDone(s, 's3');
-    expect(sprintGoalMet(s, 1)).toBe(true); // committed story Done => goal met
+    expect(allForecastDone(s, 1)).toBe(true); // the forecast is Done; s2 was extra
   });
 });
 

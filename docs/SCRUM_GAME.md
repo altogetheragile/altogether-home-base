@@ -88,9 +88,25 @@ These were corrected during the build and must be preserved:
   progress toward the **Product Goal**.
 - **The Retrospective is about the team and quality.** The **Definition of Done**
   is inspected and can be strengthened here, not at the Review.
-- **There is no Product Backlog Refinement inside Sprint Planning selection.**
-  Planning selects items that are already Ready (Topic 2). Refinement is its own
-  bootstrap step and then continuous during the Sprint.
+- **Refining in Sprint Planning is allowed by Scrum; this game does not offer it.**
+  The Guide: "The Scrum Team may refine these items during this process." To keep
+  the game simple, Planning selects items that are already small enough, and says
+  that refining there is a game choice, not a rule of Scrum (3 December 2026).
+- **The Sprint Goal is judged by the team at the Review, not counted.** It is not
+  "every forecast item Done": the Goal "provides flexibility in terms of the exact
+  work needed to achieve it". The Review asks "Did the team meet the Sprint Goal?"
+  (`judgeSprintGoal`). `allForecastDone` is the separate fact about the items.
+- **"Commitment" is reserved for the Product Goal, the Sprint Goal and the
+  Definition of Done.** The items are a forecast; the copy never says
+  "committed work".
+- **Practices say so.** Velocity, story points, planning poker and the burndown
+  are tagged "Common practice, not Scrum" (`PRACTICE` in `learning.ts`). The
+  13-point line is labelled as this game's rule; the Guide's test for ready is
+  whether an item can be Done within one Sprint.
+- **The Definition of Done is agreed before anything is sized** (Refinement
+  shows it first), as in the zoo game.
+- **The forecast is stored at Planning** (`Sprint.forecastPoints`). Re-sizing
+  unfinished work at the end used to shrink it at the Review.
 - **Impediments impact progress.** Residual cost even when addressed; blockers
   persist across days unless escalated.
 - **Unfinished work is re-estimated.** At the Review, incomplete stories return
@@ -98,8 +114,9 @@ These were corrected during the build and must be preserved:
 - **The Daily Scrum is a performed event.** Running a day is the Daily Scrum:
   inspect toward the Sprint Goal, decide who swarms what (team-driven, not
   assigned from above), the Scrum Master clears the impediment.
-- **Sprint length is the player's choice** (one, two or four weeks). The intro
-  must not imply a fixed two-week Sprint.
+- **Sprint length is the player's choice** (one, two or four weeks), agreed in
+  the first Refinement and changed only at a Retrospective (which offers it).
+  The intro must not imply a fixed two-week Sprint.
 
 Deliberate divergence to keep flagged: the current Guide allows scope to be
 renegotiated with the product owner mid-Sprint while the Sprint Goal stays fixed.
@@ -190,8 +207,8 @@ only if a store listing is wanted).
 2. **Kaizen as a tracked item.** Sutherland wants the improvement carried into the
    next Sprint as a backlog item with acceptance tests, to verify it was done and
    its effect on velocity. The sim currently auto-applies it as a velocity nudge.
-3. **The Daily Scrum's three questions** are modelled in purpose but not surfaced
-   literally. Could add as framing to make the event instantly recognisable.
+3. **The Daily Scrum's three questions: do not add.** They were removed from the
+   Guide in 2020; the Developers choose their own structure.
 4. Minor: team size caps at 7 (book says 3 to 9; current Guide says typically 10
    or fewer).
 
