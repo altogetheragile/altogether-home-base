@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { LEARNING, PRACTICE } from './learning';
 import { RETRO_IMPROVEMENTS } from './config';
+import { pageById } from '@/components/zooGame/board/boardPages';
 
 // Two reviews on 3 December 2026 found the game teaching a few things the Scrum Guide does not say.
 // These hold the corrections. Al asked for the game to stay simple: these are wording rules, not
@@ -35,5 +36,10 @@ describe('the game says what Scrum says', () => {
   it('labels the burndown and velocity charts as practices', () => {
     expect(text('SprintBoard.tsx')).toMatch(/Burndown[^\n]*PRACTICE_INLINE/);
     expect(text('SprintBoard.tsx')).toMatch(/Velocity[^\n]*PRACTICE_INLINE/);
+  });
+
+  it('explains every tip from a page of the Scrum one-pager the zoo game uses, so both games say the same', () => {
+    const missing = Object.values(LEARNING).filter((p) => !pageById(p.page)).map((p) => `${p.id} -> ${p.page}`);
+    expect(missing).toEqual([]);
   });
 });
