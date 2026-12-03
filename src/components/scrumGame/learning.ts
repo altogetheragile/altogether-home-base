@@ -13,6 +13,9 @@ export interface LearningPoint {
   area: string;
   title: string;
   body: string;
+  /** The page behind the Scrum one-pager that answers "why?" (zooGame/board/boardPages.ts). One
+   *  source for both games: the tip says what happened, the page explains Scrum. */
+  page: string;
 }
 
 /** Where "test yourself" sends the player - the site's own exam. */
@@ -30,66 +33,77 @@ export const PRACTICE_INLINE = 'common practice, not Scrum';
 export const LEARNING: Record<string, LearningPoint> = {
   'over-forecast': {
     id: 'over-forecast',
+    page: 'topic-what',
     area: 'Scrum Events',
     title: 'Forecast, don\'t wish',
     body: 'The Developers forecast what they believe they can finish. The more they know about their past performance, their capacity and their Definition of Done, the more confident the forecast. Forecasting well beyond that tends to miss the Sprint Goal and carry work over.',
   },
   renegotiate: {
     id: 'renegotiate',
+    page: 'sprint-goal',
     area: 'Scrum Artifacts',
     title: 'Scope can flex, the Goal should not',
     body: 'As more is learned during the Sprint, the Developers renegotiate the Sprint Backlog\'s scope with the Product Owner - without changing the Sprint Goal.',
   },
   impediment: {
     id: 'impediment',
+    page: 'scrum-master',
     area: 'Scrum Team',
     title: 'The Scrum Master causes the removal of impediments',
     body: 'The Scrum Master is accountable for causing the removal of impediments to the team\'s progress. Often the Developers can remove one themselves; the Scrum Master makes sure it happens, so they stay focused on the Sprint Goal.',
   },
   'change-request': {
     id: 'change-request',
+    page: 'sprint',
     area: 'Scrum Events',
     title: 'Welcome change, protect the Goal',
     body: 'New needs are welcome, but the Sprint Goal stays fixed for the Sprint. The team and Product Owner decide together whether to adapt scope now or order it for a later Sprint.',
   },
   review: {
     id: 'review',
+    page: 'sprint-review',
     area: 'Scrum Events',
     title: 'The Review is a working session',
     body: 'At the Sprint Review the Scrum Team and stakeholders inspect the Increment and progress toward the Product Goal, then adapt the Product Backlog together. It is a conversation about the product, not a sign-off - Done work already meets the Definition of Done.',
   },
   dod: {
     id: 'dod',
+    page: 'definition-of-done',
     area: 'Scrum Artifacts',
     title: 'The team owns the quality bar',
     body: 'The Definition of Done is the team\'s shared standard for quality - what makes work an Increment. Work is only Done when it meets it, and the team can inspect and strengthen it at the Retrospective so "Done" keeps meaning releasable.',
   },
   'goal-missed': {
     id: 'goal-missed',
+    page: 'sprint-goal',
     area: 'Scrum Events',
     title: 'A missed Goal is feedback',
     body: 'The Sprint Goal is the Sprint\'s single objective. Missing it is not failure - it is information to inspect and adapt at the Review and Retrospective.',
   },
   retro: {
     id: 'retro',
+    page: 'sprint-retrospective',
     area: 'Scrum Theory',
     title: 'Inspect and adapt',
     body: 'Scrum is empirical: the team inspects how the Sprint went and adapts by choosing improvements to try next. Small changes compound.',
   },
   'product-goal': {
     id: 'product-goal',
+    page: 'product-goal',
     area: 'Scrum Artifacts',
     title: 'One long-term objective',
     body: 'The Product Goal is the team\'s long-term objective. The Product Backlog is ordered toward it, and every Sprint should move the product closer.',
   },
   refinement: {
     id: 'refinement',
+    page: 'refinement',
     area: 'Scrum Artifacts',
     title: 'Refinement readies the Backlog',
     body: 'Product Backlog Refinement breaks items down and adds detail, until they could be Done within one Sprint: that is what the Scrum Guide means by ready. It is an ongoing activity, not an event, done a little each Sprint.',
   },
   estimation: {
     id: 'estimation',
+    page: 'refinement',
     area: PRACTICE,
     title: 'The doers estimate',
     body: 'Scrum says the Developers who will do the work are responsible for the sizing. How they size is up to them: this game uses relative points and planning poker, common practices that are not part of Scrum. An estimate is a forecast, not a promise.',
