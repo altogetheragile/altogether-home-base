@@ -86,7 +86,7 @@ export function planSprint(state: ScrumState, goal: string, storyIds: string[], 
     currentImpediment: generateImpediment(number, 1),
     changeRequest,
     // At most one mid-Sprint dilemma: an event card only if there's no change request.
-    currentEvent: changeRequest ? null : generateEvent(number, sprint.length, themeOf(state).events),
+    currentEvent: changeRequest ? null : generateEvent(number, sprint.length, themeOf(state).events.filter((e) => eventFits(productBacklog, e))),
     eventLesson: null,
     lastDay: null,
   };
@@ -378,9 +378,21 @@ export function generateEvent(sprintNumber: number, length: number, events = ACT
 export const currentEventCard = (state: ScrumState) =>
   state.currentEvent ? themeOf(state).events.find((e) => e.id === state.currentEvent!.cardId) ?? null : null;
 
-/** Whether an event card is live and has reached its day. */
-export const eventDue = (state: ScrumState): boolean =>
-  !!state.currentEvent && !!state.currentSprint && state.currentSprint.day >= state.currentEvent.day;
+/** Whether an event still makes sense: a card that asks to bring an item into the Sprint only fits
+ *  while that item is still in the Product Backlog. Offering "Add the telemetry link this Sprint"
+ *  when the team had already planned it was a question with no decision in it (3 December 2026). */
+export function eventFits(backlog: Story[], card: { choices: { effects: { scopeInjection?: string } }[] }): boolean {
+  return card.choices.every((c) => !c.effects.scopeInjection
+    || backlog.some((x) => x.id === c.effects.scopeInjection && x.status === 'backlog'));
+}
+
+/** Whether an event card is live, has reached its day, and still makes sense (the team may have
+ *  pulled its item in themselves since Planning). */
+export const eventDue = (state: ScrumState): boolean => {
+  const card = currentEventCard(state);
+  return !!state.currentEvent && !!state.currentSprint && state.currentSprint.day >= state.currentEvent.day
+    && !!card && eventFits(state.productBacklog, card);
+};
 
 /** Resolve the team's choice on the current event card: apply its effects (a
  *  satisfaction shift and/or a forced scope injection) and surface the lesson. */
@@ -396,7 +408,14 @@ export function chooseEvent(state: ScrumState, index: number): ScrumState {
     }
     next = { ...next, satisfaction };
   }
-  if (choice.effects.scopeInjection) next = addToSprint(next, choice.effects.scopeInjection);
+  if (choice.effects.scopeInjection) {
+    // An item nobody has sized yet is sized by the Developers as it comes in: it used to arrive in
+    // To Do at 0 points, adding work that the forecast and the burndown could not see.
+    const id = choice.effects.scopeInjection;
+    const item = next.productBacklog.find((x) => x.id === id);
+    if (item && !item.estimated) next = estimateStory(next, id, estimateSuggestion(pokerHand(item, next.team)));
+    next = addToSprint(next, id);
+  }
   return { ...next, currentEvent: null, eventLesson: choice.lesson };
 }
 
