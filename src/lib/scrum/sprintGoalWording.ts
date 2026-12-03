@@ -32,8 +32,11 @@ export function rewordGoal(theirs: string, value: string, audience = 'visitors',
   const bare = !GOAL_VERB.test(lower) && !GOAL_DETERMINED.test(lower);
   const stem = GOAL_VERB.test(lower) ? lower : `deliver ${bare ? 'the ' : ''}${lower}`;
   // Already an outcome ("that the crew can live and work aboard"): keep it as it is, with no work named.
-  const outcome = /^that\s/i.test(lower);
-  const goal = outcome ? `Our goal is ${lower}` : already ? `Our goal is to ${stem}` : `Our goal is to ${stem} so that ${value}`;
+  // Written as what someone can do ("customers can book a slot"): already an outcome, so it is kept
+  // and only given its opening.
+  const saysWhoCan = !GOAL_VERB.test(lower) && /^(\w+\s){1,3}(can|could|will|are able to|is able to|get to)\b/i.test(lower);
+  const outcome = /^that\s/i.test(lower) || saysWhoCan;
+  const goal = outcome ? `Our goal is ${saysWhoCan ? 'that ' : ''}${lower}` : already ? `Our goal is to ${stem}` : `Our goal is to ${stem} so that ${value}`;
   const notes: string[] = [];
   if (trimmed) notes.push('A Sprint Goal is one thing the whole team can commit to, so I kept the first of yours and left the rest for the Sprint Backlog.');
   if (!already && !outcome) notes.push('You named the work. A Goal names what the work is FOR, so I kept your words and added who it is for and why - that is the part the Review can judge.');

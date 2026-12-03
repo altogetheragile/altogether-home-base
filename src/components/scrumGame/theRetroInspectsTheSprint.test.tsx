@@ -14,7 +14,7 @@ const sprinting = (): ScrumState => {
   const s = initialScrumState();
   const ready = E.availableStories(s).filter((x) => x.estimated).slice(0, 2).map((x) => x.id);
   const first = s.team[0].id, second = s.team[1].id;
-  return E.planSprint(s, 'Our goal is that customers can book with confidence', ready, s.sprintLength, 'core', { [first]: ready[0], [second]: ready[0] });
+  return E.planSprint(s, 'Our goal is that customers can book with confidence', ready, s.sprintLength, ready, { [ready[0]]: [first, second] });
 };
 
 const done = (id: string, points: number, developerDays: number, daysInDoing = 2): Story => ({

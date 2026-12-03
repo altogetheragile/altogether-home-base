@@ -3,11 +3,14 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { SprintPlanning } from './SprintPlanning';
 import { initialScrumState } from './config';
-import { planSprint, goalOptions } from './engine';
+import { planSprint, runSprintDay, suggestPlan, availableStories } from './engine';
 import { rewordGoal } from '@/lib/scrum/sprintGoalWording';
+import type { ScrumState } from './types';
 
 // Sprint Planning as the Scrum Guide's three topics (3 December 2026): why, what, how, one at a time.
-// Topic one uses the zoo game's wizard; topic two allows refining; topic three is who starts on what.
+// Al, the same day: the team writes its own Sprint Goal (the wizard only rewords it) and selects the
+// items it believes will meet it; topic three plans the order of work and who is on each item, start,
+// finish, start the next, rather than starting everything on day one.
 
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 
@@ -16,71 +19,107 @@ const show = (onCommit = vi.fn(), onSplitStory = vi.fn()) => {
   render(<MemoryRouter><SprintPlanning state={state} onCommit={onCommit} onSetTeam={vi.fn()} onSetDod={vi.fn()} onMoveStory={vi.fn()} onEstimate={vi.fn()} onSplitStory={onSplitStory} /></MemoryRouter>);
   return { onCommit, onSplitStory };
 };
+const goalBox = () => screen.getByLabelText(/Sprint Goal, in your words/) as HTMLTextAreaElement;
 
-describe('the three topics of Sprint Planning', () => {
-  it('starts with why, and moves on only once there is a Sprint Goal', () => {
+describe('topic one: the team’s own Sprint Goal', () => {
+  it('offers no ready-made Goals, and moves on once the team has written one', () => {
     show();
-    expect(screen.getByRole('heading', { name: /Topic One: Why is this Sprint valuable\?/ })).toBeInTheDocument();
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: /Word it for me/ })).toBeNull();
     const next = screen.getByRole('button', { name: /Next: what can be Done/ });
+    const reword = screen.getByRole('button', { name: /Reword it for me/ });
     expect(next).toBeDisabled();
-    fireEvent.click(screen.getAllByRole('radio')[0]);
-    fireEvent.click(screen.getByRole('button', { name: /Word it for me/ }));
-    const drafted = (screen.getByLabelText(/Sprint Goal, in your words/) as HTMLTextAreaElement).value;
-    expect(drafted).toMatch(/^Our goal is that .+/);
+    expect(reword).toBeDisabled();
+    fireEvent.change(goalBox(), { target: { value: 'Customers can book and cancel a slot' } });
     expect(next).toBeEnabled();
+    fireEvent.click(reword);
+    expect(goalBox().value).toBe('Our goal is that customers can book and cancel a slot');
+    expect(screen.getByText(/Reworded\./)).toBeInTheDocument();
   });
 
-  it('drafts a Goal that names the outcome, never one Product Backlog item', () => {
-    // Al, 3 December 2026: "Our goal is to deliver the life support (1)..." capped the Sprint at one
-    // 13-point item when the team could do 36.
-    show();
-    const state = initialScrumState();
-    fireEvent.click(screen.getAllByRole('radio')[0]);
-    fireEvent.click(screen.getByRole('button', { name: /Word it for me/ }));
-    const drafted = (screen.getByLabelText(/Sprint Goal, in your words/) as HTMLTextAreaElement).value.toLowerCase();
-    for (const item of state.productBacklog) expect(drafted, item.title).not.toContain(item.title.toLowerCase());
-    // Rewording the draft leaves it alone: it is already an outcome.
-    fireEvent.click(screen.getByRole('button', { name: /Reword it for me/ }));
-    expect((screen.getByLabelText(/Sprint Goal, in your words/) as HTMLTextAreaElement).value.toLowerCase()).toBe(drafted);
-  });
+  it('keeps a Goal written as what someone can do, and rewords one that only names the work', () => {
+    expect(rewordGoal('The crew can live and work aboard', 'x', 'the crew').goal).toBe('Our goal is that the crew can live and work aboard');
+    expect(rewordGoal('Build the comms array', 'the ground can stay in contact', 'the crew').goal).toBe('Our goal is to build the comms array so that the ground can stay in contact');
 
-  it('says how much of the Product Backlog serves each outcome', () => {
-    for (const o of goalOptions(initialScrumState())) expect(o.items).toBeGreaterThan(0);
-  });
-
-  it('rewords a Goal that names the work, keeps the words, and says what it changed', () => {
     const out = rewordGoal('Confirmation email. Cancel a booking', 'customers can book with confidence', 'customers');
     expect(out.goal).toBe('Our goal is to deliver the confirmation email so that customers can book with confidence');
     expect(out.note).toMatch(/kept the first of yours/);
     expect(out.note).toMatch(/You named the work/);
   });
+});
 
-  it('lets the team refine in topic two, and plan day one in topic three', () => {
-    const { onCommit, onSplitStory } = show();
-    fireEvent.click(screen.getAllByRole('radio')[0]);
-    fireEvent.click(screen.getByRole('button', { name: /Word it for me/ }));
+describe('topic two: the items the team believes will meet it', () => {
+  it('counts every selected item toward the Goal until the team says otherwise', () => {
+    const { onCommit } = show();
+    fireEvent.change(goalBox(), { target: { value: 'Customers can find and book a slot' } });
     fireEvent.click(screen.getByRole('button', { name: /Next: what can be Done/ }));
-    expect(screen.getByRole('heading', { name: /Topic Two: What can be Done this Sprint\?/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Browse available slots/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Confirmation email/ }));
+    const toggles = screen.getAllByRole('button', { name: /^For the Goal/ });
+    fireEvent.click(toggles[1]);
+    expect(screen.getByRole('button', { name: /Not for the Goal/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Next: how will it get done/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Start Sprint 1/ }));
+    expect(onCommit.mock.calls[0][3]).toEqual(['s1']);
+  });
+
+  it('lets the team refine in topic two', () => {
+    const { onSplitStory } = show();
+    fireEvent.change(goalBox(), { target: { value: 'g' } });
+    fireEvent.click(screen.getByRole('button', { name: /Next: what can be Done/ }));
     fireEvent.click(screen.getAllByRole('button', { name: /too big: split it/ })[0]);
     expect(onSplitStory).toHaveBeenCalled();
+  });
+});
+
+describe('topic three: the order of work, and who is on each item', () => {
+  it('plans start, finish, start: never more than two items in progress, people on several items', () => {
+    const s = initialScrumState();
+    const items = availableStories(s).filter((x) => x.estimated).slice(0, 4);
+    const plan = suggestPlan(s.team, items);
+    const firsts = new Set(s.team.map((d) => items.find((x) => plan[x.id].includes(d.id))!.id));
+    expect(firsts.size).toBeLessThanOrEqual(2);
+    expect(s.team.some((d) => items.filter((x) => plan[x.id].includes(d.id)).length > 1)).toBe(true);
+  });
+
+  it('starts each Developer on their first planned item, and moves them to the next when it is Done', () => {
+    const s0 = initialScrumState();
+    const ids = ['s1', 's3'];
+    const everyone = s0.team.map((d) => d.id);
+    let s: ScrumState = planSprint(s0, 'g', ids, undefined, ids, { s1: everyone, s3: everyone });
+    expect(everyone.every((d) => s.assignments[d] === 's1')).toBe(true);
+    expect(s.productBacklog.find((x) => x.id === 's3')!.status).toBe('todo'); // not started yet
+    for (let i = 0; i < 9 && s.productBacklog.find((x) => x.id === 's1')!.status !== 'done'; i++) s = runSprintDay(s);
+    expect(s.productBacklog.find((x) => x.id === 's1')!.status).toBe('done');
+    expect(everyone.every((d) => s.assignments[d] === 's3')).toBe(true);
+  });
+
+  it('the plan from "Plan it for us" goes with the Sprint, in the team’s order', () => {
+    const { onCommit } = show();
+    fireEvent.change(goalBox(), { target: { value: 'g' } });
+    fireEvent.click(screen.getByRole('button', { name: /Next: what can be Done/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Browse available slots/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Confirmation email/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Cancel a booking/ }));
     fireEvent.click(screen.getByRole('button', { name: /Next: how will it get done/ }));
-    expect(screen.getByRole('heading', { name: /Topic Three: How will the chosen work get done\?/ })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Plan day one for us/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Work on Cancel a booking sooner/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Plan it for us/ }));
+    expect(screen.getByText(/Who does what, in order/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Start Sprint 1/ }));
-    const startWith = onCommit.mock.calls[0][4] as Record<string, string>;
-    expect(Object.values(startWith)).toContain('s1');
+    const [, order, , , people] = onCommit.mock.calls[0];
+    expect(order.indexOf('s5')).toBeLessThan(order.indexOf('s3'));
+    expect(Object.keys(people)).toEqual(expect.arrayContaining(order));
   });
+});
 
-  it('puts the Developers where topic three planned them on day one', () => {
-    const s = planSprint(initialScrumState(), 'g', ['s1'], undefined, 'discovery', { d1: 's1' });
-    expect(s.assignments.d1).toBe('s1');
-    expect(s.productBacklog.find((x) => x.id === 's1')!.status).toBe('doing');
-  });
-
-  it('offers Goal outcomes even when nothing is ready, since refining can wait for Planning', () => {
-    let s = initialScrumState();
-    s = { ...s, productBacklog: s.productBacklog.map((x) => ({ ...x, estimated: false })) };
-    expect(goalOptions(s).length).toBeGreaterThan(0);
+describe('nobody sits idle with work left', () => {
+  it('a Developer with nothing more planned helps with the work still open', () => {
+    const s0 = initialScrumState();
+    const [a, b, c, d, e] = s0.team.map((x) => x.id);
+    // Three on Browse (13), two on Confirmation (8) then Cancel (8): the three have nothing after Browse.
+    let s: ScrumState = planSprint(s0, 'g', ['s1', 's3', 's5'], undefined, ['s1', 's3', 's5'], { s1: [a, b, c], s3: [d, e], s5: [d, e] });
+    for (let i = 0; i < 9 && s.productBacklog.find((x) => x.id === 's1')!.status !== 'done'; i++) s = runSprintDay(s);
+    expect(s.currentSprint!.day).toBeLessThanOrEqual(s.currentSprint!.length);
+    expect([a, b, c].every((id) => !!s.assignments[id]), 'the three went to the bench with work left').toBe(true);
   });
 });

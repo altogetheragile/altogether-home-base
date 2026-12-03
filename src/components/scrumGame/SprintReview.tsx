@@ -2,6 +2,7 @@ import type { ScrumState } from './types';
 import {
   incrementStories, deliveredPoints, sprintGoalMet, forecastPoints, productGoalReachable, availableStories,
   canFundNextSprint,
+  servesGoal,
 } from './engine';
 import { totalValue, GOAL_SHARE, SPRINT_COST } from './config';
 import { ProductGoalProgress } from './ProductGoalProgress';
@@ -34,7 +35,7 @@ export function SprintReview({ state, onContinue, onEnd }: SprintReviewProps) {
   const delivered = deliveredPoints(state, sprint.number);
   const valueDelivered = totalValue(increment);
   const met = sprintGoalMet(state, sprint.number);
-  const aimed = state.productBacklog.filter((x) => sprint.committedStoryIds.includes(x.id) && (!sprint.goalTag || (x.tags ?? []).includes(sprint.goalTag)));
+  const aimed = state.productBacklog.filter((x) => sprint.committedStoryIds.includes(x.id) && servesGoal(sprint, x));
   const aimedTotal = aimed.reduce((n, x) => n + x.value, 0);
   const aimedDone = aimed.filter((x) => x.status === 'done').reduce((n, x) => n + x.value, 0);
   const workLeft = state.productBacklog.some((s) => sprint.committedStoryIds.includes(s.id) && s.status !== 'done');
