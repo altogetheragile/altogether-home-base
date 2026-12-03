@@ -24,6 +24,7 @@ const RESOURCE_LINKS = [
   { key: 'nav.knowledge', label: 'Knowledge Base', to: '/knowledge-base', flag: 'show_knowledge' as const },
   { key: 'nav.blog', label: 'Blog', to: '/blog', flag: 'show_blog' as const },
   { key: 'nav.exams', label: 'Practice Exams', to: '/exams', flag: 'show_exams' as const },
+  { key: 'nav.scrum_on_one_page', label: 'Scrum on One Page', to: '/scrum-on-one-page', flag: 'show_resources' as const },
   { key: 'nav.ai_tools', label: 'AI Tools', to: '/ai-tools', flag: 'show_ai_tools' as const },
   { key: 'nav.coaching_studio', label: 'Coaching Studio', to: '/coach', flag: 'show_protected_projects' as const },
   { key: 'nav.mind_maps', label: 'Mind Maps', to: '/mind-map', flag: 'show_mind_maps' as const },

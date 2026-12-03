@@ -26,6 +26,9 @@ const RESOURCE_LINKS = [
   { key: 'nav.knowledge', href: '/knowledge-base', flag: 'show_knowledge' },
   { key: 'nav.blog', href: '/blog', flag: 'show_blog' },
   { key: 'nav.exams', href: '/exams', flag: 'show_exams' },
+  // The public Scrum board (Al, 3 December 2026). It has no switch of its own: it shows whenever
+  // Resources does.
+  { key: 'nav.scrum_on_one_page', href: '/scrum-on-one-page', flag: 'show_resources' },
   { key: 'nav.ai_tools', href: '/ai-tools', flag: 'show_ai_tools' },
   // Its own way in (Al, 2 December 2026). It follows the switch its page is behind, not AI Tools.
   { key: 'nav.coaching_studio', href: '/coach', flag: 'show_protected_projects' },
@@ -44,7 +47,7 @@ const FALLBACK: Record<string, string> = {
   'nav.events': 'Events', 'nav.coaching': 'Coaching', 'nav.about': 'About',
   'nav.contact': 'Contact', 'nav.testimonials': 'Testimonials', 'nav.resources': 'Resources',
   'nav.knowledge': 'Knowledge Base', 'nav.blog': 'Blog', 'nav.exams': 'Practice Exams',
-  'nav.ai_tools': 'AI Tools', 'nav.coaching_studio': 'Coaching Studio', 'nav.flow_game': 'Flow Game', 'nav.mind_maps': 'Mind Maps', 'nav.reading_list': 'Reading List',
+  'nav.scrum_on_one_page': 'Scrum on One Page', 'nav.ai_tools': 'AI Tools', 'nav.coaching_studio': 'Coaching Studio', 'nav.flow_game': 'Flow Game', 'nav.mind_maps': 'Mind Maps', 'nav.reading_list': 'Reading List',
   'nav.signIn': 'Sign In', 'nav.dashboard': 'Dashboard', 'nav.greeting': 'Hi', 'nav.signOut': 'Sign Out',
 };
 
@@ -86,7 +89,10 @@ export function Navigation({
 
   // One list of defaults, shared with the module gate. They used to disagree, and a site with
   // no settings row showed links to pages that answered 404.
-  const flag = (key: string) => moduleIsOn(key.replace(/^show_/, ''), settings as Record<string, unknown>);
+  // show_resources is the whole menu's switch, on unless set off; everything else is a module.
+  const flag = (key: string) => key === 'show_resources'
+    ? settings.show_resources !== false
+    : moduleIsOn(key.replace(/^show_/, ''), settings as Record<string, unknown>);
   const label = (key: string) => labels?.[key] || FALLBACK[key] || '';
   // The comma before the name is added here, and nothing said so. Somebody wrote "Welcome," and
   // the header read "Welcome,, Alun". So one typed at the end is dropped rather than doubled.
