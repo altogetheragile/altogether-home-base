@@ -12,7 +12,7 @@ const STATUS = {
   ontrack: { label: 'On track for the Sprint Goal', tone: 'emerald', hint: 'Keep the plan focused - swarm on the nearest story to Done.' },
   atrisk: { label: 'At risk', tone: 'amber', hint: 'Slipping behind the ideal. Swarm the team, cut work in progress, clear impediments.' },
   behind: { label: 'Behind the plan', tone: 'rose', hint: 'The forecast is at risk. Focus everyone on the fewest stories, and talk to the PO about the Sprint Goal.' },
-  complete: { label: 'Committed work is done', tone: 'emerald', hint: 'The Sprint Goal is met. Pull in more with the PO, or review.' },
+  complete: { label: 'Everything forecast is Done', tone: 'emerald', hint: 'Time left? Talk to the Product Owner about pulling more in, or go to the Review.' },
 } as const;
 
 const TONES = {
@@ -49,8 +49,8 @@ export function DailyScrum({ state }: DailyScrumProps) {
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
         {outlook.status === 'complete'
-          ? 'All committed work is Done.'
-          : <>Committed work left: <strong>{outlook.remaining}</strong> pts · an even burn-down would be near <strong>{outlook.ideal}</strong> by now · <strong>{outlook.daysLeft}</strong> day{outlook.daysLeft === 1 ? '' : 's'} to go.</>}
+          ? 'Everything forecast is Done.'
+          : <>Work left: <strong>{outlook.remaining}</strong> pts · an even burn-down would be near <strong>{outlook.ideal}</strong> by now · <strong>{outlook.daysLeft}</strong> day{outlook.daysLeft === 1 ? '' : 's'} to go.</>}
       </p>
       <p className="mt-0.5 text-xs text-muted-foreground">{s.hint} Re-plan below, then Run the day.</p>
     </div>

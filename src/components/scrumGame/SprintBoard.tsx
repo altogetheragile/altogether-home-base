@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts';
@@ -15,7 +15,7 @@ import { DailyScrum } from './DailyScrum';
 import { BuildCanvas } from './BuildCanvas';
 import { BacklogSidebar } from './BacklogSidebar';
 import { LearningTip } from './LearningTip';
-import { learningFor } from './learning';
+import { learningFor, PRACTICE_INLINE } from './learning';
 import { FloatingBar } from './FloatingBar';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -58,7 +58,10 @@ function StoryCard({
   return (
     <div
       role={assignable ? 'button' : undefined}
+      tabIndex={assignable ? 0 : undefined}
       onClick={assignable ? onAssign : undefined}
+      onKeyDown={assignable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAssign(); } } : undefined}
+      aria-label={assignable ? `Assign to ${s.title}` : undefined}
       className={cn(
         'rounded-md border border-border bg-card p-2 text-sm transition-all',
         assignable && 'cursor-pointer ring-2 ring-primary/60 hover:ring-primary hover:bg-primary/5',
@@ -114,6 +117,17 @@ function Column({ title, stories, render }: { title: string; stories: Story[]; r
 export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, onSplitStory, onEstimate, onClearImpediment, onAcceptChange, onDeclineChange, onChooseEvent, onRunDay, onRunToEnd, onReview }: SprintBoardProps) {
   const sprint = state.currentSprint;
   const [selectedDevId, setSelectedDevId] = useState<string | null>(null);
+  // After Run Day the day's dice, any impediment and any event appear at the top, where a player
+  // looking at the board never saw them. Bring the top of the Sprint back into view each new day.
+  const topRef = useRef<HTMLDivElement>(null);
+  const day = sprint?.day ?? 0;
+  const shownDay = useRef(day);
+  useEffect(() => {
+    if (shownDay.current === day) return;
+    shownDay.current = day;
+    topRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }, [day]);
+
   if (!sprint) return null;
 
   const stories = sprintStories(state, sprint.number);
@@ -126,7 +140,7 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
   const available = availableStories(state); // Product Backlog items that could be pulled in
   const working = Object.keys(state.assignments).length; // Developers actually on stories today
 
-  // The Sprint can be reviewed when the timebox is up OR all committed work is
+  // The Sprint can be reviewed when the timebox is up OR everything forecast is
   // already Done (finishing early is a good outcome, not a dead end).
   const workLeft = todo.length + doing.length > 0;
   const canReview = over || !workLeft;
@@ -170,7 +184,7 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
   );
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 pb-28 space-y-4">
+    <div ref={topRef} className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-6 pb-28 space-y-4">
       {/* Compact header: title + the Sprint Goal on one line. The day controls
           live in a sticky bar (below) so they're always reachable. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -182,8 +196,13 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
         </h1>
         <span className="flex min-w-0 items-center gap-1.5 text-sm">
           <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">Sprint Goal</span>
-          <span className="truncate font-medium">{sprint.goal}</span>
+          <span className="truncate font-medium" title={sprint.goal}>{sprint.goal}</span>
         </span>
+        {state.improvements.length > 0 && (
+          <span className="w-full text-xs text-muted-foreground">
+            <span className="font-semibold uppercase tracking-wide">Trying this Sprint</span> · {state.improvements[state.improvements.length - 1]}
+          </span>
+        )}
       </div>
 
       {/* The Daily Scrum (Developers inspect + re-plan) and, beside it, the Scrum
@@ -239,12 +258,14 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
 
       {canReview && (
         <div className="rounded-lg border border-border bg-muted/40 px-5 py-3 text-sm">
-          <strong>{over ? 'Sprint over.' : 'Committed work is done.'}</strong> Delivered <strong>{delivered}</strong> pts against a forecast of {forecast}
-          {' '}({done.length} stories). {workLeft
+          <strong>{over ? 'Sprint over.' : 'Everything forecast is Done.'}</strong> Done: <strong>{delivered}</strong> pts against a forecast of {forecast}
+          {' '}({done.length} {done.length === 1 ? 'story' : 'stories'}). {workLeft
             ? 'Unfinished work returns to the Product Backlog.'
             : delivered > forecast
               ? 'You pulled in extra work beyond the forecast - nicely done.'
-              : 'The Sprint Goal is met. Ahead of schedule? Pull more from the Product Backlog, or review.'}
+              : over
+                ? 'Everything forecast is Done.'
+                : 'Time left? Talk to the Product Owner about pulling more in, or go to the Review.'}
         </div>
       )}
 
@@ -254,10 +275,13 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
       {/* The flow, left to right: Product Backlog -> Scrum board (+ charts) -> Product. */}
       <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)_220px]">
         {/* Product Backlog: pull Ready items across, refine the big ones here. */}
-        <BacklogSidebar state={state} onAddToSprint={onAddToSprint} onSplitStory={onSplitStory} onEstimate={onEstimate} disabled={over} />
+        {/* On a phone the board comes first: it is the work. The Backlog follows it. */}
+        <div className="order-2 lg:order-none">
+          <BacklogSidebar state={state} onAddToSprint={onAddToSprint} onSplitStory={onSplitStory} onEstimate={onEstimate} disabled={over} />
+        </div>
 
         {/* The Scrum board, with the charts filling the space below the columns. */}
-        <div className="min-w-0 space-y-4">
+        <div className="order-1 min-w-0 space-y-4 lg:order-none">
           <div className="grid gap-3 sm:grid-cols-3">
             <Column title="To Do" stories={todo} render={card} />
             <Column title="Doing" stories={doing} render={card} />
@@ -271,7 +295,7 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
           {/* Charts: burndown + velocity, filling the middle column. */}
           <div className="grid gap-4 xl:grid-cols-2">
             <div className="rounded-lg border border-border p-3">
-              <div className="mb-1 text-xs font-medium">Burndown <span className="font-normal text-muted-foreground">- work left per day</span></div>
+              <div className="mb-1 text-xs font-medium">Burndown <span className="font-normal text-muted-foreground">- work left per day · {PRACTICE_INLINE}</span></div>
               <ResponsiveContainer width="100%" height={180}>
                 <LineChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: -12 }}>
                   <CartesianGrid strokeDasharray="3 3" />
@@ -285,7 +309,7 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
               </ResponsiveContainer>
             </div>
             <div className="rounded-lg border border-border p-3">
-              <div className="mb-1 text-xs font-medium">Velocity <span className="font-normal text-muted-foreground">- delivered per Sprint</span></div>
+              <div className="mb-1 text-xs font-medium">Velocity <span className="font-normal text-muted-foreground">- Done per Sprint · {PRACTICE_INLINE}</span></div>
               {state.velocity.length === 0 ? (
                 <p className="flex h-[180px] items-center justify-center text-center text-xs text-muted-foreground/60">Velocity appears after your first Sprint.</p>
               ) : (
@@ -303,8 +327,10 @@ export function SprintBoard({ state, onAssignDev, onUnassignDev, onAddToSprint, 
           </div>
         </div>
 
-        {/* The product assembling: each completed story lights up its component. */}
-        <BuildCanvas state={state} compact />
+        {/* The product assembling: each completed story lights up its component. Last on a phone. */}
+        <div className="order-3 lg:order-none">
+          <BuildCanvas state={state} compact />
+        </div>
       </div>
 
       {/* Sticky action bar so the day's controls stay in view. */}

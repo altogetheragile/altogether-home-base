@@ -3,6 +3,7 @@ import { productGoalTotalValue, productGoalDeliveredValue, productGoalProgress }
 import { averageVelocity } from './config';
 import { Button } from '@/components/ui/button';
 import { Trophy, RotateCcw } from 'lucide-react';
+import { PRACTICE_INLINE } from './learning';
 
 interface ScrumFinalProps {
   state: ScrumState;
@@ -58,7 +59,7 @@ export function ScrumFinal({ state, onReset }: ScrumFinalProps) {
       {/* Velocity trend across the whole game. */}
       {state.velocity.length > 0 && (
         <div className="space-y-1.5 text-left">
-          <h2 className="text-sm font-semibold">Velocity across the Sprints</h2>
+          <h2 className="text-sm font-semibold">Velocity across the Sprints <span className="font-normal text-muted-foreground">· {PRACTICE_INLINE}</span></h2>
           <div className="flex items-end gap-2">
             {state.velocity.map((v, i) => (
               <div key={i} className="flex flex-col items-center gap-1">

@@ -15,7 +15,7 @@ import Footer from '@/components/Footer';
 export default function ScrumGame() {
   const {
     state, start, setPhase, setSprintLength, setTeam, setDod, moveStory, splitStory, estimateStory, planSprint, assignDev, unassignDev, addToSprint,
-    clearImpediment, acceptChange, declineChange, chooseEvent, runDay, runToEnd, reviewSprint,
+    clearImpediment, acceptChange, declineChange, chooseEvent, runDay, runToEnd, reviewSprint, judgeGoal,
     nextSprint, endGame, reset,
   } = useScrumGame();
 
@@ -30,15 +30,15 @@ export default function ScrumGame() {
       case 'intro':
         return <ScrumIntro onStart={start} />;
       case 'refine':
-        return <RefinementScreen state={state} onSetSprintLength={setSprintLength} onMoveStory={moveStory} onSplitStory={splitStory} onEstimate={estimateStory} onPlan={() => setPhase('planning')} onBack={state.sprints.length === 0 ? () => setPhase('intro') : undefined} />;
+        return <RefinementScreen state={state} onSetDod={setDod} onSetSprintLength={setSprintLength} onMoveStory={moveStory} onSplitStory={splitStory} onEstimate={estimateStory} onPlan={() => setPhase('planning')} onBack={state.sprints.length === 0 ? () => setPhase('intro') : undefined} />;
       case 'planning':
         return <SprintPlanning state={state} onCommit={planSprint} onSetTeam={setTeam} onSetDod={setDod} onMoveStory={moveStory} onBack={state.sprints.length === 0 ? () => setPhase('refine') : undefined} />;
       case 'sprint':
         return <SprintBoard state={state} onAssignDev={assignDev} onUnassignDev={unassignDev} onAddToSprint={addToSprint} onSplitStory={splitStory} onEstimate={estimateStory} onClearImpediment={clearImpediment} onAcceptChange={acceptChange} onDeclineChange={declineChange} onChooseEvent={chooseEvent} onRunDay={runDay} onRunToEnd={runToEnd} onReview={reviewSprint} />;
       case 'review':
-        return <SprintReview state={state} onContinue={() => setPhase('retro')} onEnd={endGame} />;
+        return <SprintReview state={state} onContinue={() => setPhase('retro')} onEnd={endGame} onJudgeGoal={judgeGoal} />;
       case 'retro':
-        return <SprintRetro state={state} onChoose={nextSprint} onSetDod={setDod} onEnd={endGame} />;
+        return <SprintRetro state={state} onChoose={nextSprint} onSetDod={setDod} onEnd={endGame} onSetSprintLength={setSprintLength} />;
       case 'final':
         return <ScrumFinal state={state} onReset={reset} />;
       default:

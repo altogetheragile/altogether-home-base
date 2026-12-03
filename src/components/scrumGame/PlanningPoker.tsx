@@ -40,7 +40,7 @@ export function PlanningPoker({ state, story, onEstimate, compact, disabled }: P
         <Spade className="h-3.5 w-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
         <span className="flex-1 truncate text-muted-foreground">{story.title}</span>
         <span className="shrink-0 text-[10px] font-medium text-sky-700 dark:text-sky-400">estimate</span>
-        <span className="shrink-0 font-mono text-[11px] text-muted-foreground">v{story.value}</span>
+        <span className="shrink-0 text-[11px] text-muted-foreground">Value {story.value}</span>
       </button>
     );
   }
@@ -50,7 +50,7 @@ export function PlanningPoker({ state, story, onEstimate, compact, disabled }: P
       <div className="flex items-center gap-2">
         <Spade className="h-3.5 w-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
         <span className="flex-1 truncate text-sm font-medium">{story.title}</span>
-        <span className="shrink-0 font-mono text-[11px] text-muted-foreground">v{story.value}</span>
+        <span className="shrink-0 text-[11px] text-muted-foreground">Value {story.value}</span>
       </div>
 
       {!compact && (

@@ -65,14 +65,13 @@ export function suggestSprintGoal(
   stories: { title: string; value: number; tags?: string[] }[],
   tagOutcomes: Record<string, string> = {},
 ): string {
-  const titles = stories.slice(0, 4).map((s) => s.title.charAt(0).toLowerCase() + s.title.slice(1));
-  if (titles.length === 0) return '';
-  const capability = titles.length === 1
-    ? titles[0]
-    : `${titles.slice(0, -1).join(', ')} and ${titles[titles.length - 1]}`;
+  // One objective, the outcome the selection serves. It used to list the items ("deliver browse
+  // available slots, confirmation email and cancel a booking so that..."), which teaches that the
+  // Goal is the sum of its items. A starting point the team reshapes, not the finished Goal.
+  if (stories.length === 0) return '';
   const tag = dominantTag(stories);
-  const value = (tag && tagOutcomes[tag]) || 'we move closer to the Product Goal';
-  return `Our goal is to deliver ${capability} so that ${value}`;
+  const outcome = (tag && tagOutcomes[tag]) || 'we move closer to the Product Goal';
+  return outcome.charAt(0).toUpperCase() + outcome.slice(1);
 }
 
 /** Share of the product's value that, once delivered, lets the Product Owner call
@@ -182,7 +181,7 @@ export const STAKEHOLDER_START = 50;
  *  the next Sprint and nudges the team's effectiveness up (kaizen compounds). */
 export const RETRO_IMPROVEMENTS = [
   'Limit work in progress - swarm on fewer stories at once',
-  'Forecast against velocity, not hope - commit to less',
+  'Forecast against what we have actually finished, not hope',
   'Tighten the Definition of Done - fewer surprises late',
   'Pair up on the hardest work to move it faster',
 ];

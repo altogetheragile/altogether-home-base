@@ -94,6 +94,14 @@ export interface Sprint {
   day: number;
   /** Ids of the stories forecast into this Sprint at planning. */
   committedStoryIds: string[];
+  /** Points forecast at Sprint Planning, kept as they were. Unfinished items are re-sized to
+   *  what is left when the Sprint ends, so adding them up again at the Review gave a smaller
+   *  number than the one the team forecast (34 became 21). */
+  forecastPoints?: number;
+  /** The team's judgement at the Review: was the Sprint Goal met? It is not "every item Done":
+   *  the Goal "provides flexibility in terms of the exact work needed to achieve it" (Scrum
+   *  Guide). Undefined until the team says. */
+  goalMet?: boolean;
   status: 'planning' | 'active' | 'review' | 'done';
   /** Points remaining at the end of each day played (for the burndown chart).
    *  burndown[0] is the start of the Sprint (full commitment). */
@@ -227,6 +235,7 @@ export type ScrumAction =
   | { type: 'RUN_SPRINT_DAY' }
   | { type: 'RUN_TO_END' }
   | { type: 'REVIEW_SPRINT' }
+  | { type: 'JUDGE_GOAL'; met: boolean }
   | { type: 'NEXT_SPRINT'; improvement: string }
   | { type: 'END_GAME' }
   | { type: 'RESET' };

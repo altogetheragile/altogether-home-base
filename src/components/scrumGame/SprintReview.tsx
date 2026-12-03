@@ -7,8 +7,8 @@ import { ProductGoalProgress } from './ProductGoalProgress';
 import { StakeholderPanel } from './StakeholderPanel';
 import { BuildCanvas } from './BuildCanvas';
 import { SprintScorecard } from './SprintScorecard';
-import { LearningTip } from './LearningTip';
-import { learningFor } from './learning';
+import { LearningTip, ExamLink } from './LearningTip';
+import { learningFor, PRACTICE_INLINE } from './learning';
 import { FloatingBar } from './FloatingBar';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -18,13 +18,15 @@ interface SprintReviewProps {
   state: ScrumState;
   onContinue: () => void;
   onEnd: () => void;
+  /** The Scrum Team's call: was the Sprint Goal met? */
+  onJudgeGoal: (met: boolean) => void;
 }
 
 /** Sprint Review: the Scrum Team and stakeholders inspect the Increment - which
  *  already meets the Definition of Done - and the progress toward the Product Goal,
  *  then decide what's next by adapting the Product Backlog. It is a working session
  *  about the product, not a sign-off gate. */
-export function SprintReview({ state, onContinue, onEnd }: SprintReviewProps) {
+export function SprintReview({ state, onContinue, onEnd, onJudgeGoal }: SprintReviewProps) {
   const sprint = state.currentSprint;
   if (!sprint) return null;
   const increment = incrementStories(state, sprint.number);
@@ -32,6 +34,8 @@ export function SprintReview({ state, onContinue, onEnd }: SprintReviewProps) {
   const delivered = deliveredPoints(state, sprint.number);
   const valueDelivered = totalValue(increment);
   const met = sprintGoalMet(state, sprint.number);
+  const judged = sprint.goalMet !== undefined;
+  const workLeft = state.productBacklog.some((s) => sprint.committedStoryIds.includes(s.id) && s.status !== 'done');
   const exceeded = delivered > forecast;
   const canEnd = productGoalReachable(state);
   const backlogEmpty = availableStories(state).length === 0 && state.productBacklog.every((s) => s.status === 'done');
@@ -40,17 +44,27 @@ export function SprintReview({ state, onContinue, onEnd }: SprintReviewProps) {
     <div className="mx-auto w-full max-w-3xl px-4 py-8 pb-28 space-y-6">
       <h1 className="text-2xl font-bold">Sprint {sprint.number} Review</h1>
       <p className="-mt-3 text-sm text-muted-foreground">
-        {state.productOwner} and stakeholders inspect the Increment and progress toward the Product Goal.
+        The Scrum Team shows {state.productOwner} and the stakeholders the Increment, and together they look at progress toward the Product Goal and what to do next.
       </p>
 
       <div className={cn(
         'rounded-lg border px-5 py-3',
-        met ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30' : 'border-amber-300 bg-amber-50 dark:bg-amber-950/30',
+        !judged ? 'border-border bg-card' : met ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30' : 'border-amber-300 bg-amber-50 dark:bg-amber-950/30',
       )}>
-        <div className={cn('text-[11px] font-semibold uppercase tracking-wide', met ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400')}>
-          Sprint Goal {met ? '· met ✓' : '· not met'}
+        <div className={cn('text-[11px] font-semibold uppercase tracking-wide', !judged ? 'text-muted-foreground' : met ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400')}>
+          Sprint Goal {judged ? (met ? '· met' : '· not met') : ''}
         </div>
         <p className="text-sm font-medium">{sprint.goal}</p>
+        {/* The Goal is judged by its outcome, not by counting items: the Guide says it "provides
+            flexibility in terms of the exact work needed to achieve it". */}
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="text-sm">Did the team meet the Sprint Goal?</span>
+          <Button size="sm" variant={judged && met ? 'default' : 'outline'} onClick={() => onJudgeGoal(true)}>Yes</Button>
+          <Button size="sm" variant={judged && !met ? 'default' : 'outline'} onClick={() => onJudgeGoal(false)}>No</Button>
+        </div>
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Judge the outcome, not the item count: a Goal can be met without every item, or missed with most of them Done.
+        </p>
       </div>
 
       {/* The product perspective: progress toward the Product Goal. */}
@@ -95,16 +109,16 @@ export function SprintReview({ state, onContinue, onEnd }: SprintReviewProps) {
             The team delivered <strong>{delivered - forecast}</strong> points beyond the forecast by pulling more work in - velocity reflects what was actually finished.
           </p>
         )}
-        {!met && (
+        {workLeft && (
           <p className="text-xs text-amber-700">
-            Unfinished work has gone back to the Product Backlog, re-estimated to the work that's left - it is not part of the Increment and earned no velocity.
+            Unfinished work has gone back to the Product Backlog, re-sized to the work that's left. It is not part of the Increment.
           </p>
         )}
       </section>
 
       {/* Velocity trend across Sprints (this Sprint is recorded). */}
       <section className="space-y-1.5">
-        <h2 className="text-sm font-semibold">Velocity</h2>
+        <h2 className="text-sm font-semibold">Velocity <span className="font-normal text-muted-foreground">· {PRACTICE_INLINE}</span></h2>
         <div className="flex items-end gap-2">
           {state.velocity.map((v, i) => (
             <div key={i} className="flex flex-col items-center gap-1">
@@ -117,7 +131,8 @@ export function SprintReview({ state, onContinue, onEnd }: SprintReviewProps) {
         <p className="text-[11px] text-muted-foreground">Points delivered per Sprint. Your next forecast uses the average.</p>
       </section>
 
-      <LearningTip point={learningFor(met ? 'review' : 'goal-missed')} />
+      <LearningTip point={learningFor(judged && !met ? 'goal-missed' : 'review')} />
+      <ExamLink />
 
       <SprintScorecard state={state} sprintNumber={sprint.number} />
 
@@ -128,7 +143,8 @@ export function SprintReview({ state, onContinue, onEnd }: SprintReviewProps) {
             {backlogEmpty ? 'Product Goal complete' : 'Wrap up'}
           </Button>
         )}
-        <Button size="sm" onClick={onContinue}>Continue to Retrospective</Button>
+        {!judged && <span className="text-[11px] text-muted-foreground">Say whether the Sprint Goal was met first</span>}
+        <Button size="sm" onClick={onContinue} disabled={!judged}>Continue to Retrospective</Button>
       </FloatingBar>
     </div>
   );

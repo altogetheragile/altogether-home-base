@@ -9,8 +9,8 @@ interface SprintScorecardProps {
 }
 
 /** A one-glance rating of the Sprint - a star for each Scrum-healthy outcome. It
- *  recomputes as the Product Owner accepts work, so accepting the Increment lights
- *  the stars up. */
+ *  recomputes as the Sprint goes. The Sprint Goal star waits for the team's own
+ *  judgement at the Review. */
 export function SprintScorecard({ state, sprintNumber }: SprintScorecardProps) {
   const score = sprintScore(state, sprintNumber);
 
