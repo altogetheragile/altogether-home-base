@@ -1,6 +1,7 @@
 import type { EventCard } from './theme';
 import { Button } from '@/components/ui/button';
 import { Sparkles } from 'lucide-react';
+import { Hat } from './SprintTable';
 
 interface EventCardPanelProps {
   card: EventCard;
@@ -16,7 +17,7 @@ export function EventCardPanel({ card, onChoose, disabled }: EventCardPanelProps
       <div className="flex items-start gap-2">
         <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-violet-600" />
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-400">Event · {card.name}</div>
+          <div className="flex items-center gap-2"><Hat who="Scrum Team" /><span className="text-[11px] font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-400">Event · {card.name}</span></div>
           <p className="text-sm font-medium">{card.narrative}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {card.choices.map((c, i) => (

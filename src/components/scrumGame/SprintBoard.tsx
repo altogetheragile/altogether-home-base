@@ -2,11 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts';
-import type { ScrumState, Story, Developer, DayMove } from './types';
-import { sprintStories, availableStories, isSprintOver, deliveredPoints, forecastPoints, changeRequestDue, eventDue, currentEventCard, usualMove } from './engine';
-import { devColor } from './config';
-import { DevBadge } from './DevBadge';
-import { DayMovePicker } from './DayMovePicker';
+import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors, pointerWithin, type DragEndEvent } from '@dnd-kit/core';
+import type { ScrumState, Developer } from './types';
+import { sprintStories, availableStories, isSprintOver, deliveredPoints, forecastPoints, changeRequestDue, eventDue, currentEventCard, benchedDevs, UNBLOCK_SLOT, REFINE_SLOT } from './engine';
+import { storyReady } from './config';
+import { Hat, DevChip, Spot, ImpedimentSpot, RefineSpot, BoardCard, BoardColumn } from './SprintTable';
 import { ChangeRequestPanel } from './ChangeRequestPanel';
 import { EventCardPanel } from './EventCardPanel';
 import { DaySummary } from './DaySummary';
@@ -25,62 +25,34 @@ interface SprintBoardProps {
   onAcceptChange: () => void;
   onDeclineChange: () => void;
   onChooseEvent: (index: number) => void;
-  onRunDay: (move: DayMove) => void;
+  onRunDay: () => void;
+  /** As the Developers: put a person on a card (pulling it if it is in To Do), or back on the bench. */
+  onAssignDev: (devId: string, storyId: string) => void;
+  onUnassignDev: (devId: string) => void;
+  /** ...or on the impediment or refinement. */
+  onPlaceInSlot: (devId: string, slot: string) => void;
+  /** As the Developers: pull a To Do item into Doing. */
+  onStartStory: (storyId: string) => void;
+  /** As the Scrum Master: escalate a blocker. */
+  onEscalate: () => void;
+  /** As the Product Owner: order the Product Backlog. */
+  onReorder: (storyId: string, toIndex: number) => void;
   onRunToEnd: () => void;
   onReview: () => void;
-}
-
-/** Devs working a story, with their roster colour, for the badges on a card. */
-function storyDevs(state: ScrumState, storyId: string): { dev: Developer; index: number }[] {
-  return state.team
-    .map((dev, index) => ({ dev, index }))
-    .filter(({ dev }) => state.assignments[dev.id] === storyId);
-}
-
-function StoryCard({ s, devs }: { s: Story; devs: { dev: Developer; index: number }[] }) {
-  const worked = s.points - s.effortRemaining;
-  return (
-    <div className="rounded-md border border-border bg-card p-2 text-sm">
-      <div className="flex items-center justify-between gap-2">
-        <span className="truncate">{s.title}</span>
-        <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.points} pts</span>
-      </div>
-      {s.status === 'doing' && (
-        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-          <div className="h-full rounded-full bg-primary" style={{ width: `${(worked / s.points) * 100}%` }} />
-        </div>
-      )}
-      {devs.length > 0 && (
-        <div className="mt-1.5 flex items-center gap-1">
-          {devs.map(({ dev, index }) => (
-            <DevBadge key={dev.id} initials={dev.initials} colorClass={devColor(index)} size="sm" title={dev.name} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Column({ title, stories, render }: { title: string; stories: Story[]; render: (s: Story) => React.ReactNode }) {
-  return (
-    <div className="flex flex-col">
-      <div className="rounded-t-lg border border-b-0 border-border bg-muted px-3 py-2">
-        <h3 className="text-sm font-semibold">{title} <span className="font-normal text-muted-foreground">({stories.length})</span></h3>
-      </div>
-      <div className="flex-1 space-y-1.5 rounded-b-lg border border-border bg-card/50 p-2 min-h-[64px]">
-        {stories.length === 0 && <div className="py-4 text-center text-xs text-muted-foreground/40">-</div>}
-        {stories.map(render)}
-      </div>
-    </div>
-  );
 }
 
 /** The Sprint board: To Do / Doing / Done, played day by day. Each day is a Daily
  *  Scrum - assign Developers to the stories they'll swarm, then Run Day. A burndown
  *  tracks remaining work; when the timebox runs out, the Sprint is reviewed. */
-export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineChange, onChooseEvent, onRunDay, onRunToEnd, onReview }: SprintBoardProps) {
+export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineChange, onChooseEvent, onRunDay, onRunToEnd, onReview, onAssignDev, onUnassignDev, onPlaceInSlot, onStartStory, onEscalate, onReorder }: SprintBoardProps) {
   const sprint = state.currentSprint;
-  const [chosen, setChosen] = useState<{ day: number; move: DayMove } | null>(null);
+  const [chosenDev, setChosenDev] = useState<string | null>(null);
+  // Mouse: a drag starts past 6px, so a click still chooses. Touch: press and hold to drag, so a
+  // swipe still scrolls and a tap still chooses (the Flow game's settings, which work on an iPad).
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+  );
   // After Run Day the day's dice, any impediment and any event appear at the top, where a player
   // looking at the board never saw them. Bring the top of the Sprint back into view each new day.
   const topRef = useRef<HTMLDivElement>(null);
@@ -116,9 +88,37 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
     : !over && available.length > 0 ? 'renegotiate'
     : null;
 
-  // The day's move: the team's usual choice unless the player picks another for today.
-  const move: DayMove = chosen && chosen.day === sprint.day ? chosen.move : usualMove(state);
-  const setMove = (m: DayMove) => setChosen({ day: sprint.day, move: m });
+  // Where a Developer can go, by drop id: a card, the impediment, refinement or the bench.
+  const place = (devId: string, target: string) => {
+    if (target === 'spot:bench') onUnassignDev(devId);
+    else if (target === 'spot:unblock') onPlaceInSlot(devId, UNBLOCK_SLOT);
+    else if (target === 'spot:refine') onPlaceInSlot(devId, REFINE_SLOT);
+    else if (target.startsWith('card:')) onAssignDev(devId, target.slice(5));
+    setChosenDev(null);
+  };
+  const onDragEnd = (e: DragEndEvent) => {
+    const from = String(e.active.id);
+    const to = e.over ? String(e.over.id) : null;
+    if (!to || locked) return;
+    if (from.startsWith('dev:')) place(from.slice(4), to);
+    else if (from.startsWith('card:') && (to === 'col:doing' || to.startsWith('card:'))) {
+      const id = from.slice(5);
+      if (to === 'col:doing' || doing.some((x) => `card:${x.id}` === to)) onStartStory(id);
+    } else if (from.startsWith('pbi:') && to.startsWith('pbi:')) {
+      onReorder(from.slice(4), available.findIndex((x) => `pbi:${x.id}` === to));
+    }
+  };
+  const tapPlace = (target: string) => { if (chosenDev) place(chosenDev, target); };
+  const chip = (dev: Developer) => {
+    const index = state.team.findIndex((d) => d.id === dev.id);
+    return <DevChip key={dev.id} dev={dev} index={index} selected={chosenDev === dev.id} disabled={locked}
+      onSelect={() => setChosenDev((c) => (c === dev.id ? null : dev.id))} />;
+  };
+  const on = (where: string) => state.team.filter((d) => state.assignments[d.id] === where).map(chip);
+  const bench = benchedDevs(state);
+  const working = state.team.filter((d) => state.assignments[d.id]).length;
+  const nextToRefine = available.find((x) => !storyReady(x))?.title ?? null;
+  const imp = state.currentImpediment;
 
   // Burndown: ideal straight line vs actual remaining points per day.
   const start = sprint.burndown[0] ?? forecast;
@@ -128,9 +128,13 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
     remaining: i < sprint.burndown.length ? sprint.burndown[i] : null,
   }));
 
-  const card = (s: Story) => <StoryCard key={s.id} s={s} devs={storyDevs(state, s.id)} />;
+  const card = (s: (typeof stories)[number]) => (
+    <BoardCard key={s.id} s={s} devs={s.status === 'done' ? null : on(s.id)} draggable={s.status === 'todo' && !locked}
+      chosen={!!chosenDev} onTap={() => tapPlace(`card:${s.id}`)} />
+  );
 
   return (
+    <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragEnd={onDragEnd}>
     <div ref={topRef} className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-6 pb-28 space-y-4">
       {/* Compact header: title + the Sprint Goal on one line. The day controls
           live in a sticky bar (below) so they're always reachable. */}
@@ -158,7 +162,29 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
       {!canReview && (
         <div className="space-y-3">
           <DailyScrum state={state} />
-          <DayMovePicker state={state} move={move} onChoose={setMove} disabled={locked} />
+          {/* As the Developers: who does what today. People stay where they were yesterday, so only
+              those who need moving move. */}
+          <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Hat who="Developers" />
+              <span className="text-xs text-muted-foreground">
+                Pull work and decide who works on what: drag a person onto a card, the impediment or Refine, or tap a person then a place.
+                Drag a To Do card into Doing to start it.
+              </span>
+            </div>
+            <Spot id="spot:bench" label="the bench" active={!!chosenDev} onTap={() => tapPlace('spot:bench')}
+              className="flex min-h-[40px] flex-wrap items-center gap-1.5 rounded-md border border-dashed border-border bg-background px-2 py-1.5">
+              <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Not working {bench.length > 0 ? `(${bench.length})` : ''}</span>
+              {bench.map(chip)}
+            </Spot>
+            <div className={imp ? 'grid gap-3 md:grid-cols-2' : ''}>
+              {imp && (
+                <ImpedimentSpot imp={imp} devs={on(UNBLOCK_SLOT)} renderDev chosen={!!chosenDev}
+                  onTap={() => tapPlace('spot:unblock')} escalate={imp.kind === 'blocker' ? onEscalate : undefined} />
+              )}
+              <RefineSpot next={nextToRefine} devs={on(REFINE_SLOT)} chosen={!!chosenDev} onTap={() => tapPlace('spot:refine')} />
+            </div>
+          </div>
         </div>
       )}
 
@@ -212,11 +238,9 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
         {/* The Scrum board, with the charts filling the space below the columns. */}
         <div className="order-1 min-w-0 space-y-4 lg:order-none">
           <div className="grid gap-3 sm:grid-cols-3">
-            <Column title="To Do" stories={todo} render={card} />
-            <Column title="Doing" stories={doing} render={card} />
-            <Column title="Done ✓" stories={done} render={(s) => (
-              <StoryCard key={s.id} s={s} devs={[]} />
-            )} />
+            <BoardColumn id="col:todo" title="To Do" count={todo.length}>{todo.map(card)}</BoardColumn>
+            <BoardColumn id="col:doing" title="Doing" count={doing.length} hint="Drag a To Do card here to start it">{doing.map(card)}</BoardColumn>
+            <BoardColumn id="col:done" title="Done ✓" count={done.length}>{done.map(card)}</BoardColumn>
           </div>
 
           {!canReview && boardTrigger && <LearningTip point={learningFor(boardTrigger)} />}
@@ -268,16 +292,18 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
         {!canReview ? (
           <>
             {sprint.day < sprint.length && (
-              <Button variant="outline" size="sm" onClick={onRunToEnd} title="Play the rest of the Sprint with the team's usual move: unblock a blocker, otherwise swarm">
+              <Button variant="outline" size="sm" onClick={onRunToEnd} title="Play the rest of the Sprint as a sensible team would: people pull the next work when they finish, a Developer unblocks a blocker">
                 <FastForward className="mr-1.5 h-4 w-4" /> Run remaining
               </Button>
             )}
-            <Button size="sm" onClick={() => onRunDay(move)}>Run Day</Button>
+            {working === 0 && <span className="hidden text-[11px] text-muted-foreground sm:inline">Nobody is working yet</span>}
+            <Button size="sm" onClick={onRunDay}>Run Day</Button>
           </>
         ) : (
           <Button size="sm" onClick={onReview}>Sprint Review</Button>
         )}
       </FloatingBar>
     </div>
+    </DndContext>
   );
 }

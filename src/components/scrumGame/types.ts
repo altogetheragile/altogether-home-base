@@ -43,6 +43,9 @@ export interface Impediment {
   /** Blockers only: escalated-days remaining before the blocker lifts. Ignoring it
    *  a day does not count down; it just keeps costing the full day. */
   daysToResolve?: number;
+  /** Who is dealing with it: a Developer ('team', one day) or the Scrum Master escalating it
+   *  ('sm', two days, no Developer taken off building). */
+  by?: 'team' | 'sm';
 }
 
 /** A Product Backlog Item (user story). Ordered in the Product Backlog toward the
@@ -245,7 +248,10 @@ export type ScrumAction =
   | { type: 'ACCEPT_CHANGE' }
   | { type: 'DECLINE_CHANGE' }
   | { type: 'CHOOSE_EVENT'; index: number }
-  | { type: 'RUN_SPRINT_DAY'; move: DayMove }
+  | { type: 'RUN_SPRINT_DAY'; move?: DayMove }
+  | { type: 'PLACE_IN_SLOT'; devId: string; slot: string }
+  | { type: 'ESCALATE' }
+  | { type: 'REORDER_BACKLOG'; storyId: string; toIndex: number }
   | { type: 'RUN_TO_END' }
   | { type: 'REVIEW_SPRINT' }
   | { type: 'JUDGE_GOAL'; met: boolean }

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { THEMES } from './theme';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { PRODUCT_OWNER } from './config';
 import { ScrumBoard } from '@/components/zooGame/board/ScrumBoard';
 
 interface ScrumIntroProps {
@@ -47,15 +46,16 @@ export function ScrumIntro({ onStart }: ScrumIntroProps) {
             <ul className="space-y-1.5 text-sm text-muted-foreground">
               <li><strong>Refine the Backlog:</strong> estimate the un-sized items and split the big ones, just enough to start - then keep refining a little during each Sprint, as much as it needs.</li>
               <li><strong>Sprint Planning:</strong> agree a Sprint Goal, then forecast the items that serve it. You agree the Sprint length once, before the first Sprint.</li>
-              <li><strong>Each day starts with a Daily Scrum:</strong> check progress toward the Sprint Goal and choose the day's move. <strong>Swarm</strong> to finish work, <strong>Unblock</strong> an impediment, or <strong>Refine</strong> the next item. The Developers work out who does what.</li>
-              <li><strong>Money:</strong> each Sprint costs money, and the Product Owner pays for a met Sprint Goal. Run out and the work stops.</li>
+              <li><strong>Each day starts with a Daily Scrum:</strong> check progress toward the Sprint Goal, then drag the Developers to where they are needed: onto a card to build it, onto an impediment to unblock it, or onto Refine to ready the next item.</li>
+              <li><strong>Money:</strong> each Sprint costs money, and the stakeholders pay for a met Sprint Goal. Run out and the work stops.</li>
               <li><strong>Sprint Review:</strong> what met the Definition of Done? Forecast vs actual.</li>
               <li><strong>Retrospective:</strong> pick one improvement to carry into the next Sprint.</li>
               <li>Repeat - and watch your <strong>velocity</strong> settle as your forecasts get honest. (Velocity and story points are common practices, not part of Scrum.)</li>
             </ul>
             <p className="pt-1 text-sm text-muted-foreground">
-              <strong className="text-foreground">You play the Scrum Team.</strong> {PRODUCT_OWNER}, the Product Owner, suggests Sprint Goals
-              and judges them at the Review. You choose the Goal with her, forecast the work, and decide each day's move.
+              <strong className="text-foreground">You play the Scrum Team,</strong> and each decision says whose it is. As the Product Owner
+              you order the Product Backlog and answer change requests; as the Developers you pull work and decide who works on what; as the
+              Scrum Master you deal with what gets in the way. The stakeholders judge the Sprint Goal at the Review, and pay for it.
             </p>
           </div>
         ) : (

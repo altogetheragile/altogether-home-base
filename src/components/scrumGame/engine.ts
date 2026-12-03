@@ -444,9 +444,16 @@ export function addToSprint(state: ScrumState, storyId: string): ScrumState {
  *  applies it to the story they're on, so a swarm finishes work fast and the idle
  *  bench contributes nothing. Stories whose effort reaches zero move to Done, and
  *  the Developers on them are freed back to the bench. */
-export function runSprintDay(state: ScrumState): ScrumState {
-  const sprint = state.currentSprint;
-  if (!sprint || isSprintOver(sprint)) return state;
+export function runSprintDay(input: ScrumState): ScrumState {
+  if (!input.currentSprint || isSprintOver(input.currentSprint)) return input;
+  // Developers placed on the impediment or the refine slot do that today instead of building.
+  let state = input;
+  const inSlot = (slot: string) => state.team.filter((d) => state.assignments[d.id] === slot);
+  if (inSlot(UNBLOCK_SLOT).length > 0 && state.currentImpediment && !state.currentImpediment.addressed) {
+    state = { ...state, currentImpediment: { ...state.currentImpediment, addressed: true, by: 'team', daysToResolve: 1 } };
+  }
+  for (let i = 0; i < inSlot(REFINE_SLOT).length; i++) state = refineNext(state);
+  const sprint = state.currentSprint!;
 
   // Sum each assigned Developer's roll onto their story. Kaizen (accumulated retro
   // improvements) rewards focus: the extra effort goes to the most-swarmed story.
@@ -454,7 +461,7 @@ export function runSprintDay(state: ScrumState): ScrumState {
   const rolls: { devId: string; storyId: string; roll: number }[] = [];
   state.team.forEach((dev, i) => {
     const storyId = state.assignments[dev.id];
-    if (!storyId) return; // benched today
+    if (!storyId || isSlot(storyId)) return; // benched, or unblocking or refining today
     const roll = devRoll(sprint.number, sprint.day, i);
     rolls.push({ devId: dev.id, storyId, roll });
     effortByStory.set(storyId, (effortByStory.get(storyId) ?? 0) + roll);
@@ -507,8 +514,10 @@ export function runSprintDay(state: ScrumState): ScrumState {
     return { ...s, effortRemaining, status: effortRemaining === 0 ? ('done' as const) : s.status };
   });
 
-  // Developers on a story that just reached Done return to the bench.
+  // Developers on a story that just reached Done return to the bench, and so do those who spent
+  // the day unblocking or refining: that job is done.
   const assignments = { ...state.assignments };
+  for (const devId of Object.keys(assignments)) if (isSlot(assignments[devId])) delete assignments[devId];
   if (finished.length > 0) {
     const done = new Set(finished);
     for (const devId of Object.keys(assignments)) {
@@ -538,7 +547,8 @@ export function runSprintDay(state: ScrumState): ScrumState {
   if (imp && imp.kind === 'blocker') {
     if (imp.addressed) {
       const left = (imp.daysToResolve ?? 1) - 1;
-      if (left > 0) carried = { ...imp, addressed: false, daysToResolve: left };
+      // Escalated by the Scrum Master it stays in hand until it lifts; a Developer clears it in a day.
+      if (left > 0) carried = { ...imp, addressed: imp.by === 'sm', daysToResolve: left };
     } else {
       carried = { ...imp, addressed: false };
     }
@@ -565,9 +575,18 @@ export const usualMove = (state: ScrumState): DayMove =>
   state.currentImpediment?.kind === 'blocker' && !state.currentImpediment.addressed ? 'unblock' : 'swarm';
 
 export function runRemainingDays(state: ScrumState): ScrumState {
+  // Played as a sensible team would, keeping the player's placements: a Developer takes a blocker
+  // nobody is dealing with, and anyone on the bench pulls the next work.
   let s = state;
   let guard = 0;
-  while (s.currentSprint && !isSprintOver(s.currentSprint) && guard++ < 200) s = runDay(s, usualMove(s));
+  while (s.currentSprint && !isSprintOver(s.currentSprint) && guard++ < 200) {
+    const imp = s.currentImpediment;
+    if (imp && imp.kind === 'blocker' && !imp.addressed && !s.team.some((d) => s.assignments[d.id] === UNBLOCK_SLOT)) {
+      const who = benchedDevs(s)[0] ?? s.team[s.team.length - 1];
+      if (who) s = placeInSlot(s, who.id, UNBLOCK_SLOT);
+    }
+    s = runSprintDay(pullWork(s));
+  }
   return s;
 }
 
@@ -581,35 +600,93 @@ export function runRemainingDays(state: ScrumState): ScrumState {
 
 /** Who builds today, and on what: enough people on the item nearest Done to likely finish it,
  *  then the next. A team that finishes things, rather than one that starts everything. */
-export function planDay(state: ScrumState, move: DayMove): ScrumState {
+export function planDay(state: ScrumState, move: DayMove, goalFirst = true): ScrumState {
   const sprint = state.currentSprint;
   if (!sprint) return state;
   let s: ScrumState = { ...state, assignments: {} };
   let builders = [...s.team];
   if (move === 'unblock' && s.currentImpediment && !s.currentImpediment.addressed) {
+    s = placeInSlot(s, builders[0].id, UNBLOCK_SLOT);
     builders = builders.slice(1);
-    s = { ...s, currentImpediment: { ...s.currentImpediment, addressed: true } };
   }
   if (move === 'refine' && refineNext(s) !== s) {
+    s = placeInSlot(s, builders[0].id, REFINE_SLOT);
     builders = builders.slice(1);
-    s = refineNext(s);
   }
-  const open = s.productBacklog
-    .filter((x) => x.sprintNumber === sprint.number && (x.status === 'todo' || x.status === 'doing'))
-    .sort((a, b) => a.effortRemaining - b.effortRemaining);
+  return pullWork(s, builders, goalFirst);
+}
+
+/** How the Developers pull work: finish what is in Doing first (nearest Done first), then start
+ *  To Do items in Sprint Backlog order, the Sprint Goal's items first. Enough people on each to
+ *  likely finish it today, then the next. */
+export function pullWork(state: ScrumState, devs: Developer[] = benchedDevs(state), goalFirst = true): ScrumState {
+  const sprint = state.currentSprint;
+  if (!sprint) return state;
+  const inSprint = state.productBacklog.filter((x) => x.sprintNumber === sprint.number);
+  const doing = inSprint.filter((x) => x.status === 'doing').sort((a, b) => a.effortRemaining - b.effortRemaining);
+  const forecastOrder = (x: Story) => { const i = sprint.committedStoryIds.indexOf(x.id); return i < 0 ? 999 : i; };
+  const aimed = (x: Story) => (goalFirst && sprint.goalTag && (x.tags ?? []).includes(sprint.goalTag) ? 0 : 1);
+  const todo = inSprint.filter((x) => x.status === 'todo').sort((a, b) => aimed(a) - aimed(b) || forecastOrder(a) - forecastOrder(b));
+  const open = [...doing, ...todo];
+  let s = state;
   let i = 0;
   for (const item of open) {
-    for (let need = Math.ceil(item.effortRemaining / EXPECTED_ROLL); need > 0 && i < builders.length; need--) {
-      s = assignDev(s, builders[i++].id, item.id);
+    const already = s.team.filter((d) => s.assignments[d.id] === item.id).length;
+    for (let need = Math.ceil(item.effortRemaining / EXPECTED_ROLL) - already; need > 0 && i < devs.length; need--) {
+      s = assignDev(s, devs[i++].id, item.id);
     }
   }
-  while (open.length > 0 && i < builders.length) s = assignDev(s, builders[i++].id, open[0].id);
+  while (open.length > 0 && i < devs.length) s = assignDev(s, devs[i++].id, open[0].id);
   return s;
 }
 
+// ============= Where a Developer can be placed (3 December 2026) =============
+// On a card (building it), on the impediment (unblocking it) or on refinement (readying the next
+// Product Backlog item). Placements stay from day to day, so only the people who need moving move.
+export const UNBLOCK_SLOT = 'slot:unblock';
+export const REFINE_SLOT = 'slot:refine';
+export const isSlot = (id: string | undefined): boolean => !!id && id.startsWith('slot:');
+
+/** Put a Developer on the impediment or on refinement, if there is something to do there. */
+export function placeInSlot(state: ScrumState, devId: string, slot: string): ScrumState {
+  if (!state.currentSprint || !state.team.some((d) => d.id === devId)) return state;
+  if (slot === UNBLOCK_SLOT && !(state.currentImpediment && !state.currentImpediment.addressed)) return state;
+  if (slot === REFINE_SLOT && !availableStories(state).some((x) => !storyReady(x))) return state;
+  return { ...state, assignments: { ...state.assignments, [devId]: slot } };
+}
+
+/** The Scrum Master escalates a blocker: nobody is taken off building, but it takes two days to
+ *  lift, and only a blocker (something outside the team) can be escalated. A distraction is the
+ *  team's call: push on, or have a Developer deal with it. */
+export function escalateImpediment(state: ScrumState): ScrumState {
+  const imp = state.currentImpediment;
+  if (!imp || imp.addressed || imp.kind !== 'blocker') return state;
+  const assignments = { ...state.assignments };
+  for (const id of Object.keys(assignments)) if (assignments[id] === UNBLOCK_SLOT) delete assignments[id];
+  return { ...state, assignments, currentImpediment: { ...imp, addressed: true, by: 'sm', daysToResolve: 2 } };
+}
+
+/** The Product Owner orders the Product Backlog: move an item to a new place among those not yet
+ *  in a Sprint. */
+export function reorderBacklog(state: ScrumState, storyId: string, toIndex: number): ScrumState {
+  const open = availableStories(state);
+  const from = open.findIndex((x) => x.id === storyId);
+  if (from < 0) return state;
+  const ids = open.map((x) => x.id);
+  ids.splice(from, 1);
+  ids.splice(Math.max(0, Math.min(toIndex, ids.length)), 0, storyId);
+  const rank = new Map(ids.map((id, i) => [id, i]));
+  const openSet = new Set(ids);
+  const slots = state.productBacklog.map((x, i) => (openSet.has(x.id) ? i : -1)).filter((i) => i >= 0);
+  const next = [...state.productBacklog];
+  const ordered = [...open].sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+  slots.forEach((pos, k) => { next[pos] = ordered[k]; });
+  return { ...state, productBacklog: next };
+}
+
 /** Run a day with the team's chosen move. */
-export function runDay(state: ScrumState, move: DayMove): ScrumState {
-  return runSprintDay(planDay(state, move));
+export function runDay(state: ScrumState, move: DayMove, goalFirst = true): ScrumState {
+  return runSprintDay(planDay(state, move, goalFirst));
 }
 
 /** The highest-ordered item that is not ready, sized and split until it is. The Developer doing it
@@ -679,7 +756,7 @@ export function sprintScore(state: ScrumState, sprintNumber: number): SprintScor
   const ignored = sprint?.impedimentsIgnored ?? 0;
 
   const items: SprintScoreItem[] = [
-    { label: 'Sprint Goal met', ok: met, detail: sprint?.goalMet === undefined ? 'Judged at the Review' : met ? `${state.productOwner} judged the Sprint Goal met` : `${state.productOwner} judged the Sprint Goal missed` },
+    { label: 'Sprint Goal met', ok: met, detail: sprint?.goalMet === undefined ? 'Judged at the Review' : met ? 'The stakeholders judged the Sprint Goal met' : 'The stakeholders judged the Sprint Goal missed' },
     { label: 'Forecast held', ok: forecast > 0 && delivered >= forecast, detail: `${delivered} of ${forecast} forecast points Done` },
     { label: 'Impediments acted on', ok: ignored === 0, detail: ignored === 0 ? 'Every impediment was acted on' : `${ignored} impediment day(s) went unaddressed` },
     { label: 'Delivered value', ok: valueDelivered > 0, detail: `${valueDelivered} value delivered toward the Product Goal` },
