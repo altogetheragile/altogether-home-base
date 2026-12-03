@@ -10,6 +10,7 @@ import { ScrumFinal } from '@/components/scrumGame/ScrumFinal';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import { useZooCopy } from '@/components/zooGame/useZooCopy';
+import { SprintLoop } from '@/components/scrumGame/SprintLoop';
 
 /** The Scrum Simulation: intro -> Sprint Planning -> Sprint execution (board +
  *  daily Run + burndown) -> Review -> Retrospective -> next Sprint. */
@@ -53,7 +54,12 @@ export default function ScrumGame() {
   return (
     <div className="min-h-dvh flex flex-col">
       <Navigation />
-      <main className="flex-1">{renderPhase()}</main>
+      <main className="flex-1">
+        {state.phase !== 'intro' && state.phase !== 'final' && (
+          <SprintLoop phase={state.phase} sprintNumber={state.currentSprint?.number ?? state.sprints.length + 1} />
+        )}
+        {renderPhase()}
+      </main>
       <Footer />
     </div>
   );

@@ -16,6 +16,7 @@ import { learningFor } from './learning';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Plus, X, ChevronUp, ChevronDown, Scissors, Wand2 } from 'lucide-react';
+import { colors, fonts } from '@/theme/colors';
 
 interface SprintPlanningProps {
   state: ScrumState;
@@ -118,7 +119,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">Sprint {sprintNumber} Planning</h1>
+        <h1 className="text-3xl" style={{ color: colors.deepTeal, fontFamily: fonts.serif, fontWeight: 400 }}>Sprint {sprintNumber} Planning</h1>
         {onBack && <Button variant="outline" size="sm" onClick={onBack}>Back</Button>}
       </div>
 

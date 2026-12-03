@@ -3,6 +3,7 @@ import { THEMES } from './theme';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ScrumBoard } from '@/components/zooGame/board/ScrumBoard';
+import { colors, fonts } from '@/theme/colors';
 
 interface ScrumIntroProps {
   /** Start the game with the chosen theme. */
@@ -20,7 +21,7 @@ export function ScrumIntro({ onStart }: ScrumIntroProps) {
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-4xl flex-col items-center justify-center gap-6 px-4 py-8 text-center">
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold text-foreground md:text-4xl">Scrum Simulation</h1>
+        <h1 className="text-4xl md:text-5xl" style={{ color: colors.deepTeal, fontFamily: fonts.serif, fontWeight: 400 }}>Scrum Simulation</h1>
         <p className="mx-auto max-w-2xl text-muted-foreground">
           Run a product in Sprints. Forecast what you can deliver, play each day, and see what
           actually reaches Done - learning why focus, a realistic forecast, and a shared bar for

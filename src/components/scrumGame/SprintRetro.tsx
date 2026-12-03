@@ -8,6 +8,7 @@ import { learningFor } from './learning';
 import { FloatingBar } from './FloatingBar';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { colors, fonts } from '@/theme/colors';
 
 interface SprintRetroProps {
   state: ScrumState;
@@ -31,7 +32,7 @@ export function SprintRetro({ state, onChoose, onSetDod, onEnd, onSetSprintLengt
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-8 pb-28 space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold">Sprint {number} Retrospective</h1>
+        <h1 className="text-3xl" style={{ color: colors.deepTeal, fontFamily: fonts.serif, fontWeight: 400 }}>Sprint {number} Retrospective</h1>
         <p className="text-sm text-muted-foreground">
           How did the team work, and how's the quality bar? Inspect, then pick the one change to carry forward.
         </p>

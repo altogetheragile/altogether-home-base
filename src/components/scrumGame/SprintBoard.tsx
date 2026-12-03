@@ -17,7 +17,10 @@ import { LearningTip } from './LearningTip';
 import { learningFor, PRACTICE_INLINE } from './learning';
 import { FloatingBar } from './FloatingBar';
 import { Button } from '@/components/ui/button';
-import { FastForward } from 'lucide-react';
+import { FastForward, Coins, LineChart as LineChartIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { colors, fonts } from '@/theme/colors';
+import { getTheme } from './theme';
 
 interface SprintBoardProps {
   state: ScrumState;
@@ -47,6 +50,8 @@ interface SprintBoardProps {
 export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineChange, onChooseEvent, onRunDay, onRunToEnd, onReview, onAssignDev, onUnassignDev, onPlaceInSlot, onStartStory, onEscalate, onReorder }: SprintBoardProps) {
   const sprint = state.currentSprint;
   const [chosenDev, setChosenDev] = useState<string | null>(null);
+  const [showBacklog, setShowBacklog] = useState(false);
+  const [showCharts, setShowCharts] = useState(false);
   // Mouse: a drag starts past 6px, so a click still chooses. Touch: press and hold to drag, so a
   // swipe still scrolls and a tap still chooses (the Flow game's settings, which work on an iPad).
   const sensors = useSensors(
@@ -135,25 +140,52 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
 
   return (
     <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragEnd={onDragEnd}>
-    <div ref={topRef} className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-6 pb-28 space-y-4">
-      {/* Compact header: title + the Sprint Goal on one line. The day controls
-          live in a sticky bar (below) so they're always reachable. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h1 className="text-xl font-bold">
-          Sprint {sprint.number} · Day {Math.min(sprint.day, sprint.length)}/{sprint.length}
-          {sprint.devDays !== sprint.length && sprint.day === sprint.length && (
-            <span className="ml-2 align-middle rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">half day</span>
-          )}
-        </h1>
-        <span className="flex min-w-0 items-center gap-1.5 text-sm">
-          <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">Sprint Goal</span>
-          <span className="truncate font-medium" title={sprint.goal}>{sprint.goal}</span>
-        </span>
-        <span className="ml-auto shrink-0 text-xs text-muted-foreground">Funding <strong className="font-mono text-foreground">{state.funding}</strong></span>
-        {state.improvements.length > 0 && (
-          <span className="w-full text-xs text-muted-foreground">
-            <span className="font-semibold uppercase tracking-wide">Trying this Sprint</span> · {state.improvements[state.improvements.length - 1]}
+    <div ref={topRef} className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-3 pb-28 space-y-3">
+      {/* The goal bar: the Sprint, the Sprint Goal in full (never cut off), the stakeholders and the
+          money, with the Backlog and the charts a press away (3 December 2026 design). */}
+      <div className="space-y-2 rounded-lg border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="text-2xl" style={{ color: colors.deepTeal, fontFamily: fonts.serif, fontWeight: 400 }}>
+            Sprint {sprint.number} · Day {Math.min(sprint.day, sprint.length)} of {sprint.length}
+            {sprint.devDays !== sprint.length && sprint.day === sprint.length && (
+              <span className="ml-2 align-middle rounded bg-muted px-1.5 py-0.5 font-sans text-[11px] text-muted-foreground">half day</span>
+            )}
+          </h1>
+          <span className="ml-auto flex items-center gap-1.5 text-sm" title="Funding: a Sprint costs money; the stakeholders pay for a met Sprint Goal">
+            <Coins className="h-4 w-4" style={{ color: colors.midTeal }} aria-hidden />
+            <strong className="font-mono">{state.funding}</strong>
+            <span className="text-xs text-muted-foreground">funding</span>
           </span>
+        </div>
+        <p className="text-sm">
+          <span className="mr-1.5 text-[11px] font-semibold uppercase tracking-wide" style={{ color: colors.midTeal }}>Sprint Goal</span>
+          <span className="font-medium">{sprint.goal}</span>
+        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          {getTheme(state.theme.id).stakeholders.map((sh) => {
+            const v = Math.round(state.satisfaction[sh.id] ?? 50);
+            return (
+              <span key={sh.id} className="flex items-center gap-1.5 text-xs text-muted-foreground" title={sh.agenda}>
+                {sh.name}
+                <span className="h-1.5 w-14 overflow-hidden rounded-full bg-muted" aria-label={`${sh.name}: ${v} out of 100`}>
+                  <span className="block h-full rounded-full" style={{ width: `${v}%`, backgroundColor: colors.midTeal }} />
+                </span>
+              </span>
+            );
+          })}
+          <span className="ml-auto flex gap-2">
+            <Button size="sm" variant="outline" aria-expanded={showBacklog} onClick={() => setShowBacklog((v) => !v)}>
+              Product Backlog ({available.length})
+            </Button>
+            <Button size="sm" variant="outline" aria-expanded={showCharts} onClick={() => setShowCharts((v) => !v)}>
+              <LineChartIcon className="mr-1 h-4 w-4" /> Charts
+            </Button>
+          </span>
+        </div>
+        {state.improvements.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            <span className="font-semibold uppercase tracking-wide">Trying this Sprint</span> · {state.improvements[state.improvements.length - 1]}
+          </p>
         )}
       </div>
 
@@ -228,12 +260,14 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
       <DaySummary state={state} />
 
       {/* The flow, left to right: Product Backlog -> Scrum board (+ charts) -> Product. */}
-      <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)_220px]">
-        {/* Product Backlog: pull Ready items across, refine the big ones here. */}
-        {/* On a phone the board comes first: it is the work. The Backlog follows it. */}
-        <div className="order-2 lg:order-none">
-          <BacklogSidebar state={state} onAddToSprint={onAddToSprint} disabled={over} />
-        </div>
+      <div className={cn('grid gap-4', showBacklog ? 'lg:grid-cols-[240px_minmax(0,1fr)_240px]' : 'lg:grid-cols-[minmax(0,1fr)_260px]')}>
+        {/* The Product Backlog is a drawer: closed while you play the day, opened to order it or to
+            pull more in. On a phone the board comes first: it is the work. */}
+        {showBacklog && (
+          <div className="order-2 lg:order-none">
+            <BacklogSidebar state={state} onAddToSprint={onAddToSprint} disabled={over} />
+          </div>
+        )}
 
         {/* The Scrum board, with the charts filling the space below the columns. */}
         <div className="order-1 min-w-0 space-y-4 lg:order-none">
@@ -245,8 +279,8 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
 
           {!canReview && boardTrigger && <LearningTip point={learningFor(boardTrigger)} />}
 
-          {/* Charts: burndown + velocity, filling the middle column. */}
-          <div className="grid gap-4 xl:grid-cols-2">
+          {/* Charts: burndown + velocity, behind the Charts button. */}
+          {showCharts && <div className="grid gap-4 xl:grid-cols-2">
             <div className="rounded-lg border border-border p-3">
               <div className="mb-1 text-xs font-medium">Burndown <span className="font-normal text-muted-foreground">- work left per day · {PRACTICE_INLINE}</span></div>
               <ResponsiveContainer width="100%" height={180}>
@@ -277,10 +311,10 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
                 </div>
               )}
             </div>
-          </div>
+          </div>}
         </div>
 
-        {/* The product assembling: each completed story lights up its component. Last on a phone. */}
+        {/* The Increment, growing as items reach Done. Last on a phone. */}
         <div className="order-3 lg:order-none">
           <BuildCanvas state={state} compact />
         </div>

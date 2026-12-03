@@ -228,6 +228,8 @@ export interface ScrumState {
   /** Each stakeholder's satisfaction (0-100), moved at the Review by what shipped
    *  against their agenda. The prioritisation tension made visible. */
   satisfaction: Record<string, number>;
+  /** Item ids in the order they reached Done: the order the Increment grew in, for the picture. */
+  doneOrder?: string[];
 }
 
 export type ScrumAction =

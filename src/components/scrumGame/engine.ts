@@ -568,7 +568,7 @@ export function runSprintDay(input: ScrumState): ScrumState {
     refinementCost,
   };
   // The event lesson is a one-day debrief; clear it as the next day starts.
-  return { ...state, currentSprint: next, productBacklog, assignments, currentImpediment, lastDay, eventLesson: null };
+  return { ...state, currentSprint: next, productBacklog, assignments, currentImpediment, lastDay, eventLesson: null, doneOrder: [...(state.doneOrder ?? []), ...finished] };
 }
 
 /** Fast-forward the rest of the Sprint with the team's usual move: unblock a blocker, otherwise

@@ -13,7 +13,8 @@ import { learningFor, PRACTICE_INLINE } from './learning';
 import { FloatingBar } from './FloatingBar';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Check, Trophy } from 'lucide-react';
+import { Coins, Check, Trophy } from 'lucide-react';
+import { colors, fonts } from '@/theme/colors';
 
 interface SprintReviewProps {
   state: ScrumState;
@@ -43,7 +44,7 @@ export function SprintReview({ state, onContinue, onEnd }: SprintReviewProps) {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 pb-28 space-y-6">
-      <h1 className="text-2xl font-bold">Sprint {sprint.number} Review</h1>
+      <h1 className="text-3xl" style={{ color: colors.deepTeal, fontFamily: fonts.serif, fontWeight: 400 }}>Sprint {sprint.number} Review</h1>
       <p className="-mt-3 text-sm text-muted-foreground">
         The Scrum Team shows {state.productOwner} and the stakeholders the Increment, and together they look at progress toward the Product Goal and what to do next.
       </p>
@@ -63,13 +64,22 @@ export function SprintReview({ state, onContinue, onEnd }: SprintReviewProps) {
           <span className="text-muted-foreground">{aimedDone} of {aimedTotal} value aimed at the Goal is Done (the Goal needs {Math.round(GOAL_SHARE * 100)}%).</span>
         </p>
         {sprint.pay && (
-          <p className="mt-1 text-sm">
-            Funding: −{SPRINT_COST} for the Sprint
-            {sprint.pay.goal > 0 && <>, <span className="text-emerald-700">+{sprint.pay.goal} from the stakeholders for the Goal</span></>}
-            {sprint.pay.mood !== 0 && <>, {sprint.pay.mood > 0 ? '+' : '−'}{Math.abs(sprint.pay.mood)} from the stakeholders' mood</>}
-            . Now <strong>{state.funding}</strong>.
+          // The coins: what the Sprint cost, what the stakeholders paid for the Goal, and how their
+          // mood moved it, each arriving in turn (3 December 2026). Only a met Goal pays.
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-sm" aria-label={`Funding now ${state.funding}`}>
+            {[
+              { label: `−${SPRINT_COST} for the Sprint`, tone: 'bg-muted text-muted-foreground' },
+              ...(sprint.pay.goal > 0 ? [{ label: `+${sprint.pay.goal} from the stakeholders for the Goal`, tone: 'bg-emerald-100 text-emerald-800' }] : [{ label: 'nothing for the Goal', tone: 'bg-amber-100 text-amber-800' }]),
+              ...(sprint.pay.mood !== 0 ? [{ label: `${sprint.pay.mood > 0 ? '+' : '−'}${Math.abs(sprint.pay.mood)} from the stakeholders\u2019 mood`, tone: 'bg-muted text-muted-foreground' }] : []),
+            ].map((c, i) => (
+              <span key={c.label} style={{ animationDelay: `${i * 250}ms`, animationFillMode: 'both' }}
+                className={cn('flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-50 motion-safe:duration-300', c.tone)}>
+                <Coins className="h-3.5 w-3.5" aria-hidden /> {c.label}
+              </span>
+            ))}
+            <span className="flex items-center gap-1 font-semibold">= <Coins className="h-4 w-4" style={{ color: colors.midTeal }} aria-hidden /> {state.funding}</span>
             {!canFundNextSprint(state) && <span className="text-destructive"> Not enough to fund another Sprint.</span>}
-          </p>
+          </div>
         )}
       </div>
 
