@@ -106,9 +106,12 @@ export interface Sprint {
    *  what is left when the Sprint ends, so adding them up again at the Review gave a smaller
    *  number than the one the team forecast (34 became 21). */
   forecastPoints?: number;
-  /** The outcome the Sprint Goal aims at: one of the theme's outcome tags, chosen at Planning
-   *  from those the Product Owner offers. */
-  goalTag?: string;
+  /** The items the team selected as serving the Sprint Goal (topic two). The Goal is the team's
+   *  own words, so the game judges it by these: met when most of their value is Done. */
+  goalItemIds?: string[];
+  /** Topic three's plan: who works on each item. `committedStoryIds` is the order the team will
+   *  work in; a Developer moves to their next planned item when one reaches Done. */
+  plannedPeople?: Record<string, string[]>;
   /** Whether the Sprint Goal was met, settled at the Review. Not "every item Done": the Goal
    *  "provides flexibility in terms of the exact work needed to achieve it" (Scrum Guide). The
    *  Product Owner judges it met when most of the value aimed at it is Done (goalMetByValue). */
@@ -246,7 +249,7 @@ export type ScrumAction =
   | { type: 'MOVE_STORY'; storyId: string; dir: 'up' | 'down' }
   | { type: 'SPLIT_STORY'; storyId: string }
   | { type: 'ESTIMATE_STORY'; storyId: string; points: number }
-  | { type: 'PLAN_SPRINT'; goal: string; storyIds: string[]; length: number; goalTag?: string; startWith?: Record<string, string> }
+  | { type: 'PLAN_SPRINT'; goal: string; storyIds: string[]; length: number; goalItemIds?: string[]; people?: Record<string, string[]> }
   | { type: 'START_STORY'; storyId: string }
   | { type: 'ADD_TO_SPRINT'; storyId: string }
   | { type: 'ASSIGN_DEV'; devId: string; storyId: string }

@@ -49,7 +49,7 @@ export function setSprintLength(state: ScrumState, devDays: number): ScrumState 
   return { ...state, sprintLength: Math.max(1, Math.round(devDays)) };
 }
 
-export function planSprint(state: ScrumState, goal: string, storyIds: string[], devDays = state.sprintLength, goalTag?: string, startWith: Record<string, string> = {}): ScrumState {
+export function planSprint(state: ScrumState, goal: string, storyIds: string[], devDays = state.sprintLength, goalItemIds?: string[], people: Record<string, string[]> = {}): ScrumState {
   const number = (state.currentSprint?.number ?? state.sprints.length) + 1;
   const committed = new Set(storyIds);
   const productBacklog: Story[] = state.productBacklog.map((s) =>
@@ -64,7 +64,8 @@ export function planSprint(state: ScrumState, goal: string, storyIds: string[], 
     day: 1,
     committedStoryIds: storyIds,
     forecastPoints: startPoints,
-    goalTag,
+    goalItemIds,
+    plannedPeople: Object.keys(people).length > 0 ? people : undefined,
     status: 'active',
     burndown: [startPoints], // day 0: the full commitment
     impedimentsHit: 0,
@@ -89,8 +90,43 @@ export function planSprint(state: ScrumState, goal: string, storyIds: string[], 
     eventLesson: null,
     lastDay: null,
   };
-  // Topic three: who starts on what. The Developers' plan for day one becomes their first placement.
-  return Object.entries(startWith).reduce((st, [devId, storyId]) => assignDev(st, devId, storyId), planned);
+  // Topic three: the plan. Each Developer starts on the first item they are planned onto, in the
+  // order the team will work.
+  return planned.team.reduce((st, d) => {
+    const first = nextPlannedFor(st, d.id);
+    return first ? assignDev(st, d.id, first) : st;
+  }, planned);
+}
+
+/** Whether an item serves the Sprint Goal: one the team selected for it, or any item when the team
+ *  named none. */
+export const servesGoal = (sprint: Sprint, x: Story): boolean => !sprint.goalItemIds || sprint.goalItemIds.includes(x.id);
+
+/** A Developer's next item in topic three's plan: the first unfinished one, in the order the team
+ *  will work, that they are planned onto. */
+export function nextPlannedFor(state: ScrumState, devId: string): string | undefined {
+  const sprint = state.currentSprint;
+  if (!sprint?.plannedPeople) return undefined;
+  const open = new Set(state.productBacklog.filter((x) => x.sprintNumber === sprint.number && (x.status === 'todo' || x.status === 'doing')).map((x) => x.id));
+  return sprint.committedStoryIds.find((id) => open.has(id) && (sprint.plannedPeople![id] ?? []).includes(devId));
+}
+
+/** "Plan it for us": the way most teams work, start, finish, start, finish. The Developers form
+ *  two small groups (one, if there are fewer than four), so no more than two items are in progress,
+ *  and each next item in the order goes to the group that will be free first. A Developer can work
+ *  on several items over the Sprint. */
+export function suggestPlan(team: Developer[], ordered: Story[]): Record<string, string[]> {
+  if (team.length === 0) return {};
+  const half = team.length >= 4 ? Math.ceil(team.length / 2) : team.length;
+  const groups = [team.slice(0, half), team.slice(half)].filter((g) => g.length > 0);
+  const busy = groups.map(() => 0); // points per person queued for each group
+  const plan: Record<string, string[]> = {};
+  for (const item of ordered) {
+    const g = busy.indexOf(Math.min(...busy));
+    plan[item.id] = groups[g].map((d) => d.id);
+    busy[g] += item.points / groups[g].length;
+  }
+  return plan;
 }
 
 /** The stories committed to a given Sprint (the Sprint Backlog). */
@@ -574,7 +610,22 @@ export function runSprintDay(input: ScrumState): ScrumState {
     refinementCost,
   };
   // The event lesson is a one-day debrief; clear it as the next day starts.
-  return { ...state, currentSprint: next, productBacklog, assignments, currentImpediment, lastDay, eventLesson: null, doneOrder: [...(state.doneOrder ?? []), ...finished] };
+  const after: ScrumState = { ...state, currentSprint: next, productBacklog, assignments, currentImpediment, lastDay, eventLesson: null, doneOrder: [...(state.doneOrder ?? []), ...finished] };
+  // Anyone whose item just reached Done moves to their next item in topic three's plan: start,
+  // finish, start the next.
+  if (finished.length === 0 || nextDay > sprint.length) return after;
+  // Someone with nothing more planned helps: what is in progress first, then the next item in the
+  // plan's order (pullWork). Only when the team made a plan; without one, people return to the
+  // bench for the player to place.
+  const done = new Set(finished);
+  const free: Developer[] = [];
+  const moved = after.team.reduce((st, d) => {
+    if (!done.has(state.assignments[d.id] ?? '')) return st;
+    const nextItem = nextPlannedFor(st, d.id);
+    if (!nextItem) { free.push(d); return st; }
+    return assignDev(st, d.id, nextItem);
+  }, after);
+  return free.length > 0 && sprint.plannedPeople ? pullWork(moved, free) : moved;
 }
 
 /** Fast-forward the rest of the Sprint with the team's usual move: unblock a blocker, otherwise
@@ -633,7 +684,8 @@ export function pullWork(state: ScrumState, devs: Developer[] = benchedDevs(stat
   const inSprint = state.productBacklog.filter((x) => x.sprintNumber === sprint.number);
   const doing = inSprint.filter((x) => x.status === 'doing').sort((a, b) => a.effortRemaining - b.effortRemaining);
   const forecastOrder = (x: Story) => { const i = sprint.committedStoryIds.indexOf(x.id); return i < 0 ? 999 : i; };
-  const aimed = (x: Story) => (goalFirst && sprint.goalTag && (x.tags ?? []).includes(sprint.goalTag) ? 0 : 1);
+  // The team's own order when they planned one; otherwise the Goal's items first.
+  const aimed = (x: Story) => (goalFirst && !sprint.plannedPeople && sprint.goalItemIds?.includes(x.id) ? 0 : 1);
   const todo = inSprint.filter((x) => x.status === 'todo').sort((a, b) => aimed(a) - aimed(b) || forecastOrder(a) - forecastOrder(b));
   const open = [...doing, ...todo];
   let s = state;
@@ -712,33 +764,12 @@ export function refineNext(state: ScrumState): ScrumState {
   return s.currentSprint ? { ...s, currentSprint: { ...s.currentSprint, refinementLoad: load } } : s;
 }
 
-/** The outcomes the Product Owner offers as Sprint Goals: those the Ready items could serve. */
-export function goalOptions(state: ScrumState): { tag: string; outcome: string; items: number; points: number }[] {
-  const outcomes = getTheme(state.theme.id).tagOutcomes;
-  // The outcomes the ready work could serve; with nothing ready yet (refining can wait for Planning),
-  // the outcomes the top of the Product Backlog serves.
-  const ready = availableStories(state).filter(storyReady);
-  const source = ready.length > 0 ? ready : availableStories(state).slice(0, 4);
-  const tags = new Set(source.flatMap((x) => x.tags ?? []));
-  // With each outcome, how much of the Product Backlog serves it: the Goal is the outcome, and the
-  // work toward it can be several items.
-  return [...tags].filter((t) => outcomes[t]).map((t) => {
-    const serving = availableStories(state).filter((x) => (x.tags ?? []).includes(t));
-    return {
-      tag: t,
-      outcome: outcomes[t].charAt(0).toUpperCase() + outcomes[t].slice(1),
-      items: serving.length,
-      points: totalPoints(serving.filter(storyReady)),
-    };
-  });
-}
-
 /** The Product Owner's judgement: the Goal is met when most of the value aimed at it is Done.
  *  Scope can flex; an item or two short can still meet it. */
 export function goalMetByValue(state: ScrumState, sprintNumber: number): boolean {
   const sprint = sprintByNumber(state, sprintNumber);
-  if (!sprint?.goalTag) return allForecastDone(state, sprintNumber);
-  const aimed = state.productBacklog.filter((x) => sprint.committedStoryIds.includes(x.id) && (x.tags ?? []).includes(sprint.goalTag!));
+  if (!sprint?.goalItemIds) return allForecastDone(state, sprintNumber);
+  const aimed = state.productBacklog.filter((x) => sprint.committedStoryIds.includes(x.id) && servesGoal(sprint, x));
   const total = totalValue(aimed);
   if (total === 0) return false;
   return totalValue(aimed.filter((x) => x.status === 'done')) >= GOAL_SHARE * total;

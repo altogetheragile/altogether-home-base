@@ -15,13 +15,15 @@ const SENSIBLE: Policy = { goalFirst: true, pullIn: true, load: 1, unblock: 'blo
 function plan(s: ScrumState, p: Policy): ScrumState {
   const cap = C.sprintCapacity(s.velocity, s.team.length, s.sprintLength) * p.load;
   const ready = E.availableStories(s).filter(C.storyReady);
-  const opts = E.goalOptions(s);
-  const best = opts.map((o) => ({ o, v: ready.filter((x) => x.tags?.includes(o.tag)).reduce((n, x) => n + x.value, 0) })).sort((a, b) => b.v - a.v)[0].o;
+  // The team aims its Goal at the outcome the most ready value serves, and says which items serve it.
+  const tags = [...new Set(ready.flatMap((x) => x.tags ?? []))];
+  const best = tags.map((tag) => ({ tag, v: ready.filter((x) => x.tags?.includes(tag)).reduce((n, x) => n + x.value, 0) })).sort((a, b) => b.v - a.v)[0];
   const ordered = p.goalFirst ? [...ready.filter((x) => x.tags?.includes(best.tag)), ...ready.filter((x) => !x.tags?.includes(best.tag))] : ready;
   const pick: string[] = [];
   let pts = 0;
   for (const x of ordered) if (pts + x.points <= cap || pick.length === 0) { pick.push(x.id); pts += x.points; }
-  return E.planSprint(s, best.outcome, pick, s.sprintLength, best.tag);
+  const forGoal = pick.filter((id) => ready.find((x) => x.id === id)!.tags?.includes(best.tag));
+  return E.planSprint(s, best.tag, pick, s.sprintLength, forGoal.length ? forGoal : pick);
 }
 
 function move(s: ScrumState, p: Policy): DayMove {
@@ -100,8 +102,9 @@ describe('the money', () => {
     for (let i = 0; i < 4; i++) s = E.refineNext(s);
     const sprintThatMisses = (st: ScrumState): ScrumState => {
       const ready = E.availableStories(st).filter(C.storyReady);
-      const opt = E.goalOptions(st)[0];
-      st = E.planSprint(st, opt.outcome, ready.filter((x) => x.tags?.includes(opt.tag)).map((x) => x.id), st.sprintLength, opt.tag);
+      const tag = ready[0].tags![0];
+      const ids = ready.filter((x) => x.tags?.includes(tag)).map((x) => x.id);
+      st = E.planSprint(st, tag, ids, st.sprintLength, ids);
       while (st.currentSprint && !E.isSprintOver(st.currentSprint)) st = E.runSprintDay(st); // nobody builds
       return E.startNextSprint(E.reviewSprint(st), C.RETRO_IMPROVEMENTS[0]);
     };
@@ -115,8 +118,8 @@ describe('the money', () => {
   it('pays for the Goal, not for effort: a Sprint with nothing Done earns no Goal pay', () => {
     let s: ScrumState = { ...C.initialScrumState(), phase: 'refine' };
     for (let i = 0; i < 4; i++) s = E.refineNext(s);
-    const opt = E.goalOptions(s)[0];
-    s = E.planSprint(s, opt.outcome, [E.availableStories(s).filter(C.storyReady)[0].id], s.sprintLength, opt.tag);
+    const first = E.availableStories(s).filter(C.storyReady)[0].id;
+    s = E.planSprint(s, 'g', [first], s.sprintLength, [first]);
     expect(s.funding).toBe(C.FUNDING_START - C.SPRINT_COST);
     while (s.currentSprint && !E.isSprintOver(s.currentSprint)) s = E.runSprintDay(s);
     s = E.reviewSprint(s);

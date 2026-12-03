@@ -27,7 +27,7 @@ function reducer(state: ScrumState, action: ScrumAction): ScrumState {
     case 'ESTIMATE_STORY':
       return estimateStory(state, action.storyId, action.points);
     case 'PLAN_SPRINT':
-      return planSprint(state, action.goal, action.storyIds, action.length, action.goalTag, action.startWith);
+      return planSprint(state, action.goal, action.storyIds, action.length, action.goalItemIds, action.people);
     case 'START_STORY':
       return startStory(state, action.storyId);
     case 'ADD_TO_SPRINT':
@@ -74,7 +74,7 @@ export function useScrumGame() {
   const setPhase = useCallback((phase: ScrumState['phase']) => dispatch({ type: 'SET_PHASE', phase }), []);
   const setSprintLength = useCallback((devDays: number) => dispatch({ type: 'SET_SPRINT_LENGTH', devDays }), []);
   const planSprintAction = useCallback(
-    (goal: string, storyIds: string[], length: number, goalTag?: string, startWith?: Record<string, string>) => dispatch({ type: 'PLAN_SPRINT', goal, storyIds, length, goalTag, startWith }),
+    (goal: string, storyIds: string[], length: number, goalItemIds?: string[], people?: Record<string, string[]>) => dispatch({ type: 'PLAN_SPRINT', goal, storyIds, length, goalItemIds, people }),
     [],
   );
   const moveStoryAction = useCallback((storyId: string, dir: 'up' | 'down') => dispatch({ type: 'MOVE_STORY', storyId, dir }), []);

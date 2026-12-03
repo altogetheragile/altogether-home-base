@@ -644,11 +644,11 @@ describe('impediments and the Scrum Master', () => {
 describe('review and retrospective', () => {
   it('the Product Owner judges the Sprint Goal by the value aimed at it, not by counting items', () => {
     // A Goal aimed at "core": s3 (core, value 6) and s2 (core, value 10). Goal needs 75% of 16 = 12.
-    let s = swarm(planSprint(initialScrumState(), 'Customers can book with confidence', ['s3', 's2'], undefined, 'core'), 's3');
+    let s = swarm(planSprint(initialScrumState(), 'Customers can book with confidence', ['s3', 's2'], undefined, ['s3', 's2']), 's3');
     s = runUntilDone(s, 's3');
     s = reviewSprint(s);
     expect(sprintGoalMet(s, 1)).toBe(false); // 6 of 16 is not most of it
-    let t = planSprint(initialScrumState(), 'Customers can book with confidence', ['s3', 's1'], undefined, 'core');
+    let t = planSprint(initialScrumState(), 'Customers can book with confidence', ['s3', 's1'], undefined, ['s3']);
     t = swarm(t, 's3');
     t = runUntilDone(t, 's3');
     t = reviewSprint(t);
