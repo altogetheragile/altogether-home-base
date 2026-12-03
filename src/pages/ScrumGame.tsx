@@ -36,7 +36,7 @@ export default function ScrumGame() {
       case 'refine':
         return <RefinementScreen state={state} onSetDod={setDod} onSetSprintLength={setSprintLength} onMoveStory={moveStory} onSplitStory={splitStory} onEstimate={estimateStory} onPlan={() => setPhase('planning')} onBack={state.sprints.length === 0 ? () => setPhase('intro') : undefined} />;
       case 'planning':
-        return <SprintPlanning state={state} onCommit={planSprint} onSetTeam={setTeam} onSetDod={setDod} onMoveStory={moveStory} onBack={state.sprints.length === 0 ? () => setPhase('refine') : undefined} />;
+        return <SprintPlanning state={state} onCommit={planSprint} onSetTeam={setTeam} onSetDod={setDod} onMoveStory={moveStory} onEstimate={estimateStory} onSplitStory={splitStory} onBack={state.sprints.length === 0 ? () => setPhase('refine') : undefined} />;
       case 'sprint':
         return <SprintBoard state={state} onAddToSprint={addToSprint} onAcceptChange={acceptChange} onDeclineChange={declineChange} onChooseEvent={chooseEvent} onRunDay={() => runDay()} onAssignDev={assignDev} onUnassignDev={unassignDev} onPlaceInSlot={placeInSlot} onStartStory={startStory} onEscalate={escalate} onReorder={reorder} onRunToEnd={runToEnd} onReview={reviewSprint} />;
       case 'review':
@@ -46,7 +46,7 @@ export default function ScrumGame() {
       case 'final':
         return <ScrumFinal state={state} onReset={reset} />;
       default:
-        return <SprintPlanning state={state} onCommit={planSprint} onSetTeam={setTeam} onSetDod={setDod} onMoveStory={moveStory} onBack={state.sprints.length === 0 ? () => setPhase('refine') : undefined} />;
+        return <SprintPlanning state={state} onCommit={planSprint} onSetTeam={setTeam} onSetDod={setDod} onMoveStory={moveStory} onEstimate={estimateStory} onSplitStory={splitStory} onBack={state.sprints.length === 0 ? () => setPhase('refine') : undefined} />;
     }
   };
 

@@ -45,12 +45,11 @@ export function RefinementScreen({ state, onSetDod, onSetSprintLength, onMoveSto
     <div className="mx-auto w-full max-w-3xl px-4 py-8 pb-28 space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold">Refine the Product Backlog</h1>
+          <h1 className="text-2xl font-bold">Before the First Sprint</h1>
           <p className="text-sm text-muted-foreground">
-            You need a Backlog to start. Ready it <strong>just enough</strong> to begin Sprint {sprintNumber}:
-            order it, <strong>size</strong> the unsized items, and split the biggest until a few are
-            <strong> ready</strong> to pull in. From here on you'll keep refining <strong>during</strong> each
-            Sprint, on the board - as much as each one needs.
+            Agree the Sprint length and the Definition of Done. A refined Product Backlog is <strong>not essential</strong> to
+            start: you can refine a little here, or go straight to Sprint Planning and refine <strong>just enough</strong> there
+            to get going. Either way, refining carries on <strong>during</strong> every Sprint.
           </p>
         </div>
         {onBack && <Button variant="outline" size="sm" onClick={onBack}>Back</Button>}
@@ -179,9 +178,9 @@ export function RefinementScreen({ state, onSetDod, onSetSprintLength, onMoveSto
       </section>
 
       <FloatingBar>
-        {!canPlan && <span className="hidden text-[11px] text-muted-foreground sm:inline">Size (and split) an item until at least one is ready</span>}
-        <Button size="sm" disabled={!canPlan} onClick={onPlan}>
-          Plan Sprint {sprintNumber}
+        {!canPlan && <span className="hidden text-[11px] text-muted-foreground sm:inline">Nothing is ready yet: you can refine just enough in Planning</span>}
+        <Button size="sm" onClick={onPlan}>
+          Go to Sprint {sprintNumber} Planning
         </Button>
       </FloatingBar>
     </div>

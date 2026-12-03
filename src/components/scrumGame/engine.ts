@@ -49,7 +49,7 @@ export function setSprintLength(state: ScrumState, devDays: number): ScrumState 
   return { ...state, sprintLength: Math.max(1, Math.round(devDays)) };
 }
 
-export function planSprint(state: ScrumState, goal: string, storyIds: string[], devDays = state.sprintLength, goalTag?: string): ScrumState {
+export function planSprint(state: ScrumState, goal: string, storyIds: string[], devDays = state.sprintLength, goalTag?: string, startWith: Record<string, string> = {}): ScrumState {
   const number = (state.currentSprint?.number ?? state.sprints.length) + 1;
   const committed = new Set(storyIds);
   const productBacklog: Story[] = state.productBacklog.map((s) =>
@@ -74,7 +74,7 @@ export function planSprint(state: ScrumState, goal: string, storyIds: string[], 
   const changeRequest = generateChangeRequest(number, sprint.length);
   // A new Sprint starts with everyone on the bench and day 1's impediment (if any)
   // waiting at the Daily Scrum. Remember the chosen length for the next Sprint.
-  return {
+  const planned: ScrumState = {
     ...state,
     phase: 'sprint',
     currentSprint: sprint,
@@ -89,6 +89,8 @@ export function planSprint(state: ScrumState, goal: string, storyIds: string[], 
     eventLesson: null,
     lastDay: null,
   };
+  // Topic three: who starts on what. The Developers' plan for day one becomes their first placement.
+  return Object.entries(startWith).reduce((st, [devId, storyId]) => assignDev(st, devId, storyId), planned);
 }
 
 /** The stories committed to a given Sprint (the Sprint Backlog). */
@@ -707,7 +709,11 @@ export function refineNext(state: ScrumState): ScrumState {
 /** The outcomes the Product Owner offers as Sprint Goals: those the Ready items could serve. */
 export function goalOptions(state: ScrumState): { tag: string; outcome: string }[] {
   const outcomes = getTheme(state.theme.id).tagOutcomes;
-  const tags = new Set(availableStories(state).filter(storyReady).flatMap((x) => x.tags ?? []));
+  // The outcomes the ready work could serve; with nothing ready yet (refining can wait for Planning),
+  // the outcomes the top of the Product Backlog serves.
+  const ready = availableStories(state).filter(storyReady);
+  const source = ready.length > 0 ? ready : availableStories(state).slice(0, 4);
+  const tags = new Set(source.flatMap((x) => x.tags ?? []));
   return [...tags].filter((t) => outcomes[t]).map((t) => ({ tag: t, outcome: outcomes[t].charAt(0).toUpperCase() + outcomes[t].slice(1) }));
 }
 

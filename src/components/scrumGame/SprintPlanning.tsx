@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import type { ScrumState, Story, Developer, Criterion } from './types';
 import { availableStories, goalOptions } from './engine';
-import { sprintCapacity, totalPoints, devColor, SPRINT_LENGTH_OPTIONS, storyReady, REFINE_MAX, SPRINT_COST, GOAL_PAY, GOAL_SHARE } from './config';
+import { sprintCapacity, totalPoints, devColor, SPRINT_LENGTH_OPTIONS, storyReady, REFINE_MAX, SPRINT_COST, GOAL_PAY, GOAL_SHARE, isSplittable } from './config';
+import { getTheme } from './theme';
+import { rewordGoal } from '@/lib/scrum/sprintGoalWording';
+import { PlanningPoker } from './PlanningPoker';
+import { Hat } from './SprintTable';
 import { DevBadge } from './DevBadge';
 import { ScrumTeamEditor } from './ScrumTeamEditor';
 import { ScrumDodEditor } from './ScrumDodEditor';
@@ -10,13 +14,15 @@ import { StakeholderPanel } from './StakeholderPanel';
 import { LearningTip } from './LearningTip';
 import { learningFor } from './learning';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { Plus, X, ChevronUp, ChevronDown, Lock } from 'lucide-react';
+import { Plus, X, ChevronUp, ChevronDown, Scissors, Wand2 } from 'lucide-react';
 
 interface SprintPlanningProps {
   state: ScrumState;
-  onCommit: (goal: string, storyIds: string[], length: number, goalTag?: string) => void;
+  onCommit: (goal: string, storyIds: string[], length: number, goalTag?: string, startWith?: Record<string, string>) => void;
+  /** Refining in Planning (topic two): size an item, or split one too big for a Sprint. */
+  onEstimate: (storyId: string, points: number) => void;
+  onSplitStory: (storyId: string) => void;
   onSetTeam: (team: Developer[]) => void;
   onSetDod: (dod: Criterion[]) => void;
   onMoveStory: (storyId: string, dir: 'up' | 'down') => void;
@@ -29,11 +35,30 @@ interface SprintPlanningProps {
 /** Sprint Planning: name the Sprint Goal and forecast stories from the Product
  *  Backlog into the Sprint, watching the forecast against capacity/velocity so a
  *  forecast beyond capacity is visible before you make it. */
-export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveStory, onBack }: SprintPlanningProps) {
+export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveStory, onBack, onEstimate, onSplitStory }: SprintPlanningProps) {
   const sprintNumber = (state.currentSprint?.number ?? state.sprints.length) + 1;
   const [goal, setGoal] = useState('');
   const [goalTag, setGoalTag] = useState<string | null>(null);
+  const [reworded, setReworded] = useState<string | null>(null);
+  const [topic, setTopic] = useState<'why' | 'what' | 'how'>('why');
+  const [startWith, setStartWith] = useState<Record<string, string>>({});
   const options = goalOptions(state);
+  const theme = getTheme(state.theme.id);
+  const audience = theme.audience ?? 'customers';
+  const outcome = (theme.tagOutcomes[goalTag ?? ''] ?? 'we move closer to the Product Goal');
+  // Topic one's wizard, shared with the zoo game. Nothing written: a first draft from the top item
+  // that serves the outcome. Something written: their words, reworded, and why.
+  const wordIt = () => {
+    if (!goal.trim()) {
+      const top = availableStories(state).find((x) => (x.tags ?? []).includes(goalTag ?? ''));
+      setGoal(rewordGoal(top?.title ?? 'the first step', outcome, audience).goal);
+      setReworded(null);
+      return;
+    }
+    const out = rewordGoal(goal, outcome, audience);
+    setGoal(out.goal);
+    setReworded(out.note);
+  };
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const length = state.sprintLength; // development days - the agreed cadence, not a choice made here
   const lengthOpt = SPRINT_LENGTH_OPTIONS.find((o) => o.devDays === length);
@@ -44,7 +69,31 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
   const committed = totalPoints(chosen);
   const capacity = sprintCapacity(state.velocity, state.team.length, length);
   const over = committed > capacity;
-  const canStart = !!goalTag && goal.trim().length > 0 && chosen.length > 0;
+  const whyDone = !!goalTag && goal.trim().length > 0;
+  const canStart = whyDone && chosen.length > 0;
+  const TOPICS = [
+    { id: 'why' as const, title: 'Why?' },
+    { id: 'what' as const, title: 'What?' },
+    { id: 'how' as const, title: 'How?' },
+  ];
+  const reachable = (t: 'why' | 'what' | 'how') => t === 'why' || (t === 'what' && whyDone) || (t === 'how' && canStart);
+  // The Sprint Backlog in the order the Developers would pull it: the Goal's items first.
+  const aimed = (x: Story) => (goalTag && (x.tags ?? []).includes(goalTag) ? 0 : 1);
+  const ordered = [...chosen].sort((x, y) => aimed(x) - aimed(y));
+  // "Plan day one for us": people shared across the chosen items by size, the Goal's items first,
+  // at least one on each while there are people to go round.
+  const planForUs = () => {
+    const plan: Record<string, string> = {};
+    const total = ordered.reduce((n, x) => n + x.points, 0) || 1;
+    const team = state.team;
+    let i = 0;
+    for (const item of ordered) {
+      const share = Math.max(1, Math.round((item.points / total) * team.length));
+      for (let k = 0; k < share && i < team.length; k++) plan[team[i++].id] = item.id;
+    }
+    while (i < team.length && ordered.length) plan[team[i++].id] = ordered[0].id;
+    setStartWith(plan);
+  };
 
   const toggle = (id: string) =>
     setSelected((prev) => {
@@ -148,132 +197,179 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
         </p>
       )}
 
-      {/* Sprint Goal. Topic one: the Product Owner proposes how the product could increase its value
-          this Sprint; the whole Scrum Team agrees the Goal. Priya offers the outcomes the ready work
-          could serve, and pays for the one you choose if most of the value aimed at it is Done. */}
-      <div className="space-y-1.5">
-        <span className="text-sm font-semibold">Sprint Goal</span>
-        <p className="text-[11px] text-muted-foreground">
-          {state.productOwner} suggests an outcome. Choose one with the team, then select the items that serve it.
-        </p>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Sprint Goal">
-          {options.map((o) => (
-            <button
-              key={o.tag}
-              type="button"
-              role="radio"
-              aria-checked={goalTag === o.tag}
-              onClick={() => { setGoalTag(o.tag); setGoal(o.outcome); }}
-              className={cn('rounded-md border px-3 py-1.5 text-left text-sm transition-colors',
-                goalTag === o.tag ? 'border-primary bg-primary/10 font-medium' : 'border-border hover:bg-muted')}
-            >
-              {o.outcome}
-            </button>
-          ))}
-        </div>
-        {goalTag && (
-          <Input id="sprint-goal" value={goal} onChange={(e) => setGoal(e.target.value)} aria-label="Sprint Goal, in your words" />
-        )}
-        <p className="text-[11px] text-muted-foreground">
-          Funding: <strong>{state.funding}</strong>. This Sprint costs {SPRINT_COST}. {state.productOwner} pays {GOAL_PAY} if the Goal is met: most ({Math.round(GOAL_SHARE * 100)}%) of the value you forecast toward it is Done.
-        </p>
-      </div>
+      {/* Sprint Planning's three topics, in the Guide's order (3 December 2026): why is this Sprint
+          valuable, what can be Done, and how will the chosen work get done. One at a time. */}
+      <nav aria-label="Sprint Planning topics" className="flex flex-wrap gap-2">
+        {TOPICS.map((t, i) => (
+          <button key={t.id} type="button" onClick={() => reachable(t.id) && setTopic(t.id)} disabled={!reachable(t.id)}
+            aria-current={topic === t.id ? 'step' : undefined}
+            className={cn('rounded-full border px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-50',
+              topic === t.id ? 'border-primary bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:bg-muted')}>
+            Topic {i + 1}: {t.title}
+          </button>
+        ))}
+      </nav>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Product Backlog (available to pull in). The Product Owner orders it -
-            highest value / priority first - which drives what gets planned. */}
-        <section className="space-y-2">
-          <h2 className="text-sm font-semibold">Product Backlog <span className="font-normal text-muted-foreground">({remaining.length})</span></h2>
-          <p className="text-[11px] text-muted-foreground">
-            Ordered by the Product Owner ({state.productOwner}). Select from the ready items (this is the "what" of Planning). In this game, items over {REFINE_MAX} points are too big for one Sprint, and you refine them on the board. (Scrum lets a team refine in Planning too; a well-refined Backlog rarely needs it.)
-          </p>
+      {topic === 'why' && (
+        <section className="space-y-3 rounded-lg border border-border p-4" aria-labelledby="topic-why">
+          <h2 id="topic-why" className="text-lg font-semibold">Topic One: Why is this Sprint valuable?</h2>
           <div className="space-y-1.5">
-            {remaining.length === 0 && <p className="text-xs text-muted-foreground/60">Everything's been pulled into the Sprint.</p>}
-            {remaining.map((s, idx) => (
-              <div key={s.id} className="flex items-stretch gap-1">
-                <div className="flex flex-col justify-center">
-                  <button
-                    type="button"
-                    aria-label={`Move ${s.title} up`}
-                    disabled={idx === 0}
-                    onClick={() => onMoveStory(s.id, 'up')}
-                    className="flex h-4 w-5 items-center justify-center rounded text-muted-foreground hover:bg-muted disabled:opacity-30"
-                  >
-                    <ChevronUp className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Move ${s.title} down`}
-                    disabled={idx === remaining.length - 1}
-                    onClick={() => onMoveStory(s.id, 'down')}
-                    className="flex h-4 w-5 items-center justify-center rounded text-muted-foreground hover:bg-muted disabled:opacity-30"
-                  >
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                <div className="flex-1">
-                  {storyReady(s) ? (
-                    <Row s={s} action="add" />
-                  ) : (
-                    /* Not Ready: unsized or too big. Planning selects Ready items
-                       only - sizing and splitting happen in Refinement or on the
-                       board, not here. */
-                    <div
-                      title={s.estimated ? 'Too big for one Sprint: split it in Refinement, or with a Refine day' : 'Unsized: size it in Refinement, or with a Refine day during the Sprint'}
-                      className="flex w-full items-center gap-2 rounded-md border border-dashed border-border bg-muted/40 px-2.5 py-1.5 text-left text-sm"
-                    >
-                      <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
-                      <span className="flex-1 truncate text-muted-foreground">{s.title}</span>
-                      <span className="text-[10px] font-medium text-muted-foreground">{s.estimated ? 'too big' : 'unsized'}</span>
-                      <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.estimated ? `${s.points} pts` : `Value ${s.value}`}</span>
+            <Hat who="Product Owner" />
+            <p className="text-sm text-muted-foreground">Propose how the product could increase its value this Sprint. Which outcome?</p>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Sprint Goal">
+              {options.map((o) => (
+                <button key={o.tag} type="button" role="radio" aria-checked={goalTag === o.tag}
+                  onClick={() => { setGoalTag(o.tag); setReworded(null); }}
+                  className={cn('rounded-md border px-3 py-1.5 text-left text-sm transition-colors',
+                    goalTag === o.tag ? 'border-primary bg-primary/10 font-medium' : 'border-border hover:bg-muted')}>
+                  {o.outcome}
+                </button>
+              ))}
+            </div>
+          </div>
+          {goalTag && (
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Hat who="Scrum Team" />
+                {/* The zoo game's wizard (src/lib/scrum/sprintGoalWording.ts): with nothing written it
+                    drafts a Goal; with something written it rewords yours and says what it changed. */}
+                <Button size="sm" variant="outline" onClick={wordIt}>
+                  <Wand2 className="mr-1 h-3.5 w-3.5" /> {goal.trim() ? 'Reword it for me' : 'Word it for me'}
+                </Button>
+              </div>
+              <p className="text-sm text-muted-foreground">Define the Sprint Goal together: one outcome, and why it matters to {audience}.</p>
+              <textarea id="sprint-goal" value={goal} onChange={(e) => { setGoal(e.target.value); setReworded(null); }} rows={2}
+                aria-label="Sprint Goal, in your words" placeholder="One outcome for this Sprint"
+                className="w-full resize-none rounded-lg border-2 border-primary/40 bg-background px-3 py-2 text-base font-medium leading-snug outline-none focus:border-primary" />
+              {reworded && <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs"><span className="font-semibold">Reworded.</span> {reworded}</p>}
+              <p className="text-[11px] text-muted-foreground">
+                Funding: <strong>{state.funding}</strong>. This Sprint costs {SPRINT_COST}. The stakeholders pay {GOAL_PAY} if the Goal is met: most ({Math.round(GOAL_SHARE * 100)}%) of the value you forecast toward it is Done.
+              </p>
+            </div>
+          )}
+          <div className="flex justify-end">
+            <Button disabled={!whyDone} onClick={() => setTopic('what')}>Next: what can be Done?</Button>
+          </div>
+        </section>
+      )}
+
+      {topic === 'what' && (
+        <section className="space-y-3 rounded-lg border border-border p-4" aria-labelledby="topic-what">
+          <h2 id="topic-what" className="text-lg font-semibold">Topic Two: What can be Done this Sprint?</h2>
+          <p className="text-sm"><span className="font-semibold">Sprint Goal:</span> {goal}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Hat who="Developers" />
+            <span className="text-xs text-muted-foreground">Select the items, through discussion with the Product Owner. You can refine an item here to make it ready: Scrum allows it, and a well-refined Backlog rarely needs it.</span>
+          </div>
+          <div className="grid gap-6 md:grid-cols-2">
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold">Product Backlog <span className="font-normal text-muted-foreground">({remaining.length})</span></h3>
+              <p className="text-[11px] text-muted-foreground">Ordered by the Product Owner. In this game, items over {REFINE_MAX} points are too big for one Sprint.</p>
+              <div className="space-y-1.5">
+                {remaining.length === 0 && <p className="text-xs text-muted-foreground/60">Everything is in the Sprint.</p>}
+                {remaining.map((s, idx) => (
+                  <div key={s.id} className="flex items-stretch gap-1">
+                    <div className="flex flex-col justify-center">
+                      <button type="button" aria-label={`Move ${s.title} up`} disabled={idx === 0} onClick={() => onMoveStory(s.id, 'up')}
+                        className="flex h-4 w-5 items-center justify-center rounded text-muted-foreground hover:bg-muted disabled:opacity-30"><ChevronUp className="h-3.5 w-3.5" /></button>
+                      <button type="button" aria-label={`Move ${s.title} down`} disabled={idx === remaining.length - 1} onClick={() => onMoveStory(s.id, 'down')}
+                        className="flex h-4 w-5 items-center justify-center rounded text-muted-foreground hover:bg-muted disabled:opacity-30"><ChevronDown className="h-3.5 w-3.5" /></button>
                     </div>
-                  )}
+                    <div className="flex-1">
+                      {storyReady(s) ? (
+                        <Row s={s} action="add" />
+                      ) : !s.estimated ? (
+                        <PlanningPoker state={state} story={s} onEstimate={onEstimate} compact />
+                      ) : (
+                        <button type="button" onClick={() => onSplitStory(s.id)} disabled={!isSplittable(s.points)}
+                          className="flex w-full items-center gap-2 rounded-md border border-dashed border-amber-300 bg-amber-50/60 px-2.5 py-1.5 text-left text-sm hover:bg-amber-100 disabled:opacity-60 dark:border-amber-800/50 dark:bg-amber-950/30">
+                          <Scissors className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                          <span className="flex-1 truncate text-muted-foreground">{s.title}</span>
+                          <span className="text-[10px] font-medium text-amber-700">too big: split it</span>
+                          <span className="shrink-0 font-mono text-xs">{s.points} pts</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+            <section className="space-y-2">
+              <div className="flex items-baseline justify-between">
+                <h3 className="text-sm font-semibold">Sprint Backlog <span className="font-normal text-muted-foreground">({chosen.length})</span></h3>
+                <span className={cn('text-xs font-mono', over ? 'text-destructive' : 'text-muted-foreground')}>{committed} / {capacity} pts</span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div className={cn('h-full rounded-full', over ? 'bg-destructive' : 'bg-primary')} style={{ width: `${Math.min(100, capacity ? (committed / capacity) * 100 : 0)}%` }} />
+              </div>
+              <div className="space-y-1.5">
+                {chosen.length === 0 && <p className="text-xs text-muted-foreground/60">Add items from the Product Backlog.</p>}
+                {chosen.map((s) => <Row key={s.id} s={s} action="remove" />)}
+              </div>
+              {over && (
+                <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs text-destructive">
+                  You&apos;re forecasting <strong>{committed} pts</strong> against a capacity of ~{capacity}. Teams that forecast beyond what they can do tend to miss the Sprint Goal and carry unfinished work.
+                </p>
+              )}
+              <p className="text-[11px] text-muted-foreground">
+                {state.velocity.length
+                  ? `Capacity is your average velocity over ${state.velocity.length} Sprint${state.velocity.length > 1 ? 's' : ''} (velocity is not Scrum, but many agile teams use it).`
+                  : `No velocity yet: this is a first-Sprint guess for ${state.team.length} Developers over ${length} development days.`}
+              </p>
+            </section>
+          </div>
+          {over && <LearningTip point={learningFor('over-forecast')} />}
+          <div className="flex justify-between">
+            <Button variant="outline" onClick={() => setTopic('why')}>Back</Button>
+            <Button disabled={chosen.length === 0} onClick={() => setTopic('how')}>Next: how will it get done?</Button>
+          </div>
+        </section>
+      )}
+
+      {topic === 'how' && (
+        <section className="space-y-3 rounded-lg border border-border p-4" aria-labelledby="topic-how">
+          <h2 id="topic-how" className="text-lg font-semibold">Topic Three: How will the chosen work get done?</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Hat who="Developers" />
+              <span className="text-xs text-muted-foreground">How is the Developers&apos; call alone. Who starts on what on day one? Tap people onto items. You can move them every day.</span>
+            </div>
+            <Button size="sm" variant="outline" onClick={planForUs}><Wand2 className="mr-1 h-3.5 w-3.5" /> Plan day one for us</Button>
+          </div>
+          <div className="space-y-2">
+            {ordered.map((s) => (
+              <div key={s.id} className="rounded-md border border-border bg-card p-2">
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="truncate font-medium">{s.title}</span>
+                  <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.points} pts</span>
+                </div>
+                <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label={`Who starts on ${s.title}`}>
+                  {state.team.map((d, i) => {
+                    const on = startWith[d.id] === s.id;
+                    return (
+                      <button key={d.id} type="button" aria-pressed={on}
+                        onClick={() => setStartWith((m) => { const n = { ...m }; if (on) delete n[d.id]; else n[d.id] = s.id; return n; })}
+                        className={cn('flex items-center gap-1 rounded-full border py-0.5 pl-0.5 pr-2 text-xs', on ? 'border-primary bg-primary/10 font-medium' : 'border-border text-muted-foreground')}>
+                        <span className={cn('flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white', devColor(i))}>{d.initials}</span>{d.name}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             ))}
           </div>
-        </section>
-
-        {/* Sprint Backlog (the forecast) */}
-        <section className="space-y-2">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold">Sprint Backlog <span className="font-normal text-muted-foreground">({chosen.length})</span></h2>
-            <span className={cn('text-xs font-mono', over ? 'text-destructive' : 'text-muted-foreground')}>
-              {committed} / {capacity} pts
-            </span>
-          </div>
-          {/* Capacity bar */}
-          <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              className={cn('h-full rounded-full', over ? 'bg-destructive' : 'bg-primary')}
-              style={{ width: `${Math.min(100, capacity ? (committed / capacity) * 100 : 0)}%` }}
-            />
-          </div>
-          <div className="space-y-1.5">
-            {chosen.length === 0 && <p className="text-xs text-muted-foreground/60">Add items from the Product Backlog.</p>}
-            {chosen.map((s) => <Row key={s.id} s={s} action="remove" />)}
-          </div>
-          {over && (
-            <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs text-destructive">
-              You're forecasting <strong>{committed} pts</strong> against a capacity of ~{capacity}. Teams that
-              forecast beyond what they can do tend to miss the Sprint Goal and carry unfinished work.
-            </p>
-          )}
           <p className="text-[11px] text-muted-foreground">
-            {state.velocity.length
-              ? `Capacity is your average velocity over ${state.velocity.length} Sprint${state.velocity.length > 1 ? 's' : ''} (velocity is not Scrum, but many agile teams use it).`
-              : `No velocity yet - this is a first-Sprint guess scaled to ${state.team.length} Developers over ${length} development days. Velocity will replace it after Sprint 1.`}
+            The Sprint Goal, the items selected and this plan together are the Sprint Backlog.
+            {Object.keys(startWith).length === 0 && ' Nobody is starting on anything yet.'}
           </p>
+          <div className="flex justify-between">
+            <Button variant="outline" onClick={() => setTopic('what')}>Back</Button>
+            <Button size="lg" disabled={!canStart} onClick={() => onCommit(goal, [...selected], length, goalTag ?? undefined, startWith)}>
+              Start Sprint {sprintNumber}
+            </Button>
+          </div>
         </section>
-      </div>
-
-      {over && <LearningTip point={learningFor('over-forecast')} />}
-
-      <div className="flex justify-end">
-        <Button size="lg" disabled={!canStart} onClick={() => onCommit(goal, [...selected], length, goalTag ?? undefined)}>
-          Start Sprint {sprintNumber}
-        </Button>
-      </div>
+      )}
     </div>
   );
 }
