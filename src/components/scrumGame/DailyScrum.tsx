@@ -35,24 +35,22 @@ export function DailyScrum({ state }: DailyScrumProps) {
   const tone = s.tone;
 
   return (
-    <div className={cn('rounded-lg border px-5 py-3', TONES[tone])}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <CalendarClock className="h-4 w-4 text-primary" />
-          <span className="text-sm font-semibold">Daily Scrum · Day {Math.min(sprint.day, sprint.length)} of {sprint.length}</span>
-          <span className="text-[11px] text-muted-foreground">the Developers inspect and re-plan</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className={cn('h-2 w-2 rounded-full', DOT[tone])} />
-          <span className="text-xs font-medium">{s.label}</span>
-        </div>
-      </div>
-      <p className="mt-1 text-xs text-muted-foreground">
+    <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg border px-4 py-2', TONES[tone])}>
+      <span className="flex items-center gap-2">
+        <CalendarClock className="h-4 w-4 text-primary" />
+        <span className="text-sm font-semibold">Daily Scrum</span>
+        <span className="text-[11px] text-muted-foreground">the Developers inspect and re-plan</span>
+      </span>
+      <span className="text-xs text-muted-foreground">
         {outlook.status === 'complete'
           ? 'Everything forecast is Done.'
           : <>Work left: <strong>{outlook.remaining}</strong> pts · an even burn-down would be near <strong>{outlook.ideal}</strong> by now · <strong>{outlook.daysLeft}</strong> day{outlook.daysLeft === 1 ? '' : 's'} to go.</>}
-      </p>
-      <p className="mt-0.5 text-xs text-muted-foreground">{s.hint} Re-plan below, then Run the day.</p>
+      </span>
+      <span className="ml-auto flex items-center gap-1.5">
+        <span className={cn('h-2 w-2 rounded-full', DOT[tone])} />
+        <span className="text-xs font-medium">{s.label}</span>
+      </span>
+      <p className="w-full text-xs text-muted-foreground">{s.hint} Re-plan below, then Run the day.</p>
     </div>
   );
 }

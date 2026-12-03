@@ -143,25 +143,14 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
     <div ref={topRef} className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-3 pb-28 space-y-3">
       {/* The goal bar: the Sprint, the Sprint Goal in full (never cut off), the stakeholders and the
           money, with the Backlog and the charts a press away (3 December 2026 design). */}
-      <div className="space-y-2 rounded-lg border border-border bg-card px-4 py-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="space-y-1.5 rounded-lg border border-border bg-card px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
           <h1 className="text-2xl" style={{ color: colors.deepTeal, fontFamily: fonts.serif, fontWeight: 400 }}>
             Sprint {sprint.number} · Day {Math.min(sprint.day, sprint.length)} of {sprint.length}
             {sprint.devDays !== sprint.length && sprint.day === sprint.length && (
               <span className="ml-2 align-middle rounded bg-muted px-1.5 py-0.5 font-sans text-[11px] text-muted-foreground">half day</span>
             )}
           </h1>
-          <span className="ml-auto flex items-center gap-1.5 text-sm" title="Funding: a Sprint costs money; the stakeholders pay for a met Sprint Goal">
-            <Coins className="h-4 w-4" style={{ color: colors.midTeal }} aria-hidden />
-            <strong className="font-mono">{state.funding}</strong>
-            <span className="text-xs text-muted-foreground">funding</span>
-          </span>
-        </div>
-        <p className="text-sm">
-          <span className="mr-1.5 text-[11px] font-semibold uppercase tracking-wide" style={{ color: colors.midTeal }}>Sprint Goal</span>
-          <span className="font-medium">{sprint.goal}</span>
-        </p>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
           {getTheme(state.theme.id).stakeholders.map((sh) => {
             const v = Math.round(state.satisfaction[sh.id] ?? 50);
             return (
@@ -173,7 +162,12 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
               </span>
             );
           })}
-          <span className="ml-auto flex gap-2">
+          <span className="ml-auto flex flex-wrap items-center gap-2 sm:gap-3">
+            <span className="flex items-center gap-1.5 text-sm" title="Funding: a Sprint costs money; the stakeholders pay for a met Sprint Goal">
+              <Coins className="h-4 w-4" style={{ color: colors.midTeal }} aria-hidden />
+              <strong className="font-mono">{state.funding}</strong>
+              <span className="text-xs text-muted-foreground">funding</span>
+            </span>
             <Button size="sm" variant="outline" aria-expanded={showBacklog} onClick={() => setShowBacklog((v) => !v)}>
               Product Backlog ({available.length})
             </Button>
@@ -182,6 +176,10 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
             </Button>
           </span>
         </div>
+        <p className="text-sm">
+          <span className="mr-1.5 text-[11px] font-semibold uppercase tracking-wide" style={{ color: colors.midTeal }}>Sprint Goal</span>
+          <span className="font-medium">{sprint.goal}</span>
+        </p>
         {state.improvements.length > 0 && (
           <p className="text-xs text-muted-foreground">
             <span className="font-semibold uppercase tracking-wide">Trying this Sprint</span> · {state.improvements[state.improvements.length - 1]}
@@ -191,34 +189,7 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
 
       {/* The Daily Scrum: the Developers inspect progress toward the Sprint Goal and choose the
           day's move. They plan who does what themselves. */}
-      {!canReview && (
-        <div className="space-y-3">
-          <DailyScrum state={state} />
-          {/* As the Developers: who does what today. People stay where they were yesterday, so only
-              those who need moving move. */}
-          <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Hat who="Developers" />
-              <span className="text-xs text-muted-foreground">
-                Pull work and decide who works on what: drag a person onto a card, the impediment or Refine, or tap a person then a place.
-                Drag a To Do card into Doing to start it.
-              </span>
-            </div>
-            <Spot id="spot:bench" label="the bench" active={!!chosenDev} onTap={() => tapPlace('spot:bench')}
-              className="flex min-h-[40px] flex-wrap items-center gap-1.5 rounded-md border border-dashed border-border bg-background px-2 py-1.5">
-              <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Not working {bench.length > 0 ? `(${bench.length})` : ''}</span>
-              {bench.map(chip)}
-            </Spot>
-            <div className={imp ? 'grid gap-3 md:grid-cols-2' : ''}>
-              {imp && (
-                <ImpedimentSpot imp={imp} devs={on(UNBLOCK_SLOT)} renderDev chosen={!!chosenDev}
-                  onTap={() => tapPlace('spot:unblock')} escalate={imp.kind === 'blocker' ? onEscalate : undefined} />
-              )}
-              <RefineSpot next={nextToRefine} devs={on(REFINE_SLOT)} chosen={!!chosenDev} onTap={() => tapPlace('spot:refine')} />
-            </div>
-          </div>
-        </div>
-      )}
+      {!canReview && <DailyScrum state={state} />}
 
       {/* ...the Product Owner may raise a change request to decide on together... */}
       {!canReview && changeRequestDue(state) && state.changeRequest && (
@@ -256,21 +227,43 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
         </div>
       )}
 
-      {/* The dice reveal + Done celebration for the last day run. */}
-      <DaySummary state={state} />
-
       {/* The flow, left to right: Product Backlog -> Scrum board (+ charts) -> Product. */}
-      <div className={cn('grid gap-4', showBacklog ? 'lg:grid-cols-[240px_minmax(0,1fr)_240px]' : 'lg:grid-cols-[minmax(0,1fr)_260px]')}>
-        {/* The Product Backlog is a drawer: closed while you play the day, opened to order it or to
-            pull more in. On a phone the board comes first: it is the work. */}
+      {/* Left to right: Product Backlog (a drawer) -> Scrum board (+ charts) -> the rail: where the
+          Developers can go, the day's dice and the Increment. The board starts high enough to be seen
+          at 1280x800 even on a day with an impediment and an event card (3 December 2026). On a phone:
+          the places, then the board, then the rest. */}
+      <div className={cn('grid gap-4 lg:grid-rows-[auto_1fr] lg:items-start', showBacklog ? 'lg:grid-cols-[240px_minmax(0,1fr)_280px]' : 'lg:grid-cols-[minmax(0,1fr)_280px]')}>
         {showBacklog && (
-          <div className="order-2 lg:order-none">
+          <div className="order-3 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1">
             <BacklogSidebar state={state} onAddToSprint={onAddToSprint} disabled={over} />
           </div>
         )}
 
+        {/* As the Developers: who does what today. People stay where they were yesterday, so only
+            those who need moving move. */}
+        {!canReview && (
+          <div className="order-1 space-y-2 rounded-lg border border-border bg-muted/20 p-2.5 lg:order-none lg:row-start-1 lg:[grid-column:-2/-1]">
+            <div className="space-y-1">
+              <Hat who="Developers" />
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                Drag a person onto a card, the impediment or Refine (or tap a person, then a place). Drag a To Do card into Doing to start it.
+              </p>
+            </div>
+            <Spot id="spot:bench" label="the bench" active={!!chosenDev} onTap={() => tapPlace('spot:bench')}
+              className="flex min-h-[40px] flex-wrap items-center gap-1.5 rounded-md border border-dashed border-border bg-background px-2 py-1.5">
+              <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Not working {bench.length > 0 ? `(${bench.length})` : ''}</span>
+              {bench.map(chip)}
+            </Spot>
+            {imp && (
+              <ImpedimentSpot imp={imp} devs={on(UNBLOCK_SLOT)} renderDev chosen={!!chosenDev}
+                onTap={() => tapPlace('spot:unblock')} escalate={imp.kind === 'blocker' ? onEscalate : undefined} />
+            )}
+            <RefineSpot next={nextToRefine} devs={on(REFINE_SLOT)} chosen={!!chosenDev} onTap={() => tapPlace('spot:refine')} />
+          </div>
+        )}
+
         {/* The Scrum board, with the charts filling the space below the columns. */}
-        <div className="order-1 min-w-0 space-y-4 lg:order-none">
+        <div className={cn('order-2 min-w-0 space-y-4 lg:order-none lg:row-span-2 lg:row-start-1', showBacklog ? 'lg:col-start-2' : 'lg:col-start-1')}>
           <div className="grid gap-3 sm:grid-cols-3">
             <BoardColumn id="col:todo" title="To Do" count={todo.length}>{todo.map(card)}</BoardColumn>
             <BoardColumn id="col:doing" title="Doing" count={doing.length} hint="Drag a To Do card here to start it">{doing.map(card)}</BoardColumn>
@@ -314,8 +307,9 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
           </div>}
         </div>
 
-        {/* The Increment, growing as items reach Done. Last on a phone. */}
-        <div className="order-3 lg:order-none">
+        {/* The dice for the last day run, and the Increment growing as items reach Done. */}
+        <div className={cn('order-4 space-y-3 lg:order-none lg:[grid-column:-2/-1]', canReview ? 'lg:row-start-1 lg:row-span-2' : 'lg:row-start-2')}>
+          <DaySummary state={state} />
           <BuildCanvas state={state} compact />
         </div>
       </div>
