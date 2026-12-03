@@ -19,8 +19,9 @@ export const GOAL_DETERMINED = /^(a|an|the|some|somewhere|something|more|our|my|
 export const GOAL_VERB = /^(build|open|make|create|add|deliver|finish|complete|launch|install|put|get|give|lay|run|set up|stock|fill|show|bring|book|browse|cancel|pay|manage|reschedule|send|remind|let|help|enable|allow|support|test|integrate|connect|dock|land|fly|reach)\b/i;
 
 
-/** Reword a Sprint Goal. `value` is the "so that" clause for this Sprint; `audience` is who the
- *  product is for, as the note names them ("visitors", "customers"). */
+/** Reword a Sprint Goal. `value` is the "so that" clause for this Sprint, or empty when the game
+ *  cannot tell what the Goal gives anyone (it then asks rather than inventing one); `audience` is
+ *  who the product is for, as the note names them ("visitors", "customers"). */
 export function rewordGoal(theirs: string, value: string, audience = 'visitors', fallback?: string): { goal: string; note: string } {
   const said = theirs.trim().replace(/\s+/g, ' ');
   if (!said) return { goal: fallback ?? '', note: '' };
@@ -28,7 +29,10 @@ export function rewordGoal(theirs: string, value: string, audience = 'visitors',
   const trimmed = first.length < said.replace(/\.$/, '').length;
   const core = first.replace(GOAL_FLUFF, '').trim();
   const already = GOAL_WHY.test(core);
-  const lower = /^[A-Z][a-z]/.test(core) ? core.charAt(0).toLowerCase() + core.slice(1) : core;
+  const lowered = /^[A-Z][a-z]/.test(core) ? core.charAt(0).toLowerCase() + core.slice(1) : core;
+  // "Be able to browse slots" is a capability, not the name of a piece of work: it came back as
+  // "deliver the be able to browse slots". It says who can do what, so it gets its "who".
+  const lower = lowered.replace(/^(be|being) able to\s+/i, `enable ${audience} to `);
   const bare = !GOAL_VERB.test(lower) && !GOAL_DETERMINED.test(lower);
   const stem = GOAL_VERB.test(lower) ? lower : `deliver ${bare ? 'the ' : ''}${lower}`;
   // Already an outcome ("that the crew can live and work aboard"): keep it as it is, with no work named.
@@ -36,10 +40,13 @@ export function rewordGoal(theirs: string, value: string, audience = 'visitors',
   // and only given its opening.
   const saysWhoCan = !GOAL_VERB.test(lower) && /^(\w+\s){1,3}(can|could|will|are able to|is able to|get to)\b/i.test(lower);
   const outcome = /^that\s/i.test(lower) || saysWhoCan;
-  const goal = outcome ? `Our goal is ${saysWhoCan ? 'that ' : ''}${lower}` : already ? `Our goal is to ${stem}` : `Our goal is to ${stem} so that ${value}`;
+  const why = value.trim();
+  const goal = outcome ? `Our goal is ${saysWhoCan ? 'that ' : ''}${lower}`
+    : already || !why ? `Our goal is to ${stem}` : `Our goal is to ${stem} so that ${why}`;
   const notes: string[] = [];
   if (trimmed) notes.push('A Sprint Goal is one thing the whole team can commit to, so I kept the first of yours and left the rest for the Sprint Backlog.');
-  if (!already && !outcome) notes.push('You named the work. A Goal names what the work is FOR, so I kept your words and added who it is for and why - that is the part the Review can judge.');
+  if (!already && !outcome && why) notes.push('You named the work. A Goal names what the work is FOR, so I kept your words and added who it is for and why - that is the part the Review can judge.');
+  if (!already && !outcome && !why) notes.push(`A Goal says what the Sprint gives ${audience}. Finish it with "so that..." and say what changes for them: that is the part the Review can judge.`);
   if (!notes.length) notes.push(`That was already a Goal: one outcome, and what it gives ${audience}. I have only tidied the opening so it reads as one sentence to agree to.`);
   return { goal, note: notes.join(' ') };
 }
