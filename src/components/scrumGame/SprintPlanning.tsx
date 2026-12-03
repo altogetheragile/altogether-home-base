@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ScrumState, Story, Developer, Criterion } from './types';
-import { availableStories, suggestPlan } from './engine';
+import { availableStories, suggestPlan, goalValue } from './engine';
 import { sprintCapacity, totalPoints, devColor, SPRINT_LENGTH_OPTIONS, storyReady, REFINE_MAX, SPRINT_COST, GOAL_PAY, GOAL_SHARE, isSplittable } from './config';
 import { getTheme } from './theme';
 import { rewordGoal } from '@/lib/scrum/sprintGoalWording';
@@ -51,7 +51,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
   // to offer outcomes tied to item tags, which totalled very different points: one could not fill a
   // Sprint. The wizard only rewords what they wrote; it never writes it for them.
   const rewordIt = () => {
-    const out = rewordGoal(goal, 'we move closer to the Product Goal', audience);
+    const out = rewordGoal(goal, goalValue(state, goal), audience);
     setGoal(out.goal);
     setReworded(out.note);
   };

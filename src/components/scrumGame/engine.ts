@@ -783,6 +783,28 @@ export function refineNext(state: ScrumState): ScrumState {
   return s.currentSprint ? { ...s, currentSprint: { ...s.currentSprint, refinementLoad: load } } : s;
 }
 
+/** What a Sprint Goal the team wrote gives the stakeholders, for the wizard's "so that": the
+ *  outcome of the Product Backlog items it talks about. "Browse slots and make a booking" matches
+ *  Browse available slots and Book a slot, so it is "customers can book with confidence". Ties go
+ *  to the more valuable item. Empty when it names nothing the Backlog knows: the wizard then asks
+ *  the team for the value rather than writing "we move closer to the Product Goal" (Al, 3 December
+ *  2026: "too generic. It should denote the value the sprint gives stakeholders"). */
+export function goalValue(state: ScrumState, goal: string): string {
+  const outcomes = themeOf(state).tagOutcomes;
+  const stem = (w: string) => w.toLowerCase().replace(/(ings|ing|ed|es|s)$/, '');
+  // Everyday words say nothing about which item is meant ("make the team happier" is not Reminders).
+  const plain = new Set(['the', 'and', 'for', 'with', 'our', 'can', 'make', 'get', 'let', 'all', 'abl', 'able', 'their', 'them', 'from', 'into', 'that', 'this', 'more', 'have', 'they', 'team', 'people', 'new', 'goal', 'sprint', 'work', 'deliver', 'build', 'finish']);
+  const words = (t: string) => new Set(t.split(/[^A-Za-z]+/).filter((w) => w.length >= 3).map(stem).filter((w) => !plain.has(w)));
+  const said = words(goal);
+  const scored = state.productBacklog
+    .filter((x) => (x.tags ?? []).some((t) => outcomes[t]))
+    .map((x) => ({ x, n: [...words(x.title.replace(/\s*\(\d+\)$/, ''))].filter((w) => said.has(w)).length }))
+    .filter((r) => r.n > 0)
+    .sort((a, b) => b.n - a.n || b.x.value - a.x.value);
+  const tag = scored[0]?.x.tags?.find((t) => outcomes[t]);
+  return tag ? outcomes[tag] : '';
+}
+
 /** The Product Owner's judgement: the Goal is met when most of the value aimed at it is Done.
  *  Scope can flex; an item or two short can still meet it. */
 export function goalMetByValue(state: ScrumState, sprintNumber: number): boolean {
