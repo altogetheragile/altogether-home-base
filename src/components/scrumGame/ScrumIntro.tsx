@@ -44,13 +44,13 @@ export function ScrumIntro({ onStart }: ScrumIntroProps) {
           <div className="space-y-2 rounded-lg bg-muted/50 p-5">
             <h2 className="text-lg font-semibold">How it works</h2>
             <ul className="space-y-1.5 text-sm text-muted-foreground">
-              <li><strong>Refine the Backlog:</strong> estimate the un-sized items and split the big ones, just enough to start - then keep refining a little during each Sprint, as much as it needs.</li>
+              <li><strong>Refine the Backlog:</strong> size the unsized items and split the big ones, just enough to start - then keep refining a little during each Sprint, as much as it needs.</li>
               <li><strong>Sprint Planning:</strong> agree a Sprint Goal, then forecast the items that serve it. You agree the Sprint length once, before the first Sprint.</li>
               <li><strong>Each day starts with a Daily Scrum:</strong> check progress toward the Sprint Goal, then drag the Developers to where they are needed: onto a card to build it, onto an impediment to unblock it, or onto Refine to ready the next item.</li>
               <li><strong>Money:</strong> each Sprint costs money, and the stakeholders pay for a met Sprint Goal. Run out and the work stops.</li>
               <li><strong>Sprint Review:</strong> what met the Definition of Done? Forecast vs actual.</li>
               <li><strong>Retrospective:</strong> pick one improvement to carry into the next Sprint.</li>
-              <li>Repeat - and watch your <strong>velocity</strong> settle as your forecasts get honest. (Velocity and story points are common practices, not part of Scrum.)</li>
+              <li>Repeat - and watch your <strong>velocity</strong> settle as your forecasts get honest. (Velocity and story points are not Scrum, but many agile teams use them.)</li>
             </ul>
             <p className="pt-1 text-sm text-muted-foreground">
               <strong className="text-foreground">You play the Scrum Team,</strong> and each decision says whose it is. As the Product Owner

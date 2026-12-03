@@ -48,8 +48,8 @@ export function RefinementScreen({ state, onSetDod, onSetSprintLength, onMoveSto
           <h1 className="text-2xl font-bold">Refine the Product Backlog</h1>
           <p className="text-sm text-muted-foreground">
             You need a Backlog to start. Ready it <strong>just enough</strong> to begin Sprint {sprintNumber}:
-            order it, <strong>estimate</strong> the un-sized items, and split the biggest until a few are
-            <strong> Ready</strong> to pull in. From here on you'll keep refining <strong>during</strong> each
+            order it, <strong>size</strong> the unsized items, and split the biggest until a few are
+            <strong> ready</strong> to pull in. From here on you'll keep refining <strong>during</strong> each
             Sprint, on the board - as much as each one needs.
           </p>
         </div>
@@ -101,7 +101,7 @@ export function RefinementScreen({ state, onSetDod, onSetSprintLength, onMoveSto
         </div>
       )}
 
-      <LearningTip point={learningFor(unsized > 0 ? 'estimation' : 'refinement')} />
+      <LearningTip point={learningFor(unsized > 0 ? 'sizing' : 'refinement')} />
 
       <section className="space-y-2">
         <div className="flex items-baseline justify-between gap-2">
@@ -109,15 +109,15 @@ export function RefinementScreen({ state, onSetDod, onSetSprintLength, onMoveSto
             Product Backlog <span className="font-normal text-muted-foreground">({items.length})</span>
           </h2>
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
-            {unsized > 0 && <span className="text-sky-700 dark:text-sky-400">{unsized} to estimate</span>}
+            {unsized > 0 && <span className="text-sky-700 dark:text-sky-400">{unsized} to size</span>}
             <span className="flex items-center gap-1">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              {ready.length} Ready to plan
+              {ready.length} ready to plan
             </span>
           </span>
         </div>
         <p className="text-[11px] text-muted-foreground">
-          Ordered by the Product Owner ({state.productOwner}). Un-sized items need estimating first (the
+          Ordered by the Product Owner ({state.productOwner}). Unsized items need sizing first (the
           Developers size them). In this game, items over {REFINE_MAX} points are too big to be Done in one Sprint: split them.
           Refining now, before the Sprint starts, is free; once a Sprint is running, refining on the board
           takes some of the team's time.
@@ -154,7 +154,7 @@ export function RefinementScreen({ state, onSetDod, onSetSprintLength, onMoveSto
                   <div className="flex w-full items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-sm">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     <span className="flex-1 truncate">{s.title}</span>
-                    <span className="shrink-0 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">Ready</span>
+                    <span className="shrink-0 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">ready</span>
                     <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.points} pts</span>
                     <span className="shrink-0 text-[11px] text-muted-foreground">Value {s.value}</span>
                   </div>
@@ -163,7 +163,7 @@ export function RefinementScreen({ state, onSetDod, onSetSprintLength, onMoveSto
                     type="button"
                     onClick={() => onSplitStory(s.id)}
                     disabled={!isSplittable(s.points)}
-                    title="Too big to be Ready - split it to refine"
+                    title="Too big for one Sprint: split it"
                     className="flex w-full items-center gap-2 rounded-md border border-dashed border-amber-300 bg-amber-50/60 px-2.5 py-1.5 text-left text-sm hover:bg-amber-100 disabled:opacity-60 dark:border-amber-800/50 dark:bg-amber-950/20"
                   >
                     <Scissors className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400" />
@@ -179,7 +179,7 @@ export function RefinementScreen({ state, onSetDod, onSetSprintLength, onMoveSto
       </section>
 
       <FloatingBar>
-        {!canPlan && <span className="hidden text-[11px] text-muted-foreground sm:inline">Estimate (and split) an item until at least one is Ready</span>}
+        {!canPlan && <span className="hidden text-[11px] text-muted-foreground sm:inline">Size (and split) an item until at least one is ready</span>}
         <Button size="sm" disabled={!canPlan} onClick={onPlan}>
           Plan Sprint {sprintNumber}
         </Button>

@@ -34,12 +34,12 @@ export function PlanningPoker({ state, story, onEstimate, compact, disabled }: P
         type="button"
         disabled={disabled}
         onClick={() => setOpen(true)}
-        title="Un-sized - the team estimates it before it is Ready"
+        title="Unsized: the Developers size it before it can be ready"
         className="flex w-full items-center gap-2 rounded-md border border-dashed border-sky-300 bg-sky-50/60 px-2.5 py-1.5 text-left text-sm hover:bg-sky-100 disabled:opacity-60 dark:border-sky-800/50 dark:bg-sky-950/20"
       >
         <Spade className="h-3.5 w-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
         <span className="flex-1 truncate text-muted-foreground">{story.title}</span>
-        <span className="shrink-0 text-[10px] font-medium text-sky-700 dark:text-sky-400">estimate</span>
+        <span className="shrink-0 text-[10px] font-medium text-sky-700 dark:text-sky-400">size it</span>
         <span className="shrink-0 text-[11px] text-muted-foreground">Value {story.value}</span>
       </button>
     );
@@ -70,7 +70,7 @@ export function PlanningPoker({ state, story, onEstimate, compact, disabled }: P
 
       <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
         <Sparkles className="h-3 w-3 text-sky-600 dark:text-sky-400" />
-        Team suggests <strong className="text-foreground">{suggestion}</strong>. Estimate relative size, not hours - and it is the Developers' call.
+        The Developers' cards suggest <strong className="text-foreground">{suggestion}</strong>. Size relative to other items, not in hours: the Developers decide. (Planning poker and points are not Scrum, but many agile teams use them.)
       </div>
 
       <div className="flex flex-wrap items-center gap-1">

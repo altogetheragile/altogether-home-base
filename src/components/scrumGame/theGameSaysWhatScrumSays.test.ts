@@ -42,4 +42,14 @@ describe('the game says what Scrum says', () => {
     const missing = Object.values(LEARNING).filter((p) => !pageById(p.page)).map((p) => `${p.id} -> ${p.page}`);
     expect(missing).toEqual([]);
   });
+
+  it('says "size", as the Scrum Guide does, never "estimate"; and never "accepted" for Done work', () => {
+    // Comments may explain the history; what a player can read may not.
+    const visible = (src: string) => src.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(l)).join('\n');
+    const words = screens.map((f) => [f, visible(text(f))] as const).concat([['learning.ts', JSON.stringify(LEARNING)]]);
+    const estimate = words.filter(([, t]) => /\b[Ee]stimat(e|es|ing|ion)\b/.test(t)).map(([f]) => f);
+    const accepted = words.filter(([, t]) => /stories accepted|accepted at the\s+Review/.test(t)).map(([f]) => f);
+    expect(estimate).toEqual([]);
+    expect(accepted).toEqual([]);
+  });
 });

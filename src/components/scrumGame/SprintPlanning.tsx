@@ -185,7 +185,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
         <section className="space-y-2">
           <h2 className="text-sm font-semibold">Product Backlog <span className="font-normal text-muted-foreground">({remaining.length})</span></h2>
           <p className="text-[11px] text-muted-foreground">
-            Ordered by the Product Owner ({state.productOwner}). Select from the Ready items (this is the "what" of Planning). In this game, items over {REFINE_MAX} points are too big for one Sprint, and you refine them on the board. (Scrum lets a team refine in Planning too; a well-refined Backlog rarely needs it.)
+            Ordered by the Product Owner ({state.productOwner}). Select from the ready items (this is the "what" of Planning). In this game, items over {REFINE_MAX} points are too big for one Sprint, and you refine them on the board. (Scrum lets a team refine in Planning too; a well-refined Backlog rarely needs it.)
           </p>
           <div className="space-y-1.5">
             {remaining.length === 0 && <p className="text-xs text-muted-foreground/60">Everything's been pulled into the Sprint.</p>}
@@ -215,16 +215,16 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
                   {storyReady(s) ? (
                     <Row s={s} action="add" />
                   ) : (
-                    /* Not Ready: un-estimated or too big. Planning selects Ready items
-                       only - estimating and splitting happen in Refinement or on the
+                    /* Not Ready: unsized or too big. Planning selects Ready items
+                       only - sizing and splitting happen in Refinement or on the
                        board, not here. */
                     <div
-                      title={s.estimated ? 'Not Ready - split it in Refinement or on the board' : 'Un-sized - estimate it in Refinement or on the board'}
+                      title={s.estimated ? 'Too big for one Sprint: split it in Refinement, or with a Refine day' : 'Unsized: size it in Refinement, or with a Refine day during the Sprint'}
                       className="flex w-full items-center gap-2 rounded-md border border-dashed border-border bg-muted/40 px-2.5 py-1.5 text-left text-sm"
                     >
                       <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
                       <span className="flex-1 truncate text-muted-foreground">{s.title}</span>
-                      <span className="text-[10px] font-medium text-muted-foreground">{s.estimated ? 'not Ready' : 'un-sized'}</span>
+                      <span className="text-[10px] font-medium text-muted-foreground">{s.estimated ? 'too big' : 'unsized'}</span>
                       <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.estimated ? `${s.points} pts` : `Value ${s.value}`}</span>
                     </div>
                   )}
@@ -250,7 +250,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
             />
           </div>
           <div className="space-y-1.5">
-            {chosen.length === 0 && <p className="text-xs text-muted-foreground/60">Add stories from the Product Backlog.</p>}
+            {chosen.length === 0 && <p className="text-xs text-muted-foreground/60">Add items from the Product Backlog.</p>}
             {chosen.map((s) => <Row key={s.id} s={s} action="remove" />)}
           </div>
           {over && (
@@ -261,7 +261,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
           )}
           <p className="text-[11px] text-muted-foreground">
             {state.velocity.length
-              ? `Capacity is your average velocity over ${state.velocity.length} Sprint${state.velocity.length > 1 ? 's' : ''} (velocity is a common practice, not part of Scrum).`
+              ? `Capacity is your average velocity over ${state.velocity.length} Sprint${state.velocity.length > 1 ? 's' : ''} (velocity is not Scrum, but many agile teams use it).`
               : `No velocity yet - this is a first-Sprint guess scaled to ${state.team.length} Developers over ${length} development days. Velocity will replace it after Sprint 1.`}
           </p>
         </section>

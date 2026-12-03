@@ -89,7 +89,7 @@ export function SprintReview({ state, onContinue, onEnd }: SprintReviewProps) {
         </div>
         <div className="rounded-lg border border-border p-3">
           <div className="text-2xl font-bold">{increment.length}</div>
-          <div className="text-xs text-muted-foreground">stories in the Increment</div>
+          <div className="text-xs text-muted-foreground">items in the Increment</div>
         </div>
         <div className="rounded-lg border border-border p-3">
           <div className="text-2xl font-bold">{valueDelivered}</div>

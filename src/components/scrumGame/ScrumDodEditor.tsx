@@ -52,8 +52,8 @@ export function ScrumDodEditor({ dod, onSave }: ScrumDodEditorProps) {
         <DialogHeader>
           <DialogTitle>Definition of Done</DialogTitle>
           <DialogDescription>
-            The team's quality bar for the Increment. A story can only be accepted at the
-            Review when it meets these. Keep it to {MIN_DOD}-{MAX_DOD} that actually matter.
+            The quality the Increment must have. An item is Done the moment it meets all of these,
+            and only then is it part of the Increment. Keep it to {MIN_DOD}-{MAX_DOD} that actually matter.
           </DialogDescription>
         </DialogHeader>
 
