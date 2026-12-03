@@ -80,8 +80,8 @@ export function ImpedimentSpot({ imp, devs, escalate, chosen, onTap, renderDev }
   const handled = imp.addressed;
   return (
     <Spot id="spot:unblock" label="unblock the impediment" active={chosen && !handled} onTap={onTap}
-      className="rounded-lg border border-border bg-card px-4 py-3">
-      <div className="mb-1 flex flex-wrap items-center gap-2">
+      className="rounded-lg border border-border bg-card px-3 py-2">
+      <div className="mb-0.5 flex flex-wrap items-center gap-2">
         <Hat who="Scrum Master" />
         {imp.kind === 'blocker' ? <Ban className="h-4 w-4 text-rose-600" /> : <AlertTriangle className="h-4 w-4 text-amber-600" />}
         <strong className="text-sm">{imp.kind === 'blocker' ? 'Blocker' : 'Distraction'}: {imp.title}</strong>
@@ -92,10 +92,10 @@ export function ImpedimentSpot({ imp, devs, escalate, chosen, onTap, renderDev }
           ? imp.by === 'sm' ? 'You have escalated it. Nobody leaves the work; it lifts in a day or two.' : 'A Developer is on it today.'
           : <>Left alone it costs {pct(IMPEDIMENT_EFFECT[imp.kind].ignored)} of the team&apos;s day. Drop a Developer here to unblock it today{imp.kind === 'blocker' ? ', or escalate it yourself.' : '.'}</>}
       </p>
-      {renderDev && <div className="mt-2 flex flex-wrap gap-1.5">{devs}</div>}
+      {renderDev && <div className="mt-1.5 flex flex-wrap gap-1.5">{devs}</div>}
       {!handled && escalate && (
-        <Button size="sm" variant="outline" className="mt-2" onClick={(e) => { e.stopPropagation(); escalate(); }}>
-          <ShieldCheck className="mr-1.5 h-4 w-4" /> Escalate it (two days, nobody leaves the work)
+        <Button size="sm" variant="outline" className="mt-1.5 h-auto whitespace-normal py-1 text-left text-xs" onClick={(e) => { e.stopPropagation(); escalate(); }}>
+          <ShieldCheck className="mr-1.5 h-3.5 w-3.5" /> Escalate it (two days, nobody leaves the work)
         </Button>
       )}
     </Spot>
@@ -105,12 +105,12 @@ export function ImpedimentSpot({ imp, devs, escalate, chosen, onTap, renderDev }
 export function RefineSpot({ next, devs, chosen, onTap }: { next: string | null; devs: ReactNode; chosen: boolean; onTap: () => void }) {
   return (
     <Spot id="spot:refine" label="refine the next item" active={chosen && !!next} onTap={onTap}
-      className="rounded-lg border border-dashed border-border bg-card px-4 py-3">
+      className="rounded-lg border border-dashed border-border bg-card px-3 py-2">
       <div className="flex items-center gap-2 text-sm font-semibold"><Scissors className="h-4 w-4" /> Refine</div>
       <p className="text-xs text-muted-foreground">
         {next ? <>Someone here spends today readying <strong>{next}</strong> for a later Sprint.</> : 'Everything in the Product Backlog is ready.'}
       </p>
-      <div className="mt-2 flex flex-wrap gap-1.5">{devs}</div>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">{devs}</div>
     </Spot>
   );
 }

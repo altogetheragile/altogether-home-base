@@ -29,8 +29,8 @@ export function DaySummary({ state }: DaySummaryProps) {
   const completed = last.completed.map((id) => titleById.get(id)).filter(Boolean) as string[];
 
   return (
-    <div className="rounded-lg border border-border bg-card/60 px-4 py-3 space-y-2">
-      <div className="flex items-center justify-between gap-2">
+    <div className="rounded-lg border border-border bg-card/60 px-3 py-2.5 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
         <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
           Day {last.day}{last.dayWeight < 1 ? ' (half day)' : ''} - the dice
         </span>
@@ -56,12 +56,12 @@ export function DaySummary({ state }: DaySummaryProps) {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
+      <div className="space-y-1.5">
         {[...byStory.entries()].map(([storyId, list]) => {
           const total = list.reduce((n, x) => n + x.roll, 0);
           return (
-            <div key={storyId} className="flex items-center gap-2">
-              <span className="max-w-[10rem] truncate text-xs font-medium">{titleById.get(storyId) ?? storyId}</span>
+            <div key={storyId} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+              <span className="min-w-0 truncate text-xs font-medium">{titleById.get(storyId) ?? storyId}</span>
               <div className="flex items-center gap-1">
                 {list.map(({ devId, roll }) => {
                   const dev = devById.get(devId);
@@ -73,7 +73,7 @@ export function DaySummary({ state }: DaySummaryProps) {
                     </span>
                   );
                 })}
-                <span className="ml-1 font-mono text-[11px] text-muted-foreground">= {total}</span>
+                <span className="ml-1 whitespace-nowrap font-mono text-[11px] text-muted-foreground">= {total}</span>
               </div>
             </div>
           );
