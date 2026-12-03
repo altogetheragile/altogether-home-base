@@ -47,12 +47,13 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
   const theme = getTheme(state.theme.id);
   const audience = theme.audience ?? 'customers';
   const outcome = (theme.tagOutcomes[goalTag ?? ''] ?? 'we move closer to the Product Goal');
-  // Topic one's wizard, shared with the zoo game. Nothing written: a first draft from the top item
-  // that serves the outcome. Something written: their words, reworded, and why.
+  // Topic one's wizard, shared with the zoo game. Nothing written: a first draft that names the
+  // outcome, never one item, because a Goal named after an item caps the Sprint at that item (Al,
+  // 3 December 2026: "too specific... restricts to a particular PBI"). Something written: their
+  // words, reworded, and why.
   const wordIt = () => {
     if (!goal.trim()) {
-      const top = availableStories(state).find((x) => (x.tags ?? []).includes(goalTag ?? ''));
-      setGoal(rewordGoal(top?.title ?? 'the first step', outcome, audience).goal);
+      setGoal(rewordGoal(`that ${outcome}`, outcome, audience).goal);
       setReworded(null);
       return;
     }
@@ -224,6 +225,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
                   className={cn('rounded-md border px-3 py-1.5 text-left text-sm transition-colors',
                     goalTag === o.tag ? 'border-primary bg-primary/10 font-medium' : 'border-border hover:bg-muted')}>
                   {o.outcome}
+                  <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">{o.items} {o.items === 1 ? 'item' : 'items'} in the Product Backlog{o.points > 0 ? ` · ${o.points} pts sized so far` : ''}</span>
                 </button>
               ))}
             </div>

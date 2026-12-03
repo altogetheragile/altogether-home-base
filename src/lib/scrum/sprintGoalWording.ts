@@ -31,10 +31,12 @@ export function rewordGoal(theirs: string, value: string, audience = 'visitors',
   const lower = /^[A-Z][a-z]/.test(core) ? core.charAt(0).toLowerCase() + core.slice(1) : core;
   const bare = !GOAL_VERB.test(lower) && !GOAL_DETERMINED.test(lower);
   const stem = GOAL_VERB.test(lower) ? lower : `deliver ${bare ? 'the ' : ''}${lower}`;
-  const goal = already ? `Our goal is to ${stem}` : `Our goal is to ${stem} so that ${value}`;
+  // Already an outcome ("that the crew can live and work aboard"): keep it as it is, with no work named.
+  const outcome = /^that\s/i.test(lower);
+  const goal = outcome ? `Our goal is ${lower}` : already ? `Our goal is to ${stem}` : `Our goal is to ${stem} so that ${value}`;
   const notes: string[] = [];
   if (trimmed) notes.push('A Sprint Goal is one thing the whole team can commit to, so I kept the first of yours and left the rest for the Sprint Backlog.');
-  if (!already) notes.push('You named the work. A Goal names what the work is FOR, so I kept your words and added who it is for and why - that is the part the Review can judge.');
+  if (!already && !outcome) notes.push('You named the work. A Goal names what the work is FOR, so I kept your words and added who it is for and why - that is the part the Review can judge.');
   if (!notes.length) notes.push(`That was already a Goal: one outcome, and what it gives ${audience}. I have only tidied the opening so it reads as one sentence to agree to.`);
   return { goal, note: notes.join(' ') };
 }

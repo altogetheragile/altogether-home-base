@@ -25,8 +25,27 @@ describe('the three topics of Sprint Planning', () => {
     expect(next).toBeDisabled();
     fireEvent.click(screen.getAllByRole('radio')[0]);
     fireEvent.click(screen.getByRole('button', { name: /Word it for me/ }));
-    expect((screen.getByLabelText(/Sprint Goal, in your words/) as HTMLTextAreaElement).value).toMatch(/^Our goal is to .+ so that .+/);
+    const drafted = (screen.getByLabelText(/Sprint Goal, in your words/) as HTMLTextAreaElement).value;
+    expect(drafted).toMatch(/^Our goal is that .+/);
     expect(next).toBeEnabled();
+  });
+
+  it('drafts a Goal that names the outcome, never one Product Backlog item', () => {
+    // Al, 3 December 2026: "Our goal is to deliver the life support (1)..." capped the Sprint at one
+    // 13-point item when the team could do 36.
+    show();
+    const state = initialScrumState();
+    fireEvent.click(screen.getAllByRole('radio')[0]);
+    fireEvent.click(screen.getByRole('button', { name: /Word it for me/ }));
+    const drafted = (screen.getByLabelText(/Sprint Goal, in your words/) as HTMLTextAreaElement).value.toLowerCase();
+    for (const item of state.productBacklog) expect(drafted, item.title).not.toContain(item.title.toLowerCase());
+    // Rewording the draft leaves it alone: it is already an outcome.
+    fireEvent.click(screen.getByRole('button', { name: /Reword it for me/ }));
+    expect((screen.getByLabelText(/Sprint Goal, in your words/) as HTMLTextAreaElement).value.toLowerCase()).toBe(drafted);
+  });
+
+  it('says how much of the Product Backlog serves each outcome', () => {
+    for (const o of goalOptions(initialScrumState())) expect(o.items).toBeGreaterThan(0);
   });
 
   it('rewords a Goal that names the work, keeps the words, and says what it changed', () => {
