@@ -4,6 +4,7 @@ import { averageVelocity } from './config';
 import { Button } from '@/components/ui/button';
 import { Trophy, RotateCcw } from 'lucide-react';
 import { PRACTICE_INLINE } from './learning';
+import { colors, fonts } from '@/theme/colors';
 
 interface ScrumFinalProps {
   state: ScrumState;
@@ -27,7 +28,7 @@ export function ScrumFinal({ state, onReset }: ScrumFinalProps) {
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
           <Trophy className="h-8 w-8 text-primary" />
         </div>
-        <h1 className="text-3xl font-bold">{state.endReason === 'funding' ? 'The money ran out' : 'Product Goal achieved'}</h1>
+        <h1 className="text-4xl" style={{ color: colors.deepTeal, fontFamily: fonts.serif, fontWeight: 400 }}>{state.endReason === 'funding' ? 'The money ran out' : 'Product Goal achieved'}</h1>
         <p className="max-w-md text-sm text-muted-foreground">
           {state.endReason === 'funding'
             ? `There was not enough to fund another Sprint, so ${state.productOwner} stopped work toward the Product Goal. Missed Sprint Goals earn nothing; aim each Sprint at one outcome and forecast what the team can finish.`

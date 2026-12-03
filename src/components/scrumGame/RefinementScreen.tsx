@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { ChevronUp, ChevronDown, Scissors, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { ScrumDodEditor } from './ScrumDodEditor';
 import type { Criterion } from './types';
+import { colors, fonts } from '@/theme/colors';
 
 interface RefinementScreenProps {
   state: ScrumState;
@@ -45,7 +46,7 @@ export function RefinementScreen({ state, onSetDod, onSetSprintLength, onMoveSto
     <div className="mx-auto w-full max-w-3xl px-4 py-8 pb-28 space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold">Before the First Sprint</h1>
+          <h1 className="text-3xl" style={{ color: colors.deepTeal, fontFamily: fonts.serif, fontWeight: 400 }}>Before the First Sprint</h1>
           <p className="text-sm text-muted-foreground">
             Agree the Sprint length and the Definition of Done. A refined Product Backlog is <strong>not essential</strong> to
             start: you can refine a little here, or go straight to Sprint Planning and refine <strong>just enough</strong> there

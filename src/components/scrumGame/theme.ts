@@ -76,6 +76,8 @@ export interface ThemeConfig {
   valueLabel: string;
   /** Who the product is for, as the Sprint Goal wizard names them ("customers"). */
   audience?: string;
+  /** How the Increment's picture grows: a journey of screens, or parts stacked upward. */
+  picture?: 'journey' | 'stack';
   /** The Product Goal the backlog is ordered toward. */
   productGoal: string;
   /** The starting Definition of Done (editable in play). */
@@ -99,6 +101,7 @@ export const bookingTheme: ThemeConfig = {
   buildMetaphor: 'Build a booking experience customers love and trust',
   valueLabel: 'Customer value',
   audience: 'customers',
+  picture: 'journey',
   productGoal: 'Launch a booking experience customers love and trust.',
   definitionOfDone: [
     { id: 'dod-reviewed', label: 'Reviewed by someone else' },
@@ -198,6 +201,7 @@ export const missionTheme: ThemeConfig = {
   buildMetaphor: 'Build a spacecraft that reaches orbit',
   valueLabel: 'Mission value',
   audience: 'the crew',
+  picture: 'stack',
   productGoal: 'Launch a crewed spacecraft that safely reaches orbit.',
   definitionOfDone: [
     { id: 'dod-reviewed', label: 'Reviewed by another engineer' },
