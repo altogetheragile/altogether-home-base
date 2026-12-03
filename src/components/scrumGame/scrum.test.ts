@@ -13,8 +13,8 @@ import {
   availableStories, sprintStories, startStory, addToSprint,
   assignDev, unassignDev, setTeam, setDefinitionOfDone, benchedDevs, devsOnStory,
   clearImpediment, generateImpediment, generateChangeRequest, acceptChange, declineChange,
-  runSprintDay, runRemainingDays,
-  reviewSprint, startNextSprint, sprintGoalMet, forecastPoints, allForecastDone, judgeSprintGoal,
+  runSprintDay, runRemainingDays, runDay,
+  reviewSprint, startNextSprint, sprintGoalMet, forecastPoints, allForecastDone,
   devRoll, isSprintOver, deliveredPoints, incrementStories, sprintOutlook,
   productGoalTotalValue, productGoalDeliveredValue, productGoalProgress, productGoalReachable, endGame,
   sprintScore,
@@ -584,16 +584,16 @@ describe('impediments and the Scrum Master', () => {
     expect(days.some((x) => x === null)).toBe(true);
   });
 
-  it('a distraction always costs the team, and addressing it costs less than ignoring it', () => {
-    const s = swarm(planSprint(initialScrumState(), 'g', ['s2']), 's2'); // 21 pts, full swarm
-    const distraction = { id: 'imp-x', kind: 'distraction' as const, title: 't', detail: 'd', addressed: false };
-    const withImp = { ...s, currentImpediment: distraction };
-    const noImp = sprintStories(runSprintDay({ ...s, currentImpediment: null }), 1).find((x) => x.id === 's2')!.effortRemaining;
-    const remIgnored = sprintStories(runSprintDay(withImp), 1).find((x) => x.id === 's2')!.effortRemaining;
-    const remAddressed = sprintStories(runSprintDay(clearImpediment(withImp)), 1).find((x) => x.id === 's2')!.effortRemaining;
-    expect(remAddressed).toBeLessThan(remIgnored); // addressing burns more work than ignoring
-    expect(remAddressed).toBeGreaterThan(noImp); // ...but still costs vs no impediment at all
+  it('unblocking takes a Developer off building: rarely worth it for a distraction, worth it for a blocker', () => {
+    const s = planSprint(initialScrumState(), 'g', ['s2']); // 21 pts
+    const left = (st: typeof s) => sprintStories(st, 1).find((x) => x.id === 's2')!.effortRemaining;
+    const distraction = { ...s, currentImpediment: { id: 'imp-x', kind: 'distraction' as const, title: 't', detail: 'd', addressed: false } };
+    expect(left(runDay(distraction, 'swarm'))).toBeLessThanOrEqual(left(runDay(distraction, 'unblock')));
+    const blocker = { ...s, currentImpediment: { id: 'imp-y', kind: 'blocker' as const, title: 't', detail: 'd', addressed: false, daysToResolve: 1 } };
+    expect(left(runDay(blocker, 'unblock'))).toBeLessThan(left(runDay(blocker, 'swarm')));
+    expect(runDay(blocker, 'swarm').currentImpediment?.kind).toBe('blocker'); // a blocker stays until somebody unblocks it
   });
+
 
   it('an ignored blocker is a heavy drag (not a total freeze) and counts as unaddressed', () => {
     const s = swarm(planSprint(initialScrumState(), 'g', ['s2']), 's2');
@@ -642,17 +642,19 @@ describe('impediments and the Scrum Master', () => {
 });
 
 describe('review and retrospective', () => {
-  it('the Sprint Goal is the team\'s judgement at the Review, not a count of Done items', () => {
-    let s = swarm(planSprint(initialScrumState(), 'g', ['s3', 's2']), 's3');
+  it('the Product Owner judges the Sprint Goal by the value aimed at it, not by counting items', () => {
+    // A Goal aimed at "core": s3 (core, value 6) and s2 (core, value 10). Goal needs 75% of 16 = 12.
+    let s = swarm(planSprint(initialScrumState(), 'Customers can book with confidence', ['s3', 's2'], undefined, 'core'), 's3');
     s = runUntilDone(s, 's3');
-    expect(allForecastDone(s, 1)).toBe(false); // s2 is not Done...
     s = reviewSprint(s);
-    expect(sprintGoalMet(s, 1)).toBe(false); // ...and nothing is judged until the team says
-    s = judgeSprintGoal(s, true);
-    expect(sprintGoalMet(s, 1)).toBe(true); // met, with an item still undone
-    s = judgeSprintGoal(s, false);
-    expect(sprintGoalMet(s, 1)).toBe(false);
+    expect(sprintGoalMet(s, 1)).toBe(false); // 6 of 16 is not most of it
+    let t = planSprint(initialScrumState(), 'Customers can book with confidence', ['s3', 's1'], undefined, 'core');
+    t = swarm(t, 's3');
+    t = runUntilDone(t, 's3');
+    t = reviewSprint(t);
+    expect(sprintGoalMet(t, 1)).toBe(true); // s1 (discovery) is unfinished, but all the value aimed at the Goal is Done
   });
+
 
   it('keeps the forecast the team made, even after unfinished work is re-sized', () => {
     let s = planSprint(initialScrumState(), 'g', ['s3', 's2']); // 8 + 21
@@ -717,7 +719,7 @@ describe('day summary (dice reveal) and the Sprint scorecard', () => {
     // Clean: swarm a small story, clear impediments through to the Review.
     let good = swarm(planSprint(initialScrumState(), 'g', ['s3']), 's3');
     good = runUntilDone(good, 's3');
-    good = judgeSprintGoal(reviewSprint(good), true);
+    good = reviewSprint(good);
     const gScore = sprintScore(good, 1);
     expect(gScore.max).toBe(4);
     expect(gScore.stars).toBe(4);
@@ -726,7 +728,7 @@ describe('day summary (dice reveal) and the Sprint scorecard', () => {
     let bad = planSprint(initialScrumState(), 'g', ['s2']); // 21 pts
     bad = assignDev(bad, bad.team[0].id, 's2');
     while (bad.currentSprint && !isSprintOver(bad.currentSprint)) bad = runSprintDay(bad);
-    bad = judgeSprintGoal(reviewSprint(bad), false);
+    bad = reviewSprint(bad);
     const bScore = sprintScore(bad, 1);
     expect(bScore.items.find((i) => i.label === 'Sprint Goal met')!.ok).toBe(false);
     expect(bScore.stars).toBeLessThan(gScore.stars);

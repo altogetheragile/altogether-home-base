@@ -1,9 +1,10 @@
-import type { ScrumState, Sprint, Story, Developer, Impediment, ChangeRequest } from './types';
+import type { ScrumState, Sprint, Story, Developer, Impediment, ChangeRequest, DayMove } from './types';
 import {
   SPRINT_SEED, totalPoints, totalValue, improvementBonus,
   IMPEDIMENT_CHANCE, IMPEDIMENTS, IMPEDIMENT_EFFECT, BLOCKER_RESOLVE_DAYS,
   CHANGE_REQUEST_CHANCE, CHANGE_REQUESTS, PRODUCT_GOAL_THRESHOLD,
   SPLIT_MAP, isSplittable, REFINE_COST, FIBONACCI, nearestFib,
+  SPRINT_COST, GOAL_PAY, GOAL_SHARE, MOOD_SWING, EXPECTED_ROLL, storyReady,
 } from './config';
 import { ACTIVE_THEME, getTheme } from './theme';
 
@@ -48,7 +49,7 @@ export function setSprintLength(state: ScrumState, devDays: number): ScrumState 
   return { ...state, sprintLength: Math.max(1, Math.round(devDays)) };
 }
 
-export function planSprint(state: ScrumState, goal: string, storyIds: string[], devDays = state.sprintLength): ScrumState {
+export function planSprint(state: ScrumState, goal: string, storyIds: string[], devDays = state.sprintLength, goalTag?: string): ScrumState {
   const number = (state.currentSprint?.number ?? state.sprints.length) + 1;
   const committed = new Set(storyIds);
   const productBacklog: Story[] = state.productBacklog.map((s) =>
@@ -63,6 +64,7 @@ export function planSprint(state: ScrumState, goal: string, storyIds: string[], 
     day: 1,
     committedStoryIds: storyIds,
     forecastPoints: startPoints,
+    goalTag,
     status: 'active',
     burndown: [startPoints], // day 0: the full commitment
     impedimentsHit: 0,
@@ -79,6 +81,7 @@ export function planSprint(state: ScrumState, goal: string, storyIds: string[], 
     productBacklog,
     assignments: {},
     sprintLength: devDays, // remember the chosen length for the next Sprint
+    funding: state.funding - SPRINT_COST, // the organisation pays for the Sprint up front
     currentImpediment: generateImpediment(number, 1),
     changeRequest,
     // At most one mid-Sprint dilemma: an event card only if there's no change request.
@@ -556,39 +559,101 @@ export function runSprintDay(state: ScrumState): ScrumState {
   return { ...state, currentSprint: next, productBacklog, assignments, currentImpediment, lastDay, eventLesson: null };
 }
 
-/** Fast-forward the rest of the Sprint. The Scrum Master keeps the way clear as
- *  they go (each day's impediment is removed), so this is a safe way to skip the
- *  clicking once the plan is set - not a shortcut that ignores the team's blockers. */
+/** Fast-forward the rest of the Sprint with the team's usual move: unblock a blocker, otherwise
+ *  swarm. Each day the team re-plans, so nobody sits idle while work is left. */
+export const usualMove = (state: ScrumState): DayMove =>
+  state.currentImpediment?.kind === 'blocker' && !state.currentImpediment.addressed ? 'unblock' : 'swarm';
+
 export function runRemainingDays(state: ScrumState): ScrumState {
   let s = state;
   let guard = 0;
-  while (s.currentSprint && !isSprintOver(s.currentSprint) && guard++ < 200) {
-    if (s.currentImpediment && !s.currentImpediment.addressed) s = clearImpediment(s);
-    s = replanIdle(s);
-    s = runSprintDay(s);
-  }
+  while (s.currentSprint && !isSprintOver(s.currentSprint) && guard++ < 200) s = runDay(s, usualMove(s));
   return s;
 }
 
-/** The Developers re-plan each day: anyone on the bench joins the unfinished Sprint item nearest
- *  to Done. "Run remaining" used to leave people idle for the rest of the Sprint once their item
- *  was Done, so a team forecasting 34 delivered 13 (site review, 3 December 2026). */
-export function replanIdle(state: ScrumState): ScrumState {
+// ============= The day's move (3 December 2026) =============
+// One decision a day at the Daily Scrum. The Developers plan who does what themselves; the player
+// chooses what the team does with the day.
+//   swarm   - everyone builds, finishing the item nearest Done first.
+//   unblock - one Developer spends the day removing today's impediment; the rest build.
+//   refine  - one Developer readies the next item in the Product Backlog; the rest build.
+// Unblocking and refining each cost a Developer's day, so neither is always right.
+
+/** Who builds today, and on what: enough people on the item nearest Done to likely finish it,
+ *  then the next. A team that finishes things, rather than one that starts everything. */
+export function planDay(state: ScrumState, move: DayMove): ScrumState {
   const sprint = state.currentSprint;
   if (!sprint) return state;
-  const open = state.productBacklog
+  let s: ScrumState = { ...state, assignments: {} };
+  let builders = [...s.team];
+  if (move === 'unblock' && s.currentImpediment && !s.currentImpediment.addressed) {
+    builders = builders.slice(1);
+    s = { ...s, currentImpediment: { ...s.currentImpediment, addressed: true } };
+  }
+  if (move === 'refine' && refineNext(s) !== s) {
+    builders = builders.slice(1);
+    s = refineNext(s);
+  }
+  const open = s.productBacklog
     .filter((x) => x.sprintNumber === sprint.number && (x.status === 'todo' || x.status === 'doing'))
     .sort((a, b) => a.effortRemaining - b.effortRemaining);
-  if (open.length === 0) return state;
-  return benchedDevs(state).reduce((s, dev) => assignDev(s, dev.id, open[0].id), state);
+  let i = 0;
+  for (const item of open) {
+    for (let need = Math.ceil(item.effortRemaining / EXPECTED_ROLL); need > 0 && i < builders.length; need--) {
+      s = assignDev(s, builders[i++].id, item.id);
+    }
+  }
+  while (open.length > 0 && i < builders.length) s = assignDev(s, builders[i++].id, open[0].id);
+  return s;
 }
 
-/** The Scrum Team's call at the Review: was the Sprint Goal met? */
-export function judgeSprintGoal(state: ScrumState, met: boolean): ScrumState {
-  const sprint = state.currentSprint;
-  if (!sprint || state.phase !== 'review') return state;
-  return { ...state, currentSprint: { ...sprint, goalMet: met } };
+/** Run a day with the team's chosen move. */
+export function runDay(state: ScrumState, move: DayMove): ScrumState {
+  return runSprintDay(planDay(state, move));
 }
+
+/** The highest-ordered item that is not ready, sized and split until it is. The Developer doing it
+ *  is the day's cost, so no refinement load is charged on top. */
+export function refineNext(state: ScrumState): ScrumState {
+  const item = availableStories(state).find((x) => !storyReady(x));
+  if (!item) return state;
+  const load = state.currentSprint?.refinementLoad ?? 0;
+  let s = item.estimated ? state : estimateStory(state, item.id, estimateSuggestion(pokerHand(item, state.team)));
+  for (let guard = 0; guard < 6; guard++) {
+    const next = availableStories(s).find((x) => x.id === item.id || x.title.startsWith(item.title));
+    if (!next || storyReady(next) || !isSplittable(next.points)) break;
+    s = splitStory(s, next.id);
+  }
+  return s.currentSprint ? { ...s, currentSprint: { ...s.currentSprint, refinementLoad: load } } : s;
+}
+
+/** The outcomes the Product Owner offers as Sprint Goals: those the Ready items could serve. */
+export function goalOptions(state: ScrumState): { tag: string; outcome: string }[] {
+  const outcomes = getTheme(state.theme.id).tagOutcomes;
+  const tags = new Set(availableStories(state).filter(storyReady).flatMap((x) => x.tags ?? []));
+  return [...tags].filter((t) => outcomes[t]).map((t) => ({ tag: t, outcome: outcomes[t].charAt(0).toUpperCase() + outcomes[t].slice(1) }));
+}
+
+/** The Product Owner's judgement: the Goal is met when most of the value aimed at it is Done.
+ *  Scope can flex; an item or two short can still meet it. */
+export function goalMetByValue(state: ScrumState, sprintNumber: number): boolean {
+  const sprint = sprintByNumber(state, sprintNumber);
+  if (!sprint?.goalTag) return allForecastDone(state, sprintNumber);
+  const aimed = state.productBacklog.filter((x) => sprint.committedStoryIds.includes(x.id) && (x.tags ?? []).includes(sprint.goalTag!));
+  const total = totalValue(aimed);
+  if (total === 0) return false;
+  return totalValue(aimed.filter((x) => x.status === 'done')) >= GOAL_SHARE * total;
+}
+
+/** What the Review pays: the Goal, if met, adjusted by how the stakeholders feel. */
+export function reviewPay(goalMet: boolean, satisfaction: Record<string, number>): { goal: number; mood: number } {
+  const moods = Object.values(satisfaction);
+  const avg = moods.length ? moods.reduce((n, m) => n + m, 0) / moods.length : 50;
+  return { goal: goalMet ? GOAL_PAY : 0, mood: Math.round(((avg - 50) / 50) * MOOD_SWING) };
+}
+
+/** Whether the money will fund another Sprint. */
+export const canFundNextSprint = (state: ScrumState): boolean => state.funding >= SPRINT_COST;
 
 /** Points delivered - stories that reached Done (and so meet the Definition of
  *  Done) in a Sprint. This is the Increment, and what velocity is measured in. */
@@ -614,7 +679,7 @@ export function sprintScore(state: ScrumState, sprintNumber: number): SprintScor
   const ignored = sprint?.impedimentsIgnored ?? 0;
 
   const items: SprintScoreItem[] = [
-    { label: 'Sprint Goal met', ok: met, detail: sprint?.goalMet === undefined ? 'The team has not said yet' : met ? 'The team judged the Sprint Goal met' : 'The team judged the Sprint Goal missed' },
+    { label: 'Sprint Goal met', ok: met, detail: sprint?.goalMet === undefined ? 'Judged at the Review' : met ? `${state.productOwner} judged the Sprint Goal met` : `${state.productOwner} judged the Sprint Goal missed` },
     { label: 'Forecast held', ok: forecast > 0 && delivered >= forecast, detail: `${delivered} of ${forecast} forecast points Done` },
     { label: 'Impediments acted on', ok: ignored === 0, detail: ignored === 0 ? 'Every impediment was acted on' : `${ignored} impediment day(s) went unaddressed` },
     { label: 'Delivered value', ok: valueDelivered > 0, detail: `${valueDelivered} value delivered toward the Product Goal` },
@@ -639,6 +704,7 @@ export const forecastPoints = (state: ScrumState, sprintNumber: number): number 
  *  forecast reached Done" - that is the habit the 2020 Guide set out to break. */
 export const sprintGoalMet = (state: ScrumState, sprintNumber: number): boolean =>
   sprintByNumber(state, sprintNumber)?.goalMet === true;
+// Settled by the Product Owner at the Review (goalMetByValue), stored on the Sprint.
 
 /** Whether everything forecast into the Sprint is Done. A fact about the items, not the Goal. */
 export const allForecastDone = (state: ScrumState, sprintNumber: number): boolean => {
@@ -656,6 +722,9 @@ export function reviewSprint(state: ScrumState): ScrumState {
   const sprint = state.currentSprint;
   if (!sprint) return state;
   const velocityPts = deliveredPoints(state, sprint.number);
+  const goalMet = goalMetByValue(state, sprint.number);
+  const satisfaction = nextSatisfaction(state, sprint.number);
+  const pay = reviewPay(goalMet, satisfaction);
   // Unfinished work returns to the Product Backlog re-estimated to the work that
   // is LEFT (the team's re-forecast), not the original whole. Partial progress
   // still earns no velocity - only Done work does - but it isn't thrown away, so a
@@ -669,15 +738,16 @@ export function reviewSprint(state: ScrumState): ScrumState {
     ...state,
     phase: 'review',
     velocity: [...state.velocity, velocityPts],
-    currentSprint: { ...sprint, status: 'review' },
+    currentSprint: { ...sprint, status: 'review', goalMet, pay },
     productBacklog,
+    funding: state.funding + pay.goal + pay.mood,
     assignments: {},
     currentImpediment: null,
     changeRequest: null,
     currentEvent: null,
     eventLesson: null,
     lastDay: null,
-    satisfaction: nextSatisfaction(state, sprint.number),
+    satisfaction,
   };
 }
 
@@ -688,6 +758,17 @@ export function reviewSprint(state: ScrumState): ScrumState {
  *  Refinement step is a one-time bootstrap: just enough Backlog to start Sprint 1. */
 export function startNextSprint(state: ScrumState, improvement: string): ScrumState {
   const sprint = state.currentSprint;
+  // The organisation will not fund a Sprint the money cannot pay for: the game ends there.
+  if (!canFundNextSprint(state)) {
+    return {
+      ...state,
+      phase: 'final',
+      endReason: 'funding',
+      improvements: [...state.improvements, improvement],
+      sprints: sprint ? [...state.sprints, { ...sprint, status: 'done' as const }] : state.sprints,
+      currentSprint: null,
+    };
+  }
   return {
     ...state,
     phase: 'planning',
@@ -728,6 +809,7 @@ export function endGame(state: ScrumState): ScrumState {
   return {
     ...state,
     phase: 'final',
+    endReason: 'product-goal',
     sprints: sprint ? [...state.sprints, { ...sprint, status: 'done' as const }] : state.sprints,
     currentSprint: null,
   };

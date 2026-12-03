@@ -1,7 +1,8 @@
 import { useReducer, useCallback } from 'react';
 import type { ScrumState, ScrumAction } from './types';
 import { initialScrumState } from './config';
-import { planSprint, moveBacklogStory, splitStory, estimateStory, startStory, addToSprint, assignDev, unassignDev, setTeam, setDefinitionOfDone, clearImpediment, acceptChange, declineChange, chooseEvent, runSprintDay, runRemainingDays, reviewSprint, startNextSprint, endGame, setSprintLength, judgeSprintGoal } from './engine';
+import type { DayMove } from './types';
+import { planSprint, moveBacklogStory, splitStory, estimateStory, startStory, addToSprint, assignDev, unassignDev, setTeam, setDefinitionOfDone, clearImpediment, acceptChange, declineChange, chooseEvent, runRemainingDays, reviewSprint, startNextSprint, endGame, setSprintLength, runDay as runDayWith } from './engine';
 
 // The Sprint loop is built out slice by slice. Planning is live; daily execution,
 // Review and Retro follow.
@@ -26,7 +27,7 @@ function reducer(state: ScrumState, action: ScrumAction): ScrumState {
     case 'ESTIMATE_STORY':
       return estimateStory(state, action.storyId, action.points);
     case 'PLAN_SPRINT':
-      return planSprint(state, action.goal, action.storyIds, action.length);
+      return planSprint(state, action.goal, action.storyIds, action.length, action.goalTag);
     case 'START_STORY':
       return startStory(state, action.storyId);
     case 'ADD_TO_SPRINT':
@@ -44,11 +45,9 @@ function reducer(state: ScrumState, action: ScrumAction): ScrumState {
     case 'CHOOSE_EVENT':
       return chooseEvent(state, action.index);
     case 'RUN_SPRINT_DAY':
-      return runSprintDay(state);
+      return runDayWith(state, action.move);
     case 'RUN_TO_END':
       return runRemainingDays(state);
-    case 'JUDGE_GOAL':
-      return judgeSprintGoal(state, action.met);
     case 'REVIEW_SPRINT':
       return reviewSprint(state);
     case 'NEXT_SPRINT':
@@ -69,7 +68,7 @@ export function useScrumGame() {
   const setPhase = useCallback((phase: ScrumState['phase']) => dispatch({ type: 'SET_PHASE', phase }), []);
   const setSprintLength = useCallback((devDays: number) => dispatch({ type: 'SET_SPRINT_LENGTH', devDays }), []);
   const planSprintAction = useCallback(
-    (goal: string, storyIds: string[], length: number) => dispatch({ type: 'PLAN_SPRINT', goal, storyIds, length }),
+    (goal: string, storyIds: string[], length: number, goalTag?: string) => dispatch({ type: 'PLAN_SPRINT', goal, storyIds, length, goalTag }),
     [],
   );
   const moveStoryAction = useCallback((storyId: string, dir: 'up' | 'down') => dispatch({ type: 'MOVE_STORY', storyId, dir }), []);
@@ -85,10 +84,9 @@ export function useScrumGame() {
   const acceptChangeAction = useCallback(() => dispatch({ type: 'ACCEPT_CHANGE' }), []);
   const declineChangeAction = useCallback(() => dispatch({ type: 'DECLINE_CHANGE' }), []);
   const chooseEventAction = useCallback((index: number) => dispatch({ type: 'CHOOSE_EVENT', index }), []);
-  const runDay = useCallback(() => dispatch({ type: 'RUN_SPRINT_DAY' }), []);
+  const runDay = useCallback((move: DayMove) => dispatch({ type: 'RUN_SPRINT_DAY', move }), []);
   const runToEnd = useCallback(() => dispatch({ type: 'RUN_TO_END' }), []);
   const reviewSprintAction = useCallback(() => dispatch({ type: 'REVIEW_SPRINT' }), []);
-  const judgeGoal = useCallback((met: boolean) => dispatch({ type: 'JUDGE_GOAL', met }), []);
   const nextSprint = useCallback((improvement: string) => dispatch({ type: 'NEXT_SPRINT', improvement }), []);
   const endGameAction = useCallback(() => dispatch({ type: 'END_GAME' }), []);
   const reset = useCallback(() => dispatch({ type: 'RESET' }), []);
@@ -115,7 +113,6 @@ export function useScrumGame() {
     runDay,
     runToEnd,
     reviewSprint: reviewSprintAction,
-    judgeGoal,
     nextSprint,
     endGame: endGameAction,
     reset,

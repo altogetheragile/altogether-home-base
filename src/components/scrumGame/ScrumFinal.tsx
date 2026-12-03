@@ -27,8 +27,12 @@ export function ScrumFinal({ state, onReset }: ScrumFinalProps) {
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
           <Trophy className="h-8 w-8 text-primary" />
         </div>
-        <h1 className="text-3xl font-bold">Product Goal achieved</h1>
-        <p className="max-w-md text-sm text-muted-foreground">{state.productGoal}</p>
+        <h1 className="text-3xl font-bold">{state.endReason === 'funding' ? 'The money ran out' : 'Product Goal achieved'}</h1>
+        <p className="max-w-md text-sm text-muted-foreground">
+          {state.endReason === 'funding'
+            ? `There was not enough to fund another Sprint, so ${state.productOwner} stopped work toward the Product Goal. Missed Sprint Goals earn nothing; aim each Sprint at one outcome and forecast what the team can finish.`
+            : state.productGoal}
+        </p>
       </div>
 
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">

@@ -98,10 +98,15 @@ export interface Sprint {
    *  what is left when the Sprint ends, so adding them up again at the Review gave a smaller
    *  number than the one the team forecast (34 became 21). */
   forecastPoints?: number;
-  /** The team's judgement at the Review: was the Sprint Goal met? It is not "every item Done":
-   *  the Goal "provides flexibility in terms of the exact work needed to achieve it" (Scrum
-   *  Guide). Undefined until the team says. */
+  /** The outcome the Sprint Goal aims at: one of the theme's outcome tags, chosen at Planning
+   *  from those the Product Owner offers. */
+  goalTag?: string;
+  /** Whether the Sprint Goal was met, settled at the Review. Not "every item Done": the Goal
+   *  "provides flexibility in terms of the exact work needed to achieve it" (Scrum Guide). The
+   *  Product Owner judges it met when most of the value aimed at it is Done (goalMetByValue). */
   goalMet?: boolean;
+  /** What the Review paid: the Sprint Goal, and the stakeholders' mood (either way). */
+  pay?: { goal: number; mood: number };
   status: 'planning' | 'active' | 'review' | 'done';
   /** Points remaining at the end of each day played (for the burndown chart).
    *  burndown[0] is the start of the Sprint (full commitment). */
@@ -161,8 +166,16 @@ export type ScrumPhase =
   | 'retro'      // Retrospective: pick an improvement
   | 'final';     // wrap-up across Sprints
 
+/** What the team does with a day (the Daily Scrum's decision). */
+export type DayMove = 'swarm' | 'unblock' | 'refine';
+
 export interface ScrumState {
   phase: ScrumPhase;
+  /** Money to keep going. A Sprint costs SPRINT_COST; a met Sprint Goal pays; the stakeholders'
+   *  mood at the Review adjusts it. When it cannot fund the next Sprint, the game ends. */
+  funding: number;
+  /** Why the game ended, once it has. */
+  endReason?: 'product-goal' | 'funding';
   /** The Product Backlog's commitment: the longer-term objective every Sprint
    *  advances toward. */
   productGoal: string;
@@ -223,7 +236,7 @@ export type ScrumAction =
   | { type: 'MOVE_STORY'; storyId: string; dir: 'up' | 'down' }
   | { type: 'SPLIT_STORY'; storyId: string }
   | { type: 'ESTIMATE_STORY'; storyId: string; points: number }
-  | { type: 'PLAN_SPRINT'; goal: string; storyIds: string[]; length: number }
+  | { type: 'PLAN_SPRINT'; goal: string; storyIds: string[]; length: number; goalTag?: string }
   | { type: 'START_STORY'; storyId: string }
   | { type: 'ADD_TO_SPRINT'; storyId: string }
   | { type: 'ASSIGN_DEV'; devId: string; storyId: string }
@@ -232,7 +245,7 @@ export type ScrumAction =
   | { type: 'ACCEPT_CHANGE' }
   | { type: 'DECLINE_CHANGE' }
   | { type: 'CHOOSE_EVENT'; index: number }
-  | { type: 'RUN_SPRINT_DAY' }
+  | { type: 'RUN_SPRINT_DAY'; move: DayMove }
   | { type: 'RUN_TO_END' }
   | { type: 'REVIEW_SPRINT' }
   | { type: 'JUDGE_GOAL'; met: boolean }

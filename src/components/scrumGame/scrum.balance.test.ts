@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { initialScrumState, sprintCapacity } from './config';
 import {
-  planSprint, sprintStories, assignDev, clearImpediment, runSprintDay, isSprintOver,
+  planSprint, isSprintOver, runDay, usualMove,
   deliveredPoints, reviewSprint, allForecastDone, estimateStory,
 } from './engine';
 import type { ScrumState } from './types';
@@ -19,14 +19,8 @@ const estimateAllAccurately = (s: ScrumState): ScrumState =>
 function playSprintSwarm(state: ScrumState, clearImp: boolean): { delivered: number; met: boolean } {
   let s = state;
   const n = s.currentSprint!.number;
-  while (s.currentSprint && !isSprintOver(s.currentSprint)) {
-    if (clearImp) s = clearImpediment(s);
-    const target = sprintStories(s, n)
-      .filter((x) => x.status !== 'done')
-      .sort((a, b) => a.effortRemaining - b.effortRemaining)[0];
-    if (target) for (const d of s.team) s = assignDev(s, d.id, target.id);
-    s = runSprintDay(s);
-  }
+  // Unblocking costs a Developer's day now (the daily move), so "clearing" means unblocking blockers.
+  while (s.currentSprint && !isSprintOver(s.currentSprint)) s = runDay(s, clearImp ? usualMove(s) : 'swarm');
   const delivered = deliveredPoints(s, n);
   s = reviewSprint(s);
   return { delivered, met: allForecastDone(s, n) }; // the forecast all Done (the Goal itself is the team's call)
@@ -52,8 +46,11 @@ describe('balance: the 2-week Sprint has teeth', () => {
     expect(right.delivered).toBeGreaterThanOrEqual(cap * 0.7);
   });
 
-  it('an over-commitment (~1.6x capacity) misses, even with good play', () => {
-    const over = playSprintSwarm(planSprint(base, 'over', commitUpTo(base, Math.round(cap * 1.6))), true);
+  // The first-Sprint capacity is a cautious guess (36 here) and a team planning its own day does
+  // about 50, so "over" means well beyond that. Over-forecasting against real velocity is held by
+  // theGameRewardsWhatItTeaches.test.ts.
+  it('forecasting far beyond what the team can do misses, even with good play', () => {
+    const over = playSprintSwarm(planSprint(base, 'over', commitUpTo(base, Math.round(cap * 2.5))), true);
     expect(over.met).toBe(false);
   });
 

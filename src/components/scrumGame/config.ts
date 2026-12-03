@@ -171,8 +171,24 @@ export function initialScrumState(themeId: string = ACTIVE_THEME.id): ScrumState
     sprintLength: SPRINT_LENGTH,
     theme: { id: theme.id, name: theme.name, buildMetaphor: theme.buildMetaphor, valueLabel: theme.valueLabel },
     satisfaction: Object.fromEntries(theme.stakeholders.map((s) => [s.id, STAKEHOLDER_START])),
+    funding: FUNDING_START,
   };
 }
+
+// ============= Funding (3 December 2026) =============
+// The organisation funds the product a Sprint at a time. A Sprint costs money; a met Sprint Goal
+// earns it; the stakeholders' mood at the Review adjusts it. Run out and the game ends. The numbers
+// come from the play test (theGameRewardsWhatItTeaches.test.ts): good play pays its way, steady
+// over-forecasting does not, and one bad Sprint does not end the game.
+export const FUNDING_START = 300;
+export const SPRINT_COST = 100;
+export const GOAL_PAY = 100;
+/** The Product Owner judges the Sprint Goal met when this share of the value aimed at it is Done. */
+export const GOAL_SHARE = 0.75;
+/** The stakeholders' average mood moves the pay by up to this much either way. */
+export const MOOD_SWING = 30;
+/** What one Developer adds in a day, on average: the dice are 1 or 2. Used to plan the day. */
+export const EXPECTED_ROLL = 1.5;
 
 /** Every stakeholder starts neutral. */
 export const STAKEHOLDER_START = 50;
@@ -265,14 +281,17 @@ export const IMPEDIMENT_CHANCE = 0.4;
  *  disruption before it is resolved) - clearing mitigates the hit, it does not
  *  erase it. Ignoring it costs far more. */
 export const IMPEDIMENT_EFFECT: Record<Impediment['kind'], { addressed: number; ignored: number }> = {
-  distraction: { addressed: 0.85, ignored: 0.5 }, // lose 15% handled, 50% ignored
-  blocker: { addressed: 0.6, ignored: 0.25 }, // lose 40% handled, 75% ignored (a heavy drag, not a total freeze)
+  // Unblocking takes a Developer off building for the day, so it must be worth it. A distraction
+  // costs little ignored, so pushing on is usually right; a blocker costs most of the day and
+  // stays until somebody unblocks it.
+  distraction: { addressed: 1, ignored: 0.85 },
+  blocker: { addressed: 0.85, ignored: 0.3 },
 };
 
 /** How many escalated days it takes the Scrum Master to clear a blocker. It keeps
  *  costing (the mitigated amount) each of those days; ignoring it does not count
  *  down. */
-export const BLOCKER_RESOLVE_DAYS = 2;
+export const BLOCKER_RESOLVE_DAYS = 1;
 
 /** The pool of impediments the Daily Scrum can surface. Deliberately team-level
  *  (no single story to blame) so the lesson is about the Scrum Master clearing

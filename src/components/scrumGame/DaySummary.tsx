@@ -42,8 +42,8 @@ export function DaySummary({ state }: DaySummaryProps) {
             <span className={cn('flex items-center gap-1 text-[11px]', addressed ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-400')}>
               <AlertTriangle className="h-3.5 w-3.5" />
               {label} cost ~{lost}% today{addressed
-                ? kind === 'blocker' ? ' (being escalated)' : ' (handled)'
-                : kind === 'blocker' ? ' - escalate it, or it lingers' : ' - a one-day interruption, now passed'}
+                ? kind === 'blocker' ? ' (being unblocked)' : ' (handled)'
+                : kind === 'blocker' ? ' - unblock it, or it stays' : ' - a one-day interruption, now passed'}
             </span>
           );
         })()}
