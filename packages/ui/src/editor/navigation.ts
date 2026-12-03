@@ -146,6 +146,12 @@ export const navigationRegistry: CopyRegistry = {
       "path": "show_flow_game",
       "group": "Inside Resources"
     },
+    "nav.scrum_on_one_page": {
+      "value": "Scrum on One Page",
+      "label": "Scrum on One Page link",
+      "hint": "Inside the Resources drop-down. Shown whenever Resources is.",
+      "group": "Inside Resources"
+    },
     "nav.reading_list": {
       "value": "Reading List",
       "label": "Reading list link",

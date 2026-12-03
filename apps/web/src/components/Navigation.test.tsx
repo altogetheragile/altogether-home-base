@@ -80,3 +80,18 @@ describe('Coaching Studio under Resources', () => {
     expect(links()).toHaveLength(0);
   });
 });
+
+// Scrum on One Page in Resources (3 December 2026): it has no switch of its own, so it shows
+// whenever the Resources menu does.
+describe('Scrum on One Page under Resources', () => {
+  it('is there by default, linking to the public board', () => {
+    render(<Navigation settings={{} as SiteSettings} />);
+    fireEvent.click(screen.getByRole('button', { name: /Resources/ }));
+    expect(screen.getAllByRole('link', { name: 'Scrum on One Page' })[0]).toHaveAttribute('href', '/scrum-on-one-page');
+  });
+
+  it('goes with the Resources menu when that is switched off', () => {
+    render(<Navigation settings={{ show_resources: false } as SiteSettings} />);
+    expect(screen.queryAllByRole('link', { name: 'Scrum on One Page' })).toHaveLength(0);
+  });
+});
