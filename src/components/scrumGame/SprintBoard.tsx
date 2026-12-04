@@ -92,7 +92,10 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
   // already Done (finishing early is a good outcome, not a dead end).
   const workLeft = todo.length + doing.length > 0;
   const canReview = over || !workLeft;
-  // The bench and cards only take assignments while the timebox is still open.
+  // The bench and cards only take assignments while the timebox is still open. Finished work can
+  // still go to Done after it closes: it was built inside the Sprint. Al, 4 December 2026, after
+  // Day 9 finished Telemetry: "Telemetry is done but I cannot move it". The dice had said "Move it
+  // to Done" and the locked board refused.
   const locked = over;
 
   // One contextual coaching point for whatever the board is currently about.
@@ -112,12 +115,15 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
   const onDragEnd = (e: DragEndEvent) => {
     const from = String(e.active.id);
     const to = e.over ? String(e.over.id) : null;
-    if (!to || locked) return;
-    if (from.startsWith('dev:')) place(from.slice(4), to);
-    else if (from.startsWith('card:') && (to === 'col:done' || done.some((x) => `card:${x.id}` === to))) {
+    if (!to) return;
+    if (from.startsWith('card:') && (to === 'col:done' || done.some((x) => `card:${x.id}` === to))) {
       const id = from.slice(5);
       if (doing.some((x) => x.id === id && isBuilt(x))) finish(id);
-    } else if (from.startsWith('card:') && (to === 'col:doing' || to.startsWith('card:'))) {
+      return;
+    }
+    if (locked) return;
+    if (from.startsWith('dev:')) place(from.slice(4), to);
+    else if (from.startsWith('card:') && (to === 'col:doing' || to.startsWith('card:'))) {
       const id = from.slice(5);
       if (to === 'col:doing' || doing.some((x) => `card:${x.id}` === to)) onStartStory(id);
     } else if (from.startsWith('pbi:') && to.startsWith('pbi:')) {
@@ -155,12 +161,12 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
   });
   const followPlan = (id: string) => planFor(id).filter((p) => !p.here && !p.elsewhere).forEach((p) => onAssignDev(p.id, id));
   const card = (s: (typeof stories)[number]) => (
-    <BoardCard key={s.id} s={s} devs={s.status === 'done' ? null : on(s.id)} draggable={(s.status === 'todo' || isBuilt(s)) && !locked}
+    <BoardCard key={s.id} s={s} devs={s.status === 'done' ? null : on(s.id)} draggable={(s.status === 'todo' && !locked) || (s.status === 'doing' && isBuilt(s))}
       chosen={!!chosenDev} onTap={() => tapPlace(`card:${s.id}`)}
       plan={s.status === 'done' ? undefined : planFor(s.id)}
       onPlace={locked ? undefined : (devId) => onAssignDev(devId, s.id)}
       onUsePlan={locked ? undefined : () => followPlan(s.id)}
-      onDone={isBuilt(s) && !locked ? () => finish(s.id) : undefined} />
+      onDone={s.status === 'doing' && isBuilt(s) ? () => finish(s.id) : undefined} />
   );
 
   return (
