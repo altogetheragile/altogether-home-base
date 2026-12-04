@@ -203,6 +203,20 @@ const ROCKET_ORDER = ['engine', 'fuel', 'heatShield', 'power', 'lifeSupport', 'c
 
 const genericPart = { h: 14, draw: () => body(14) };
 
+/** Short names for the labels beside the rocket; the full title is in each part's tooltip. */
+const LABEL: Record<string, string> = {
+  engine: 'Main engine', fuel: 'Fuel system', heatShield: 'Heat shield', power: 'Solar power',
+  lifeSupport: 'Life support', comms: 'Comms array', telemetry: 'Telemetry', guidance: 'Guidance',
+  flightComputer: 'Computer', payload: 'Payload', docking: 'Docking', abort: 'Abort tower',
+};
+const shortLabel = (s: Story) => LABEL[s.visualKey ?? ''] ?? (s.title.length > 14 ? `${s.title.slice(0, 13)}…` : s.title);
+
+// The labels sit either side of the rocket, outside the solar wings (which reach 49 from the centre).
+const VB_LEFT = -68;
+const VB_WIDTH = 256;
+const LABEL_GAP = 12; // the least room between two labels on one side
+const WING = 49;
+
 const PAD_TOP = 24; // room for the escape tower and aerials
 const PAD_BOTTOM = 34; // room for the fins and the flame
 
@@ -213,8 +227,24 @@ function Rocket({ done, latestId, width }: { done: Story[]; latestId?: string; w
   const height = total + PAD_TOP + PAD_BOTTOM;
   // Bottom up: the first part's foot sits above the flame, each next part on top of the last.
   const tops = parts.reduce<number[]>((acc, s, i) => [...acc, (i ? acc[i - 1] : height - PAD_BOTTOM) - (ROCKET[s.visualKey ?? ''] ?? genericPart).h], []);
+  // Labels alternate sides, at each part's middle, nudged apart so none overlap.
+  const labels = parts.map((s, i) => {
+    const h = (ROCKET[s.visualKey ?? ''] ?? genericPart).h;
+    const side = i % 2 === 0 ? -1 : 1;
+    const reach = s.visualKey === 'power' ? WING : BW / 2;
+    return { s, side, anchorX: CX + side * reach, anchorY: tops[i] + (s.visualKey === 'fuel' ? 14 : h / 2), y: 0 };
+  });
+  for (const side of [-1, 1]) {
+    let last = -Infinity;
+    for (const l of labels.filter((x) => x.side === side).sort((a, b) => a.anchorY - b.anchorY)) {
+      l.y = Math.max(l.anchorY, last + LABEL_GAP);
+      last = l.y;
+    }
+  }
+  const textX = (side: number) => CX + side * (WING + 6);
+  const lowest = Math.max(height, ...labels.map((l) => l.y + 6));
   return (
-    <svg viewBox={`0 0 120 ${height}`} width={width} height={(width / 120) * height} role="img"
+    <svg viewBox={`${VB_LEFT} 0 ${VB_WIDTH} ${lowest}`} width={width} height={(width / VB_WIDTH) * lowest} role="img"
       aria-label={`A rocket with ${parts.map((s) => s.title).join(', ')}`} className="mx-auto block overflow-visible">
       <defs>
         <linearGradient id="kestrel-hull" x1="0" x2="1" y1="0" y2="0">
@@ -236,6 +266,21 @@ function Rocket({ done, latestId, width }: { done: Story[]; latestId?: string; w
               <title>{s.title}</title>
               {part.draw()}
             </g>
+          </g>
+        );
+      })}
+      {labels.map(({ s, side, anchorX, anchorY, y }) => {
+        const latest = s.id === latestId;
+        const tx = textX(side);
+        return (
+          <g key={`label-${s.id}`} data-label={s.visualKey} className={cn(latest && 'motion-safe:animate-in motion-safe:fade-in motion-safe:duration-700')}>
+            <polyline points={`${anchorX},${anchorY} ${anchorX + side * 4},${anchorY} ${tx - side * 6},${y} ${tx - side * 2},${y}`}
+              fill="none" stroke={C.ink} strokeWidth={0.6} opacity={0.45} />
+            <circle cx={anchorX} cy={anchorY} r={1.2} fill={latest ? C.orange : C.ink} />
+            <text x={tx} y={y} dominantBaseline="middle" textAnchor={side < 0 ? 'end' : 'start'} fontSize={10}
+              fontWeight={latest ? 700 : 500} fill={C.ink}>
+              {latest && <tspan fill={C.orange}>{side < 0 ? '' : '● '}</tspan>}{shortLabel(s)}{latest && side < 0 && <tspan fill={C.orange}> ●</tspan>}
+            </text>
           </g>
         );
       })}
@@ -422,7 +467,7 @@ export function BuildCanvas({ state, compact }: BuildCanvasProps) {
           </p>
         ) : stack ? (
           <>
-            <Rocket done={done} latestId={latestId} width={compact ? 150 : 200} />
+            <Rocket done={done} latestId={latestId} width={compact ? 250 : 340} />
             <div className="mt-1 h-1 rounded-full bg-[hsl(var(--aa-deep-teal-hsl)/0.25)]" aria-hidden />
           </>
         ) : (
