@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { THEMES } from './theme';
+import { ElevatorPitch } from './ElevatorPitch';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ScrumBoard } from '@/components/zooGame/board/ScrumBoard';
@@ -90,6 +91,8 @@ export function ScrumIntro({ onStart }: ScrumIntroProps) {
       <div className="w-full max-w-2xl rounded-lg border border-primary/30 bg-primary/5 px-5 py-3 text-left">
         <div className="text-[11px] font-semibold uppercase tracking-wide text-primary">Product Goal</div>
         <p className="text-sm font-medium">{theme.productGoal}</p>
+        <div className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-primary">The Elevator Pitch <span className="font-normal normal-case tracking-normal text-muted-foreground">(Geoffrey Moore)</span></div>
+        <ElevatorPitch pitch={theme.pitch} />
       </div>
 
       <Button size="lg" onClick={() => onStart(themeId)} className="px-8 py-6 text-lg">
