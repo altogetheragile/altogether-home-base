@@ -247,6 +247,7 @@ export type ScrumAction =
   | { type: 'SET_TEAM'; team: Developer[] }
   | { type: 'SET_DOD'; dod: Criterion[] }
   | { type: 'MOVE_STORY'; storyId: string; dir: 'up' | 'down' }
+  | { type: 'MOVE_TO_DONE'; storyId: string }
   | { type: 'SPLIT_STORY'; storyId: string }
   | { type: 'ESTIMATE_STORY'; storyId: string; points: number }
   | { type: 'PLAN_SPRINT'; goal: string; storyIds: string[]; length: number; goalItemIds?: string[]; people?: Record<string, string[]> }

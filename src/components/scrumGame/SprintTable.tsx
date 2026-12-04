@@ -115,13 +115,18 @@ export function RefineSpot({ next, devs, chosen, onTap }: { next: string | null;
   );
 }
 
-export function BoardCard({ s, devs, draggable, chosen, onTap }: {
+export function BoardCard({ s, devs, draggable, chosen, onTap, planned, onDone }: {
   s: Story; devs: ReactNode; draggable: boolean; chosen: boolean; onTap: () => void;
+  /** Topic three's plan for a To Do card: who the team said would work on it. A guide only. */
+  planned?: string[];
+  /** A built card: move it to Done (drag, or this button). */
+  onDone?: () => void;
 }) {
   const drag = useDraggable({ id: `card:${s.id}`, disabled: !draggable });
   const drop = useDroppable({ id: `card:${s.id}`, disabled: s.status === 'done' });
   const worked = s.points - s.effortRemaining;
-  const active = chosen && s.status !== 'done';
+  const built = s.status === 'doing' && s.effortRemaining === 0;
+  const active = chosen && s.status !== 'done' && !built;
   return (
     <div
       ref={(n) => { drag.setNodeRef(n); drop.setNodeRef(n); }}
@@ -146,6 +151,17 @@ export function BoardCard({ s, devs, draggable, chosen, onTap }: {
       {s.status === 'doing' && (
         <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
           <div className="h-full rounded-full bg-primary" style={{ width: `${(worked / s.points) * 100}%` }} />
+        </div>
+      )}
+      {planned && planned.length > 0 && <p className="mt-1 text-[11px] text-muted-foreground">Planned: {planned.join(', ')}</p>}
+      {built && (
+        <div className="mt-1.5 flex items-center justify-between gap-2 rounded bg-primary/10 px-2 py-1">
+          <span className="text-[11px] font-semibold">Ready for Done</span>
+          {onDone && (
+            <Button size="sm" className="h-6 px-2 text-[11px] text-[hsl(var(--primary-foreground))]" onClick={(e) => { e.stopPropagation(); onDone(); }} onPointerDown={(e) => e.stopPropagation()}>
+              Move to Done
+            </Button>
+          )}
         </div>
       )}
       <div className="mt-1.5 flex flex-wrap items-center gap-1">{devs}</div>
