@@ -505,3 +505,22 @@
     transition: padding-right 160ms ease;
   }
 }
+
+/* ============= The Scrum game's impediment alarm (4 December 2026) =============
+   Al: "This is basically invisible - very easy to miss. Can it be dramatic? Maybe add a flashing
+   police light?" Two halves of a beacon swap once a second: two changes a second, well under the
+   three a second WCAG 2.3.1 allows. With reduced motion the light holds still, both halves lit. */
+@keyframes aa-beacon {
+  0%, 49.9% { opacity: 1; }
+  50%, 100% { opacity: 0.15; }
+}
+.aa-beacon-a { animation: aa-beacon 1s steps(1, end) infinite; }
+.aa-beacon-b { animation: aa-beacon 1s steps(1, end) infinite; animation-delay: -0.5s; }
+@keyframes aa-alarm-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(225 29 72 / 0.45); }
+  50% { box-shadow: 0 0 0 7px rgb(225 29 72 / 0); }
+}
+.aa-alarm-glow { animation: aa-alarm-glow 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .aa-beacon-a, .aa-beacon-b, .aa-alarm-glow { animation: none; }
+}

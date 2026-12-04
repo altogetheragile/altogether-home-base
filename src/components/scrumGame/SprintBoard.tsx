@@ -5,8 +5,8 @@ import {
 import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors, pointerWithin, type DragEndEvent } from '@dnd-kit/core';
 import type { ScrumState, Developer } from './types';
 import { sprintStories, availableStories, isSprintOver, deliveredPoints, forecastPoints, changeRequestDue, eventDue, currentEventCard, benchedDevs, UNBLOCK_SLOT, REFINE_SLOT, isBuilt, isSlot } from './engine';
-import { storyReady } from './config';
-import { Hat, DevChip, Spot, ImpedimentSpot, RefineSpot, BoardCard, BoardColumn, type PlannedPerson } from './SprintTable';
+import { storyReady, IMPEDIMENT_EFFECT } from './config';
+import { Hat, DevChip, Spot, ImpedimentSpot, RefineSpot, BoardCard, BoardColumn, PoliceLight, type PlannedPerson } from './SprintTable';
 import { ChangeRequestPanel } from './ChangeRequestPanel';
 import { EventCardPanel } from './EventCardPanel';
 import { DaySummary } from './DaySummary';
@@ -215,6 +215,21 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
       {/* The Daily Scrum: the Developers inspect progress toward the Sprint Goal and choose the
           day's move. They plan who does what themselves. */}
       {!canReview && <DailyScrum state={state} />}
+
+      {/* The alarm: an impediment costing the team today is said across the top of the board too,
+          so it is not missed in the rail. It goes quiet once someone is on it. */}
+      {!canReview && imp && !imp.addressed && (
+        <div role="alert" className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border-2 px-3 py-2',
+          imp.kind === 'blocker' ? 'aa-alarm-glow border-rose-500 bg-rose-50 dark:bg-rose-950/40' : 'border-amber-400 bg-amber-50 dark:bg-amber-950/30')}>
+          <PoliceLight kind={imp.kind} on className="h-10 w-12" />
+          <strong className={cn('text-sm uppercase tracking-wide', imp.kind === 'blocker' ? 'text-rose-700 dark:text-rose-300' : 'text-amber-800 dark:text-amber-300')}>
+            {imp.kind === 'blocker' ? 'Blocker' : 'Distraction'}: {imp.title}
+          </strong>
+          <span className="text-xs font-medium">
+            Costs {Math.round((1 - IMPEDIMENT_EFFECT[imp.kind].ignored) * 100)}% of today unless someone deals with it. Put a Developer on it{imp.kind === 'blocker' ? ', or escalate it as the Scrum Master' : ''}, in the Developers' panel.
+          </span>
+        </div>
+      )}
 
       {/* ...the Product Owner may raise a change request to decide on together... */}
       {!canReview && changeRequestDue(state) && state.changeRequest && (
