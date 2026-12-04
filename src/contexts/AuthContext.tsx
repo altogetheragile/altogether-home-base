@@ -1,3 +1,4 @@
+import { confirmUrl } from '@/lib/auth/authLinks';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -61,7 +62,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const signUp = async (email: string, password: string, fullName?: string, username?: string) => {
-    const redirectUrl = `${window.location.origin}/`;
+    // The confirmation link lands on /auth/confirm, which signs the member in and welcomes them.
+    // It used to be the home page, and the link was sent to the password reset form.
+    const redirectUrl = confirmUrl();
 
     // Ensure clean state before attempting sign-up
     // Intentionally silent — pre-auth cleanup failure is non-critical

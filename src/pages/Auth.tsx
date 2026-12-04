@@ -14,6 +14,7 @@ import Footer from "@/components/Footer";
 import { useEffect } from "react";
 import { getFriendlyAuthError } from "@/utils/authErrors";
 import { supabase } from "@/integrations/supabase/client";
+import { confirmUrl, resetUrl } from "@/lib/auth/authLinks";
 import { cleanupAuthState } from "@/utils/authCleanup";
 import type { Factor } from "@supabase/auth-js";
 import type { MfaAuthError } from "@/types/supabaseMfa";
@@ -25,6 +26,10 @@ const Auth = () => {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
+  // After Sign Up: the address the confirmation went to. The form gives way to a message that stays
+  // on screen; a toast that faded was the only sign anything had happened.
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [resent, setResent] = useState(false);
 
   // MFA state
   const [mfaRequired, setMfaRequired] = useState(false);
@@ -297,7 +302,7 @@ useEffect(() => {
       return;
     }
     try {
-      const redirectTo = `${window.location.origin}/auth/reset`;
+      const redirectTo = resetUrl();
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
       if (error) {
         const friendly = getFriendlyAuthError(error, 'sign-in');
@@ -340,10 +345,8 @@ useEffect(() => {
           variant: friendly.variant,
         });
       } else {
-        toast({
-          title: "Account created!",
-          description: "Please check your email to verify your account.",
-        });
+        setSentTo(email);
+        setResent(false);
       }
     } catch (err) {
       const friendly = getFriendlyAuthError(err, 'sign-up');
@@ -459,6 +462,27 @@ useEffect(() => {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
+                  {sentTo ? (
+                    <div role="status" className="space-y-3" data-testid="check-your-email">
+                      <p className="text-base font-semibold">Check your email</p>
+                      <p className="text-sm text-muted-foreground">
+                        We have sent a confirmation link to <strong className="text-foreground">{sentTo}</strong>.
+                        Open it in this browser to confirm your account and sign in. It can take a minute or two to arrive;
+                        check your spam folder if it does not.
+                      </p>
+                      {resent && <p className="text-sm">A new link is on its way.</p>}
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="button" variant="outline" disabled={loading} onClick={async () => {
+                          setLoading(true);
+                          const { error } = await supabase.auth.resend({ type: 'signup', email: sentTo, options: { emailRedirectTo: confirmUrl() } });
+                          setLoading(false);
+                          if (error) toast({ title: "Could not send it again", description: "Wait a minute, then try again.", variant: "destructive" });
+                          else setResent(true);
+                        }}>Send it again</Button>
+                        <Button type="button" variant="ghost" onClick={() => setSentTo(null)}>Use a different email</Button>
+                      </div>
+                    </div>
+                  ) : (
                   <form onSubmit={handleSignUp} className="space-y-4" data-testid="sign-up-form">
                     <div className="space-y-2">
                       <Label htmlFor="fullName">Full Name</Label>
@@ -503,6 +527,7 @@ useEffect(() => {
                       {loading ? "Creating account..." : "Sign Up"}
                     </Button>
                   </form>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>

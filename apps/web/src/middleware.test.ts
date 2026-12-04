@@ -27,17 +27,26 @@ const { middleware } = await import('./middleware');
 const go = (url: string) => middleware(new NextRequest(new URL(url, 'https://altogetheragile.com')));
 
 describe('an auth link that lands on the Site', () => {
-  it('is sent to the form, with its code', async () => {
+  // 4 December 2026: every code used to go to /auth/reset, and a sign-up confirmation that fell back
+  // to the Site URL asked a new member to set a new password. A code cannot say which kind it is;
+  // /auth/confirm asks the Supabase client, and sends a reset on to the form.
+  it('sends Supabase\u2019s "link expired" reply to /auth/confirm, which explains it', async () => {
+    const to = new URL((await go('/?error=access_denied&error_code=otp_expired')).headers.get('location')!);
+    expect(to.pathname).toBe('/auth/confirm');
+    expect(to.searchParams.get('error_code')).toBe('otp_expired');
+  });
+
+  it('is sent to /auth/confirm, with its code', async () => {
     const res = await go('/?code=5b1e0457-5389-4b3b-b3ac-21dd09821467');
     expect(res.status, 'not a redirect').toBe(307);
     const to = new URL(res.headers.get('location')!);
-    expect(to.pathname).toBe('/auth/reset');
+    expect(to.pathname).toBe('/auth/confirm');
     expect(to.searchParams.get('code')).toBe('5b1e0457-5389-4b3b-b3ac-21dd09821467');
   });
 
   it('carries the older recovery shape too', async () => {
     const to = new URL((await go('/?token_hash=abc&type=recovery')).headers.get('location')!);
-    expect(to.pathname).toBe('/auth/reset');
+    expect(to.pathname).toBe('/auth/confirm');
     expect(to.searchParams.get('token_hash')).toBe('abc');
     expect(to.searchParams.get('type')).toBe('recovery');
   });

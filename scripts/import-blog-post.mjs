@@ -301,7 +301,7 @@ async function main() {
 
   // Add byline at the top
   const author = fm.author || 'Alun Davies-Baker';
-  const byline = `<p class="byline">By ${author}, AltogetherAgile</p>`;
+  const byline = `<p class="byline">By ${author}, Altogether Agile</p>`;
 
   // Wrap in post-body div with styles
   const fullHtml = `${POST_STYLES}\n\n<div class="post-body">\n\n${byline}\n\n${htmlBody}\n\n</div>`;

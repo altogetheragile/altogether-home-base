@@ -35,6 +35,15 @@ const Dashboard = () => {
           </p>
         </div>
 
+        {/* Arriving from the confirmation email (/auth/confirm). */}
+        {searchParams.get('welcome') === '1' && (
+          <div role="status" className="mb-6 flex items-start justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
+            <p><strong>Welcome to Altogether Agile.</strong> Your email is confirmed and you are signed in.</p>
+            <button type="button" className="shrink-0 text-muted-foreground hover:text-foreground" aria-label="Dismiss"
+              onClick={() => { const next = new URLSearchParams(searchParams); next.delete('welcome'); setSearchParams(next, { replace: true }); }}>×</button>
+          </div>
+        )}
+
         {/* Main Content - Tabs */}
         <Tabs value={tab} onValueChange={(v) => { const next = new URLSearchParams(searchParams); if (v === 'overview') next.delete('tab'); else next.set('tab', v); setSearchParams(next, { replace: true }); }} className="mt-8">
           <TabsList className="grid w-full max-w-2xl grid-cols-4">

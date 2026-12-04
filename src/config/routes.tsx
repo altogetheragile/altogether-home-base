@@ -56,6 +56,7 @@ const CookiePolicy = lazy(() => import('@/pages/CookiePolicy'));
 const Privacy = lazy(() => import('@/pages/Privacy'));
 const AccountSecurity = lazy(() => import('@/pages/AccountSecurity'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const AuthConfirm = lazy(() => import('@/pages/AuthConfirm'));
 const ProductBacklog = lazy(() => import('@/pages/ProductBacklog'));
 const FlowGame = lazy(() => import('@/pages/FlowGame'));
 const ScrumGame = lazy(() => import('@/pages/ScrumGame'));
@@ -160,6 +161,13 @@ export const PublicRoutes = () => {
       <ErrorBoundary>
         <Suspense fallback={<LoadingFallback />}>
           <Auth />
+        </Suspense>
+      </ErrorBoundary>
+    } />
+    <Route path="/auth/confirm" element={
+      <ErrorBoundary>
+        <Suspense fallback={<LoadingFallback />}>
+          <AuthConfirm />
         </Suspense>
       </ErrorBoundary>
     } />

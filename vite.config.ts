@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import fs from "fs";
 import { componentTagger } from "lovable-tagger";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 
@@ -20,6 +21,31 @@ function deferCssPlugin(): Plugin {
   };
 }
 
+/** `vite preview` as Vercel serves the build: an App route with no file of its own gets the SPA shell.
+ *  The build moves the shell to dist/_spa.html (the home page belongs to the Site), and Vercel
+ *  rewrites to it; preview did not, so every App route was a 404 and the Playwright suite, which runs
+ *  on preview, could not reach /auth, /dashboard or anything else the App serves. Preview only. */
+function previewSpaFallback(): Plugin {
+  return {
+    name: 'preview-spa-fallback',
+    configurePreviewServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const url = req.url ?? '/';
+        const pathname = url.split('?')[0];
+        const isFile = /\.[a-z0-9]+$/i.test(pathname);
+        if (!isFile && req.method === 'GET' && (req.headers.accept ?? '').includes('text/html')) {
+          const dist = path.resolve(__dirname, 'dist');
+          const own = path.join(dist, pathname, 'index.html');
+          if (!fs.existsSync(own) && fs.existsSync(path.join(dist, '_spa.html'))) {
+            req.url = '/_spa.html' + (url.includes('?') ? url.slice(url.indexOf('?')) : '');
+          }
+        }
+        next();
+      });
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
@@ -28,6 +54,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
+    previewSpaFallback(),
     mode === 'development' && componentTagger(),
     mode === 'production' && deferCssPlugin(),
     // Upload source maps to Sentry so production stack traces show real code.

@@ -2,6 +2,7 @@
 // two apps can both see it, so it is not left to a generator.
 import { createBrowserClient } from '@supabase/ssr';
 import type { Database } from './types';
+import { markRecovery } from '@/lib/auth/authLinks';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -40,4 +41,10 @@ export const supabase = createBrowserClient<Database>(SUPABASE_URL, SUPABASE_ANO
     // that exists for a different kind of app.
     detectSessionInUrl: true,
   },
+});
+
+// Whether the code this page arrived with was a password reset, recorded the moment the client
+// knows, before any page subscribes (see src/lib/auth/authLinks.ts).
+supabase.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') markRecovery();
 });
