@@ -19,7 +19,8 @@ describe('the Sprint Goal says what it gives the stakeholders', () => {
 
   it('takes the value from the items the Goal talks about', () => {
     expect(goalValue(booking, 'Let people cancel or reschedule')).toBe('customers can manage their own bookings');
-    expect(goalValue(orbit, 'Get the comms array working')).toBe('the ground can stay in contact');
+    expect(goalValue(orbit, 'The crew can talk to the ground all the way up')).toBe('the ground can stay in contact');
+    expect(goalValue(orbit, 'Prove the engine on the test stand')).toBe('the vehicle can reach orbit');
     expect(goalValue(orbit, 'Finish the flight computer (1)')).toBe('the vehicle can fly itself accurately');
   });
 

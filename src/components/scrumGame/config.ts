@@ -120,6 +120,7 @@ export function backlogFromTheme(theme: ThemeConfig): Omit<Story, 'status' | 'sp
     value: i.value,
     visualKey: i.visualKey,
     tags: i.tags,
+    splits: i.splits,
   }));
 }
 

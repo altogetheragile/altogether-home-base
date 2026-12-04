@@ -192,9 +192,15 @@ export function splitStory(state: ScrumState, storyId: string): ScrumState {
   // The real work splits in the same proportion as the estimate (they match for an
   // accurately-sized item), so an inaccurate estimate carries its inaccuracy down.
   const ta = Math.round((s.trueEffort * pa) / s.points);
+  // Each half is named for what it achieves, from the theme. An item with no named halves (one that
+  // is already a half) falls back to numbering.
+  const half = (n: 0 | 1): Pick<Story, 'title' | 'visualKey' | 'splits'> => {
+    const named = s.splits?.[n];
+    return { title: named?.name ?? `${s.title} (${n + 1})`, visualKey: named?.visualKey ?? s.visualKey, splits: undefined };
+  };
   const parts: Story[] = [
-    { ...s, id: `${s.id}a`, title: `${s.title} (1)`, points: pa, value: va, trueEffort: ta, estimated: true, effortRemaining: ta },
-    { ...s, id: `${s.id}b`, title: `${s.title} (2)`, points: pb, value: s.value - va, trueEffort: s.trueEffort - ta, estimated: true, effortRemaining: s.trueEffort - ta },
+    { ...s, ...half(0), id: `${s.id}a`, points: pa, value: va, trueEffort: ta, estimated: true, effortRemaining: ta },
+    { ...s, ...half(1), id: `${s.id}b`, points: pb, value: s.value - va, trueEffort: s.trueEffort - ta, estimated: true, effortRemaining: s.trueEffort - ta },
   ];
   const productBacklog = [...state.productBacklog];
   productBacklog.splice(i, 1, ...parts);

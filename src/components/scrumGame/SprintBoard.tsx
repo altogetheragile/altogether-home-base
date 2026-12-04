@@ -304,7 +304,7 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
 
         {/* The Scrum board, with the charts filling the space below the columns. */}
         <div className={cn('order-2 min-w-0 space-y-4 lg:order-none lg:row-span-2 lg:row-start-1', showBacklog ? 'lg:col-start-2' : 'lg:col-start-1')}>
-          <div className="grid gap-3 sm:grid-cols-3 sm:grid-rows-[auto_1fr] sm:gap-y-0">
+          <div className="grid gap-3 sm:grid-cols-[repeat(3,minmax(0,1fr))] sm:grid-rows-[auto_1fr] sm:gap-y-0">
             <BoardColumn id="col:todo" title="To Do" count={todo.length}>{todo.map(card)}</BoardColumn>
             <BoardColumn id="col:doing" title="Doing" count={doing.length} hint="Drag a To Do card here, then put people on it">{doing.map(card)}</BoardColumn>
             <BoardColumn id="col:done" title="Done ✓" count={done.length} hint={doing.some(isBuilt) ? 'Drag a finished card here' : undefined}>{done.map(card)}</BoardColumn>
