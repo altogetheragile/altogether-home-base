@@ -8,6 +8,7 @@ import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { arrivalCode, isRecovery, clearRecovery, wasRecovery } from "@/lib/auth/authLinks";
 
 const ResetPassword = () => {
   const [password, setPassword] = useState("");
@@ -27,7 +28,7 @@ const ResetPassword = () => {
   const { toast } = useToast();
 
   useEffect(() => {
-    document.title = "Reset Password | AltogetherAgile";
+    document.title = "Reset Password | Altogether Agile";
 
     // Check if the user has MFA enabled and needs to verify before resetting
     const checkMfa = async () => {
@@ -37,6 +38,13 @@ const ResetPassword = () => {
         // session and concludes there is no MFA, which is the wrong answer for the one person it
         // matters to.
         let { data: { session } } = await supabase.auth.getSession();
+
+        // A code that is not a password reset does not belong on this form. A sign-up confirmation
+        // landed here (4 December 2026) and asked a new member to set a new password.
+        if (session && arrivalCode && !isRecovery()) {
+          navigate('/dashboard?welcome=1', { replace: true });
+          return;
+        }
 
         // If nothing landed, exchange the code by hand and say why if that fails. Without this the
         // form renders, the password is typed, and only Update Password reports "Auth session
@@ -48,7 +56,7 @@ const ResetPassword = () => {
             setChecking(false);
             return;
           }
-          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          const { data: exchanged, error } = await supabase.auth.exchangeCodeForSession(code);
           if (error) {
             // The commonest cause is opening the email in a different browser from the one that
             // asked for the reset: the verifier that completes the exchange is stored where the
@@ -59,6 +67,10 @@ const ResetPassword = () => {
               + 'reset email and open it in the same browser.',
             );
             setChecking(false);
+            return;
+          }
+          if (!wasRecovery(exchanged)) {
+            navigate('/dashboard?welcome=1', { replace: true });
             return;
           }
           ({ data: { session } } = await supabase.auth.getSession());
@@ -99,7 +111,7 @@ const ResetPassword = () => {
     };
 
     checkMfa();
-  }, []);
+  }, [navigate]);
 
   const handleVerifyMfa = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,6 +163,7 @@ const ResetPassword = () => {
       if (error) {
         toast({ title: "Could not update password", description: error.message, variant: "destructive" });
       } else if (data?.user) {
+        clearRecovery();
         toast({ title: "Password updated", description: "You can now sign in with your new password." });
         navigate("/auth");
       }

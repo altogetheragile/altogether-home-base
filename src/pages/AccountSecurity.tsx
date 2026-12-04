@@ -28,7 +28,7 @@ const AccountSecurity = () => {
   const [stepUpCode, setStepUpCode] = useState("");
 
   useEffect(() => {
-    document.title = "Account Security | AltogetherAgile";
+    document.title = "Account Security | Altogether Agile";
     refreshFactors();
   }, []);
 

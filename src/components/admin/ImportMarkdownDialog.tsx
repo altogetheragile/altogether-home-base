@@ -131,7 +131,7 @@ function convertMarkdownToHtml(mdContent: string, author: string, imageUrlMap: M
     (_, heading: string, body: string) => `${heading}\n<div class="references">${body}</div>`
   );
 
-  const byline = `<p class="byline">By ${author}, AltogetherAgile</p>`;
+  const byline = `<p class="byline">By ${author}, Altogether Agile</p>`;
   return `${POST_STYLES}\n\n<div class="post-body">\n\n${byline}\n\n${htmlBody}\n\n</div>`;
 }
 

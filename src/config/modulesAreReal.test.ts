@@ -48,7 +48,7 @@ const isPublic = (path: string) => path.startsWith('/') && !path.startsWith('/ad
 
 // Auth, the legal pages and the account page. A site with no way to sign in or read its own terms
 // is not a configuration anyone wants, and the admin area must never be switchable from inside it.
-const ALWAYS_ON = ['/auth', '/auth/reset', '/terms', '/cookies', '/privacy', '/account/security'];
+const ALWAYS_ON = ['/auth', '/auth/confirm', '/auth/reset', '/terms', '/cookies', '/privacy', '/account/security'];
 
 /** Redirects to somewhere that IS gated, so putting a second gate in front of them would only
  *  change which 404 you get. `/` is the home page and a site without one is not a configuration. */

@@ -16,7 +16,8 @@
 /** What this repository ships as its own identity. Every value appears verbatim in index.html. */
 export const SHIPPED = {
   url: 'https://altogetheragile.com',
-  company: 'AltogetherAgile',
+  // Written with a space since 4 December 2026, in the page titles too; it was 'AltogetherAgile'.
+  company: 'Altogether Agile',
   /** The same name written the way a person writes it. Two spellings, two replacements: the
    *  logo's alt text uses this one, so a single replaceAll left it behind. */
   companySpaced: 'Altogether Agile',

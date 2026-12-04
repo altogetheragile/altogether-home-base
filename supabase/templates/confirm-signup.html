@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirm your email</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F4F7F7;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F4F7F7;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#FFFFFF;border-radius:8px;border-top:6px solid #004D4D;">
+        <tr>
+          <td style="padding:28px 32px 8px 32px;">
+            <img src="https://altogetheragile.com/brand/lockup-horizontal-tight-email.png" width="240" height="28" alt="Altogether Agile" style="display:block;border:0;width:240px;height:auto;">
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 32px 0 32px;font-family:Arial,Helvetica,sans-serif;color:#1F2A2A;">
+            <h1 style="margin:0 0 12px 0;font-size:22px;line-height:1.3;font-weight:bold;color:#004D4D;">Confirm your email</h1>
+            <p style="margin:0 0 20px 0;font-size:16px;line-height:1.5;">Thank you for joining Altogether Agile. Please confirm this is your email address and we will sign you in.</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:0 32px 8px 32px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td align="center" bgcolor="#FF9715" style="border-radius:6px;">
+                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#004D4D;text-decoration:none;border-radius:6px;">Confirm My Email</a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:20px 32px 0 32px;font-family:Arial,Helvetica,sans-serif;color:#4A5757;font-size:14px;line-height:1.5;">
+            <p style="margin:0 0 12px 0;">This link works once, and only for a limited time. Open it in the same browser you used on our site.</p>
+            <p style="margin:0 0 12px 0;">If the button does not work, copy this link into your browser:<br>
+              <a href="{{ .ConfirmationURL }}" style="color:#007A7A;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+            <p style="margin:0 0 24px 0;">If you did not sign up, you can ignore this email and no account will be activated.</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 32px 28px 32px;border-top:1px solid #E3EAEA;font-family:Arial,Helvetica,sans-serif;color:#6B7878;font-size:12px;line-height:1.5;">
+            Altogether Agile &middot; <a href="https://altogetheragile.com" style="color:#007A7A;">altogetheragile.com</a>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>
