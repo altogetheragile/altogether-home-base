@@ -79,6 +79,19 @@ jobs:
           echo "sign-up-triggers=$SIGNUP_TRIGGER"
           [ "$SIGNUP_TRIGGER" -eq 1 ] || { echo "::error::signing up does not make a profile: no trigger on auth.users runs handle_new_user"; exit 1; }
 
+          # Exact. A key to an account with no delete rule means that account can never be deleted:
+          # on 4 December 2026 profiles_id_fkey blocked every delete, from Admin and the dashboard.
+          # A person's own records CASCADE; a created_by or updated_by is SET NULL.
+          # See 20261204100000_deleting_an_account_takes_its_own_records.sql.
+          BLOCKING="from pg_constraint c join pg_class t on t.oid=c.conrelid join pg_namespace tn on tn.oid=t.relnamespace join pg_class r on r.oid=c.confrelid join pg_namespace rn on rn.oid=r.relnamespace where c.contype='f' and tn.nspname='public' and c.confdeltype in ('a','r') and ((rn.nspname='auth' and r.relname='users') or (rn.nspname='public' and r.relname='profiles'))"
+          UNDELETABLE=$(q "select count(*) $BLOCKING")
+          echo "keys-that-block-deleting-an-account=$UNDELETABLE"
+          [ "$UNDELETABLE" -eq 0 ] || {
+            echo "::error::$UNDELETABLE foreign keys to auth.users or profiles have no ON DELETE rule, so those accounts could not be deleted"
+            q "select t.relname || '.' || c.conname $BLOCKING"
+            exit 1
+          }
+
       - name: Stop
         if: always()
         run: supabase stop --no-backup || true
