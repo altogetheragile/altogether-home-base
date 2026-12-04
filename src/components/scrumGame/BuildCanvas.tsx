@@ -34,162 +34,293 @@ const C = {
 };
 
 // ---------- The rocket ----------
+//
+// Al, 4 December 2026: "Can kestrel look a bit cooler? More stream lined?" So one hull: the parts
+// have no seams between them, the shading makes it round, an orange pinstripe runs its length, the
+// nose is an ogive, the fins sweep back and the flame tapers.
 
 const CX = 60; // the rocket's centre line, in a 120-wide picture
-const BW = 36; // body width
+const BW = 30; // hull width
 const BX = CX - BW / 2;
+const HULL = 'url(#kestrel-hull)';
+const line = { stroke: C.ink, strokeWidth: 1.2 };
 
-const body = (h: number) => <rect x={BX} y={0} width={BW} height={h} fill={C.white} stroke={C.ink} strokeWidth={1.5} />;
+/** A stretch of hull, h tall: round-shaded, sides drawn, top and bottom open so parts join seamlessly. */
+const body = (h: number, stripe = true) => (
+  <>
+    <rect x={BX} y={-0.5} width={BW} height={h + 1} fill={HULL} />
+    {stripe && <rect x={BX + 7} y={-0.5} width={2} height={h + 1} fill={C.orange} />}
+    <line x1={BX} y1={0} x2={BX} y2={h} {...line} />
+    <line x1={BX + BW} y1={0} x2={BX + BW} y2={h} {...line} />
+  </>
+);
 
 /** Each rocket part: its height, and how to draw it with y=0 at its top. */
 const ROCKET: Record<string, { h: number; draw: () => ReactNode }> = {
   engine: {
-    h: 36,
+    h: 30,
     draw: () => (
       <>
-        <path d={`M${CX - 12} 0 H${CX + 12} L${CX + 17} 22 H${CX - 17} Z`} fill={C.mid} stroke={C.ink} strokeWidth={1.5} />
-        <path d={`M${CX - 13} 23 Q${CX} 46 ${CX + 13} 23 Z`} fill={C.orange} className="motion-safe:animate-pulse" />
+        <path d={`M${BX} 0 H${BX + BW} C${BX + BW} 7 ${CX + 9} 10 ${CX + 7} 13 H${CX - 7} C${CX - 9} 10 ${BX} 7 ${BX} 0 Z`} fill={HULL} {...line} />
+        <path d={`M${CX - 11} 30 C${CX - 13} 42 ${CX - 5} 52 ${CX} 64 C${CX + 5} 52 ${CX + 13} 42 ${CX + 11} 30 Z`} fill="url(#kestrel-flame)" className="motion-safe:animate-pulse" />
+        <path d={`M${CX - 6} 30 C${CX - 6} 38 ${CX - 2} 42 ${CX} 48 C${CX + 2} 42 ${CX + 6} 38 ${CX + 6} 30 Z`} fill={C.white} opacity={0.8} />
+        <path d={`M${CX - 6} 13 Q${CX - 7} 22 ${CX - 12} 30 H${CX + 12} Q${CX + 7} 22 ${CX + 6} 13 Z`} fill={C.ink} />
+        <path d={`M${CX - 10} 28 H${CX + 10}`} stroke={C.mid} strokeWidth={1.5} />
       </>
     ),
   },
   fuel: {
-    h: 36,
+    h: 44,
     draw: () => (
       <>
-        <path d={`M${BX} 12 L${BX - 12} 36 H${BX} Z M${BX + BW} 12 L${BX + BW + 12} 36 H${BX + BW} Z`} fill={C.mid} stroke={C.ink} strokeWidth={1.5} />
-        {body(36)}
-        <rect x={BX} y={8} width={BW} height={4} fill={C.sky} />
-        <rect x={BX} y={24} width={BW} height={4} fill={C.sky} />
+        {[-1, 1].map((d) => (
+          <path key={d} d={`M${CX + d * BW / 2} 12 C${CX + d * (BW / 2 + 6)} 22 ${CX + d * (BW / 2 + 16)} 36 ${CX + d * (BW / 2 + 18)} 56 L${CX + d * (BW / 2 + 5)} 50 L${CX + d * BW / 2} 46 Z`}
+            fill={C.ink} stroke={C.ink} strokeWidth={1} strokeLinejoin="round" />
+        ))}
+        {body(44)}
+        <text x={0} y={0} transform={`translate(${CX + 7} 22) rotate(-90)`} textAnchor="middle" dominantBaseline="middle"
+          fontSize={6} fontWeight={700} letterSpacing={1.4} fill={C.ink}>KESTREL</text>
+        <path d={`M${CX} 42 V56`} stroke={C.ink} strokeWidth={2.5} strokeLinecap="round" />
       </>
     ),
   },
   heatShield: {
-    h: 9,
+    h: 6,
     draw: () => (
       <>
-        <rect x={BX - 3} y={0} width={BW + 6} height={9} rx={2} fill={C.ink} />
-        {[0, 1, 2, 3, 4, 5].map((i) => <line key={i} x1={BX + 3 + i * 6} y1={1} x2={BX + 3 + i * 6} y2={8} stroke={C.mid} strokeWidth={1} />)}
+        <rect x={BX} y={0} width={BW} height={6} fill={C.ink} />
+        {[1, 2, 3, 4, 5, 6].map((i) => <line key={i} x1={BX + i * 4.3} y1={1} x2={BX + i * 4.3} y2={5} stroke={C.mid} strokeWidth={0.8} />)}
       </>
     ),
   },
   power: {
-    h: 20,
+    h: 18,
     draw: () => (
       <>
-        <line x1={BX - 6} y1={10} x2={BX + BW + 6} y2={10} stroke={C.ink} strokeWidth={1.5} />
-        {[BX - 34, BX + BW + 6].map((x) => (
-          <g key={x}>
-            <rect x={x} y={4} width={28} height={12} fill={C.mid} stroke={C.ink} strokeWidth={1} />
-            {[7, 14, 21].map((d) => <line key={d} x1={x + d} y1={4} x2={x + d} y2={16} stroke={C.pale} strokeWidth={0.8} />)}
-          </g>
-        ))}
-        {body(20)}
+        {[-1, 1].map((d) => {
+          const root = CX + d * BW / 2;
+          const tip = CX + d * (BW / 2 + 34);
+          return (
+            <g key={d}>
+              <path d={`M${root} 6 L${tip} 3 L${tip} 11 L${root} 13 Z`} fill={C.mid} stroke={C.ink} strokeWidth={0.8} strokeLinejoin="round" />
+              {[0.33, 0.66].map((f) => <line key={f} x1={root + (tip - root) * f} y1={6 - 3 * f + 0.3} x2={root + (tip - root) * f} y2={13 - 2 * f - 0.3} stroke={C.pale} strokeWidth={0.7} />)}
+              <line x1={root} y1={9.2} x2={tip} y2={7} stroke={C.pale} strokeWidth={0.5} />
+            </g>
+          );
+        })}
+        {body(18)}
       </>
     ),
   },
   lifeSupport: {
-    h: 24,
+    h: 22,
     draw: () => (
       <>
-        {body(24)}
-        <circle cx={CX - 6} cy={12} r={6} fill={C.sky} stroke={C.ink} strokeWidth={1.2} />
-        <path d={`M${CX + 9} 8 v8 M${CX + 5} 12 h8`} stroke={C.danger} strokeWidth={2} />
+        {body(22)}
+        <circle cx={CX + 3} cy={11} r={6} fill={C.sky} stroke={C.ink} strokeWidth={1.6} />
+        <path d={`M${CX - 0.5} 8 a4 4 0 0 1 5 -1.5`} fill="none" stroke={C.white} strokeWidth={1.2} strokeLinecap="round" />
       </>
     ),
   },
   comms: {
-    h: 20,
+    h: 16,
     draw: () => (
       <>
-        <line x1={BX + BW} y1={10} x2={BX + BW + 9} y2={10} stroke={C.ink} strokeWidth={1.5} />
-        <path d={`M${BX + BW + 9} 1 Q${BX + BW + 20} 10 ${BX + BW + 9} 19 Z`} fill={C.sky} stroke={C.ink} strokeWidth={1.2} />
-        {body(20)}
-        <rect x={BX} y={8} width={BW} height={4} fill={C.sky} />
+        <line x1={BX + BW} y1={8} x2={BX + BW + 7} y2={8} {...line} />
+        <path d={`M${BX + BW + 7} 1 Q${BX + BW + 16} 8 ${BX + BW + 7} 15 Z`} fill={C.white} {...line} />
+        <circle cx={BX + BW + 11} cy={8} r={1.2} fill={C.orange} />
+        {body(16)}
+        <rect x={CX - 1} y={6} width={9} height={4} rx={2} fill={C.ink} opacity={0.75} />
       </>
     ),
   },
   telemetry: {
-    h: 16,
+    h: 14,
     draw: () => (
       <>
-        <line x1={BX} y1={8} x2={BX - 10} y2={-6} stroke={C.ink} strokeWidth={1.5} />
-        <circle cx={BX - 10} cy={-6} r={2.5} fill={C.orange} />
-        {body(16)}
-        <path d={`M${CX - 8} 8 h4 l2 -4 l3 8 l2 -4 h5`} fill="none" stroke={C.mid} strokeWidth={1.3} />
+        <line x1={BX} y1={9} x2={BX - 12} y2={-8} stroke={C.ink} strokeWidth={1.2} strokeLinecap="round" />
+        <circle cx={BX - 12} cy={-8} r={2} fill={C.orange} />
+        <path d={`M${BX - 17} -11 a6 6 0 0 0 0 7 M${BX - 7} -11 a6 6 0 0 1 0 7`} fill="none" stroke={C.mid} strokeWidth={0.8} />
+        {body(14)}
       </>
     ),
   },
   guidance: {
-    h: 18,
+    h: 16,
     draw: () => (
       <>
-        {body(18)}
-        <circle cx={CX} cy={9} r={6} fill="none" stroke={C.ink} strokeWidth={1.2} />
-        <ellipse cx={CX} cy={9} rx={6} ry={2.4} fill="none" stroke={C.mid} strokeWidth={1.2} />
-        <circle cx={CX} cy={9} r={1.4} fill={C.orange} />
+        {body(16)}
+        <circle cx={CX + 3} cy={8} r={4.5} fill="none" stroke={C.ink} strokeWidth={1} />
+        <ellipse cx={CX + 3} cy={8} rx={4.5} ry={1.8} fill="none" stroke={C.mid} strokeWidth={1} />
+        <circle cx={CX + 3} cy={8} r={1.1} fill={C.orange} />
       </>
     ),
   },
   flightComputer: {
-    h: 18,
+    h: 14,
     draw: () => (
       <>
-        {body(18)}
-        {[-10, -2, 6].map((dx, i) => <rect key={dx} x={CX + dx} y={6} width={5} height={5} fill={i === 1 ? C.orange : C.mid} />)}
+        {body(14)}
+        {[-3, 2, 7].map((dx, i) => <rect key={dx} x={CX + dx} y={5} width={3.5} height={3.5} rx={0.8} fill={i === 1 ? C.orange : C.mid} />)}
       </>
     ),
   },
   payload: {
-    h: 26,
+    h: 24,
     draw: () => (
       <>
-        {body(26)}
-        <line x1={BX} y1={13} x2={BX + BW} y2={13} stroke={C.ink} strokeWidth={0.8} strokeDasharray="3 2" />
-        <path d={`M${CX - 2} 4 v5 l-5 9 h14 l-5 -9 v-5 Z`} fill={C.sky} stroke={C.ink} strokeWidth={1} />
+        {body(24)}
+        <line x1={BX} y1={12} x2={BX + BW} y2={12} stroke={C.ink} strokeWidth={0.6} strokeDasharray="2 1.5" opacity={0.6} />
+        <rect x={CX - 1} y={4} width={11} height={16} rx={3} fill="none" stroke={C.ink} strokeWidth={0.8} opacity={0.7} />
+      </>
+    ),
+  },
+  parachutes: {
+    h: 14,
+    draw: () => (
+      <>
+        {body(14)}
+        <path d={`M${CX - 1} 11 Q${CX + 4} 1 ${CX + 9} 11 Z`} fill={C.orange} stroke={C.ink} strokeWidth={0.8} />
+        <path d={`M${CX + 4} 2 V11`} stroke={C.ink} strokeWidth={0.6} />
+        <line x1={BX} y1={13} x2={BX + BW} y2={13} stroke={C.ink} strokeWidth={0.6} opacity={0.5} />
       </>
     ),
   },
   docking: {
-    h: 8,
-    draw: () => <rect x={CX - 13} y={0} width={26} height={8} rx={2} fill={C.mid} stroke={C.ink} strokeWidth={1.5} />,
+    h: 6,
+    draw: () => (
+      <>
+        <rect x={BX} y={0} width={BW} height={6} fill={C.mid} />
+        <line x1={BX} y1={0} x2={BX} y2={6} {...line} />
+        <line x1={BX + BW} y1={0} x2={BX + BW} y2={6} {...line} />
+      </>
+    ),
   },
   abort: {
     h: 44,
     draw: () => (
       <>
-        <line x1={CX} y1={0} x2={CX} y2={22} stroke={C.ink} strokeWidth={2} />
-        <path d={`M${CX - 4} 14 L${CX} 6 L${CX + 4} 14 Z`} fill={C.orange} />
-        <path d={`M${BX} 44 Q${CX - 10} 26 ${CX} 22 Q${CX + 10} 26 ${BX + BW} 44 Z`} fill={C.white} stroke={C.ink} strokeWidth={1.5} />
+        <line x1={CX} y1={4} x2={CX} y2={-16} stroke={C.ink} strokeWidth={1.4} />
+        <path d={`M${CX - 2.5} -6 L${CX} -20 L${CX + 2.5} -6 Z`} fill={C.orange} />
+        <path d={`M${BX} 44.5 C${BX} 26 ${CX - 6} 10 ${CX} 3 C${CX + 6} 10 ${BX + BW} 26 ${BX + BW} 44.5 Z`} fill={HULL} {...line} />
+        <path d={`M${BX + 7} 44.5 C${BX + 7} 34 ${CX - 5} 18 ${CX - 2} 12`} fill="none" stroke={C.orange} strokeWidth={2} />
       </>
     ),
   },
 };
 
 /** Bottom to top: where each part sits on a rocket. */
-const ROCKET_ORDER = ['engine', 'fuel', 'heatShield', 'power', 'lifeSupport', 'comms', 'telemetry', 'guidance', 'flightComputer', 'payload', 'docking', 'abort'];
+const ROCKET_ORDER = ['engine', 'fuel', 'heatShield', 'power', 'lifeSupport', 'comms', 'telemetry', 'guidance', 'flightComputer', 'payload', 'parachutes', 'docking', 'abort'];
 
-const genericPart = { h: 16, draw: () => <>{body(16)}<rect x={CX - 5} y={4} width={10} height={8} fill={C.sky} stroke={C.ink} strokeWidth={1} /></> };
+/** An outcome that adds more than one part. "The crew comes home safely" needs a heat shield low
+ *  down and a parachute pack near the top; split, each half adds its own. */
+const PART_SETS: Record<string, string[]> = { reentry: ['heatShield', 'parachutes'] };
 
-const PAD = 14; // room for antennae above and fins beside
+const genericPart = { h: 14, draw: () => body(14) };
 
-function Rocket({ done, latestId, width }: { done: Story[]; latestId?: string; width: number }) {
+/** Short names for the labels beside the rocket; the full title is in each part's tooltip. */
+const LABEL: Record<string, string> = {
+  engine: 'Main engine', fuel: 'Fuel system', heatShield: 'Heat shield', parachutes: 'Parachutes', power: 'Solar power',
+  lifeSupport: 'Life support', comms: 'Comms array', telemetry: 'Telemetry', guidance: 'Guidance',
+  flightComputer: 'Computer', payload: 'Payload', docking: 'Docking', abort: 'Abort tower',
+};
+const shortLabel = (s: Story) => LABEL[s.visualKey ?? ''] ?? (s.title.length > 14 ? `${s.title.slice(0, 13)}…` : s.title);
+
+// The labels sit either side of the rocket, outside the solar wings (which reach 49 from the centre).
+const VB_LEFT = -68;
+const VB_WIDTH = 256;
+const LABEL_GAP = 12; // the least room between two labels on one side
+const WING = 49;
+
+const PAD_TOP = 24; // room for the escape tower and aerials
+const PAD_BOTTOM = 34; // room for the fins and the flame
+
+/** One rocket part, however many pieces refinement split its item into. Al, 4 December 2026:
+ *  splitting Main engine into (1) and (2) drew two whole engines, one on top of the other. */
+interface RocketPart { s: Story; key: string; doneN: number; totalN: number; latest: boolean; title: string }
+
+/** The picture parts an item adds. */
+const partsOf = (s: Story): string[] => PART_SETS[s.visualKey ?? ''] ?? [s.visualKey ?? s.id];
+const baseTitle = (t: string) => t.replace(/ \(\d+\)$/, '');
+
+function Rocket({ done, all, latestId, width }: { done: Story[]; all: Story[]; latestId?: string; width: number }) {
   const rank = (s: Story) => { const i = ROCKET_ORDER.indexOf(s.visualKey ?? ''); return i < 0 ? ROCKET_ORDER.length : i; };
-  const parts = [...done].sort((a, b) => rank(a) - rank(b));
-  const total = parts.reduce((h, s) => h + (ROCKET[s.visualKey ?? ''] ?? genericPart).h, 0);
-  const height = total + PAD;
-  // Bottom up: the first part's foot sits on the ground line, each next part on top of the last.
-  const tops = parts.reduce<number[]>((acc, s, i) => [...acc, (i ? acc[i - 1] : height) - (ROCKET[s.visualKey ?? ''] ?? genericPart).h], []);
+  const groups = new Map<string, RocketPart>();
+  for (const s of done) {
+    for (const key of partsOf(s)) {
+      const g = groups.get(key);
+      if (g) { g.doneN += 1; g.latest = g.latest || s.id === latestId; g.title = `${g.title}; ${baseTitle(s.title)}`; continue; }
+      groups.set(key, {
+        s: { ...s, visualKey: key }, key, doneN: 1, totalN: all.filter((x) => partsOf(x).includes(key)).length,
+        latest: s.id === latestId, title: baseTitle(s.title),
+      });
+    }
+  }
+  const parts = [...groups.values()].sort((a, b) => rank(a.s) - rank(b.s));
+  const total = parts.reduce((h, { s }) => h + (ROCKET[s.visualKey ?? ''] ?? genericPart).h, 0);
+  const height = total + PAD_TOP + PAD_BOTTOM;
+  // Bottom up: the first part's foot sits above the flame, each next part on top of the last.
+  const tops = parts.reduce<number[]>((acc, { s }, i) => [...acc, (i ? acc[i - 1] : height - PAD_BOTTOM) - (ROCKET[s.visualKey ?? ''] ?? genericPart).h], []);
+  // Labels alternate sides, at each part's middle, nudged apart so none overlap.
+  const labels = parts.map((p, i) => {
+    const { s } = p;
+    const h = (ROCKET[s.visualKey ?? ''] ?? genericPart).h;
+    const side = i % 2 === 0 ? -1 : 1;
+    const reach = s.visualKey === 'power' ? WING : BW / 2;
+    return { p, s, side, anchorX: CX + side * reach, anchorY: tops[i] + (s.visualKey === 'fuel' ? 14 : h / 2), y: 0 };
+  });
+  for (const side of [-1, 1]) {
+    let last = -Infinity;
+    for (const l of labels.filter((x) => x.side === side).sort((a, b) => a.anchorY - b.anchorY)) {
+      l.y = Math.max(l.anchorY, last + LABEL_GAP);
+      last = l.y + (l.p.doneN < l.p.totalN ? LABEL_GAP - 2 : 0); // a split part's label has a second line
+    }
+  }
+  const textX = (side: number) => CX + side * (WING + 6);
+  const lowest = Math.max(height, ...labels.map((l) => l.y + 16));
   return (
-    <svg viewBox={`0 0 120 ${height}`} width={width} height={(width / 120) * height} role="img"
-      aria-label={`A rocket with ${parts.map((s) => s.title).join(', ')}`} className="mx-auto block overflow-visible">
-      {parts.map((s, i) => {
+    <svg viewBox={`${VB_LEFT} 0 ${VB_WIDTH} ${lowest}`} width={width} height={(width / VB_WIDTH) * lowest} role="img"
+      aria-label={`A rocket with ${parts.map((p) => p.title).join(', ')}`} className="mx-auto block overflow-visible">
+      <defs>
+        <linearGradient id="kestrel-hull" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor={C.sky} />
+          <stop offset="0.3" stopColor={C.white} />
+          <stop offset="0.6" stopColor={C.white} />
+          <stop offset="1" stopColor="hsl(var(--aa-light-teal-hsl))" />
+        </linearGradient>
+        <linearGradient id="kestrel-flame" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor={C.orange} />
+          <stop offset="1" stopColor={C.orange} stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      {parts.map(({ s, doneN, totalN, latest, title }, i) => {
         const part = ROCKET[s.visualKey ?? ''] ?? genericPart;
+        const partial = doneN < totalN;
         return (
-          <g key={s.id} transform={`translate(0 ${tops[i]})`} data-part={s.visualKey}>
-            <g className={cn(s.id === latestId && 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-6 motion-safe:duration-700')}>
-              <title>{s.title}</title>
+          <g key={s.id} transform={`translate(0 ${tops[i]})`} data-part={s.visualKey} data-partial={partial || undefined}>
+            <g opacity={partial ? 0.45 : 1} className={cn(latest && 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-6 motion-safe:duration-700')}>
+              <title>{partial ? `${title}: ${doneN} of ${totalN} pieces Done` : title}</title>
               {part.draw()}
             </g>
+          </g>
+        );
+      })}
+      {labels.map(({ p, s, side, anchorX, anchorY, y }) => {
+        const latest = p.latest;
+        const pieces = p.doneN < p.totalN ? `${p.doneN} of ${p.totalN} Done` : '';
+        const tx = textX(side);
+        return (
+          <g key={`label-${s.id}`} data-label={s.visualKey} className={cn(latest && 'motion-safe:animate-in motion-safe:fade-in motion-safe:duration-700')}>
+            <polyline points={`${anchorX},${anchorY} ${anchorX + side * 4},${anchorY} ${tx - side * 6},${y} ${tx - side * 2},${y}`}
+              fill="none" stroke={C.ink} strokeWidth={0.6} opacity={0.45} />
+            <circle cx={anchorX} cy={anchorY} r={1.2} fill={latest ? C.orange : C.ink} />
+            <text x={tx} y={y} dominantBaseline="middle" textAnchor={side < 0 ? 'end' : 'start'} fontSize={10}
+              fontWeight={latest ? 700 : 500} fill={C.ink}>
+              {latest && <tspan fill={C.orange}>{side < 0 ? '' : '● '}</tspan>}{shortLabel(s)}{latest && side < 0 && <tspan fill={C.orange}> ●</tspan>}
+            </text>
+            {pieces && (
+              <text x={tx} y={y + 10} dominantBaseline="middle" textAnchor={side < 0 ? 'end' : 'start'} fontSize={8} fill={C.ink} opacity={0.7}>{pieces}</text>
+            )}
           </g>
         );
       })}
@@ -376,7 +507,7 @@ export function BuildCanvas({ state, compact }: BuildCanvasProps) {
           </p>
         ) : stack ? (
           <>
-            <Rocket done={done} latestId={latestId} width={compact ? 150 : 200} />
+            <Rocket done={done} all={state.productBacklog} latestId={latestId} width={compact ? 250 : 340} />
             <div className="mt-1 h-1 rounded-full bg-[hsl(var(--aa-deep-teal-hsl)/0.25)]" aria-hidden />
           </>
         ) : (

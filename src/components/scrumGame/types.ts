@@ -48,11 +48,20 @@ export interface Impediment {
   by?: 'team' | 'sm';
 }
 
+/** One half of a split item: its own name and, optionally, its own part of the Increment's picture. */
+export interface SplitHalf {
+  name: string;
+  visualKey?: string;
+}
+
 /** A Product Backlog Item (user story). Ordered in the Product Backlog toward the
  *  Product Goal; estimated in story points; carries business value. */
 export interface Story {
   id: string;
   title: string;
+  /** What this item becomes if refinement splits it: two thinner outcomes, each a real result,
+   *  never "(1)" and "(2)". A half may name its own picture part. */
+  splits?: [SplitHalf, SplitHalf];
   /** The team's relative size estimate (story points, Fibonacci). 0 until the team
    *  has estimated it - an un-estimated item is not Ready and cannot be planned. */
   points: number;

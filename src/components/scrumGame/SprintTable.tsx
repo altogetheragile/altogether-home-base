@@ -172,16 +172,17 @@ export function BoardCard({ s, devs, draggable, chosen, onTap, plan, onPlace, on
       aria-label={active ? `Place on ${s.title}` : s.title}
       onKeyDown={active ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap(); } } : undefined}
       className={cn(
-        'rounded-md border border-border bg-card p-2 text-sm',
+        'min-w-0 rounded-md border border-border bg-card p-2 text-sm',
         draggable && 'touch-none select-none cursor-grab',
         drop.isOver && 'ring-2 ring-primary',
         active && 'cursor-pointer ring-1 ring-primary/50',
         drag.isDragging && 'opacity-40',
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="truncate">{s.title}</span>
-        <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.points} pts</span>
+      {/* Titles are outcomes and can be long: wrap to two lines rather than lose the end of one. */}
+      <div className="flex items-start justify-between gap-2">
+        <span className="line-clamp-2 min-w-0 leading-snug" title={s.title}>{s.title}</span>
+        <span className="mt-0.5 shrink-0 font-mono text-xs text-muted-foreground">{s.points} pts</span>
       </div>
       {s.status === 'doing' && (
         <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -233,7 +234,7 @@ export function BoardColumn({ id, title, count, children, hint }: { id: string; 
     // The three columns share one header row (a subgrid), so their headings are the same height
     // whether or not a column has a hint, and however a hint wraps (Al, 4 December 2026: "The
     // heights of the column heading cells are not equal").
-    <div className="flex flex-col sm:row-span-2 sm:grid sm:grid-rows-subgrid">
+    <div className="flex min-w-0 flex-col sm:row-span-2 sm:grid sm:grid-rows-subgrid">
       <div className="rounded-t-lg border border-b-0 border-border bg-muted px-3 py-2">
         <h3 className="text-sm font-semibold">{title} <span className="font-normal text-muted-foreground">({count})</span></h3>
         {hint && <p className="text-[10px] text-muted-foreground">{hint}</p>}

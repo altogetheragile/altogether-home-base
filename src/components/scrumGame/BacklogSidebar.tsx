@@ -49,7 +49,7 @@ function BacklogItem({ id, title, points, ready, disabled, onAdd }: { id: string
         drop.isOver && 'ring-2 ring-primary', drag.isDragging && 'opacity-40', !disabled && 'cursor-grab')}
     >
       <GripVertical className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-      <span className="flex-1 truncate">{title}</span>
+      <span className="min-w-0 flex-1 line-clamp-2 leading-snug">{title}</span>
       {ready ? (
         <button type="button" disabled={disabled} onClick={onAdd} onPointerDown={(e) => e.stopPropagation()}
           aria-label={`Add ${title} to the Sprint`} title="Add to the Sprint"

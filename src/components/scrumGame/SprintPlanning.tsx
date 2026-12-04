@@ -117,7 +117,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
       className="flex w-full items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-left text-sm hover:bg-muted"
     >
       {action === 'add' ? <Plus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <X className="h-3.5 w-3.5 shrink-0 text-destructive" />}
-      <span className="flex-1 truncate">{s.title}</span>
+      <span className="min-w-0 flex-1 line-clamp-2 leading-snug">{s.title}</span>
       <span className="shrink-0 font-mono text-xs">{s.points} pts</span>
       <span className="shrink-0 text-[11px] text-muted-foreground">Value {s.value}</span>
     </button>
@@ -289,7 +289,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
                         <button type="button" onClick={() => onSplitStory(s.id)} disabled={!isSplittable(s.points)}
                           className="flex w-full items-center gap-2 rounded-md border border-dashed border-amber-300 bg-amber-50/60 px-2.5 py-1.5 text-left text-sm hover:bg-amber-100 disabled:opacity-60 dark:border-amber-800/50 dark:bg-amber-950/30">
                           <Scissors className="h-3.5 w-3.5 shrink-0 text-amber-700" />
-                          <span className="flex-1 truncate text-muted-foreground">{s.title}</span>
+                          <span className="min-w-0 flex-1 line-clamp-2 leading-snug text-muted-foreground">{s.title}</span>
                           <span className="text-[10px] font-medium text-amber-700">too big: split it</span>
                           <span className="shrink-0 font-mono text-xs">{s.points} pts</span>
                         </button>
@@ -373,7 +373,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2 text-sm">
-                    <span className="truncate font-medium">{s.title}</span>
+                    <span className="line-clamp-2 min-w-0 font-medium leading-snug">{s.title}</span>
                     <span className="flex shrink-0 items-center gap-2">
                       {dayOne.has(s.id) && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">Day one</span>}
                       {!notForGoal.has(s.id) && <span className="text-[10px] text-muted-foreground">For the Goal</span>}

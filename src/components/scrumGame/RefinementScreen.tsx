@@ -154,7 +154,7 @@ export function RefinementScreen({ state, onSetDod, onSetSprintLength, onMoveSto
                 ) : storyReady(s) ? (
                   <div className="flex w-full items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-sm">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                    <span className="flex-1 truncate">{s.title}</span>
+                    <span className="min-w-0 flex-1 line-clamp-2 leading-snug">{s.title}</span>
                     <span className="shrink-0 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">ready</span>
                     <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.points} pts</span>
                     <span className="shrink-0 text-[11px] text-muted-foreground">Value {s.value}</span>
@@ -168,7 +168,7 @@ export function RefinementScreen({ state, onSetDod, onSetSprintLength, onMoveSto
                     className="flex w-full items-center gap-2 rounded-md border border-dashed border-amber-300 bg-amber-50/60 px-2.5 py-1.5 text-left text-sm hover:bg-amber-100 disabled:opacity-60 dark:border-amber-800/50 dark:bg-amber-950/20"
                   >
                     <Scissors className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400" />
-                    <span className="flex-1 truncate text-muted-foreground">{s.title}</span>
+                    <span className="min-w-0 flex-1 line-clamp-2 leading-snug text-muted-foreground">{s.title}</span>
                     <span className="flex items-center gap-1 text-[10px] font-medium text-amber-700 dark:text-amber-400"><AlertTriangle className="h-3 w-3" /> split</span>
                     <span className="shrink-0 font-mono text-xs">{s.points} pts</span>
                   </button>
