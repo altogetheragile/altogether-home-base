@@ -220,32 +220,47 @@ const WING = 49;
 const PAD_TOP = 24; // room for the escape tower and aerials
 const PAD_BOTTOM = 34; // room for the fins and the flame
 
-function Rocket({ done, latestId, width }: { done: Story[]; latestId?: string; width: number }) {
+/** One rocket part, however many pieces refinement split its item into. Al, 4 December 2026:
+ *  splitting Main engine into (1) and (2) drew two whole engines, one on top of the other. */
+interface RocketPart { s: Story; key: string; doneN: number; totalN: number; latest: boolean; title: string }
+
+const partKey = (s: Story) => s.visualKey ?? s.id;
+const baseTitle = (t: string) => t.replace(/ \(\d+\)$/, '');
+
+function Rocket({ done, all, latestId, width }: { done: Story[]; all: Story[]; latestId?: string; width: number }) {
   const rank = (s: Story) => { const i = ROCKET_ORDER.indexOf(s.visualKey ?? ''); return i < 0 ? ROCKET_ORDER.length : i; };
-  const parts = [...done].sort((a, b) => rank(a) - rank(b));
-  const total = parts.reduce((h, s) => h + (ROCKET[s.visualKey ?? ''] ?? genericPart).h, 0);
+  const groups = new Map<string, RocketPart>();
+  for (const s of done) {
+    const key = partKey(s);
+    const g = groups.get(key);
+    if (g) { g.doneN += 1; g.latest = g.latest || s.id === latestId; continue; }
+    groups.set(key, { s, key, doneN: 1, totalN: all.filter((x) => partKey(x) === key).length, latest: s.id === latestId, title: baseTitle(s.title) });
+  }
+  const parts = [...groups.values()].sort((a, b) => rank(a.s) - rank(b.s));
+  const total = parts.reduce((h, { s }) => h + (ROCKET[s.visualKey ?? ''] ?? genericPart).h, 0);
   const height = total + PAD_TOP + PAD_BOTTOM;
   // Bottom up: the first part's foot sits above the flame, each next part on top of the last.
-  const tops = parts.reduce<number[]>((acc, s, i) => [...acc, (i ? acc[i - 1] : height - PAD_BOTTOM) - (ROCKET[s.visualKey ?? ''] ?? genericPart).h], []);
+  const tops = parts.reduce<number[]>((acc, { s }, i) => [...acc, (i ? acc[i - 1] : height - PAD_BOTTOM) - (ROCKET[s.visualKey ?? ''] ?? genericPart).h], []);
   // Labels alternate sides, at each part's middle, nudged apart so none overlap.
-  const labels = parts.map((s, i) => {
+  const labels = parts.map((p, i) => {
+    const { s } = p;
     const h = (ROCKET[s.visualKey ?? ''] ?? genericPart).h;
     const side = i % 2 === 0 ? -1 : 1;
     const reach = s.visualKey === 'power' ? WING : BW / 2;
-    return { s, side, anchorX: CX + side * reach, anchorY: tops[i] + (s.visualKey === 'fuel' ? 14 : h / 2), y: 0 };
+    return { p, s, side, anchorX: CX + side * reach, anchorY: tops[i] + (s.visualKey === 'fuel' ? 14 : h / 2), y: 0 };
   });
   for (const side of [-1, 1]) {
     let last = -Infinity;
     for (const l of labels.filter((x) => x.side === side).sort((a, b) => a.anchorY - b.anchorY)) {
       l.y = Math.max(l.anchorY, last + LABEL_GAP);
-      last = l.y;
+      last = l.y + (l.p.doneN < l.p.totalN ? LABEL_GAP - 2 : 0); // a split part's label has a second line
     }
   }
   const textX = (side: number) => CX + side * (WING + 6);
-  const lowest = Math.max(height, ...labels.map((l) => l.y + 6));
+  const lowest = Math.max(height, ...labels.map((l) => l.y + 16));
   return (
     <svg viewBox={`${VB_LEFT} 0 ${VB_WIDTH} ${lowest}`} width={width} height={(width / VB_WIDTH) * lowest} role="img"
-      aria-label={`A rocket with ${parts.map((s) => s.title).join(', ')}`} className="mx-auto block overflow-visible">
+      aria-label={`A rocket with ${parts.map((p) => p.title).join(', ')}`} className="mx-auto block overflow-visible">
       <defs>
         <linearGradient id="kestrel-hull" x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor={C.sky} />
@@ -258,19 +273,21 @@ function Rocket({ done, latestId, width }: { done: Story[]; latestId?: string; w
           <stop offset="1" stopColor={C.orange} stopOpacity={0} />
         </linearGradient>
       </defs>
-      {parts.map((s, i) => {
+      {parts.map(({ s, doneN, totalN, latest, title }, i) => {
         const part = ROCKET[s.visualKey ?? ''] ?? genericPart;
+        const partial = doneN < totalN;
         return (
-          <g key={s.id} transform={`translate(0 ${tops[i]})`} data-part={s.visualKey}>
-            <g className={cn(s.id === latestId && 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-6 motion-safe:duration-700')}>
-              <title>{s.title}</title>
+          <g key={s.id} transform={`translate(0 ${tops[i]})`} data-part={s.visualKey} data-partial={partial || undefined}>
+            <g opacity={partial ? 0.45 : 1} className={cn(latest && 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-6 motion-safe:duration-700')}>
+              <title>{partial ? `${title}: ${doneN} of ${totalN} pieces Done` : title}</title>
               {part.draw()}
             </g>
           </g>
         );
       })}
-      {labels.map(({ s, side, anchorX, anchorY, y }) => {
-        const latest = s.id === latestId;
+      {labels.map(({ p, s, side, anchorX, anchorY, y }) => {
+        const latest = p.latest;
+        const pieces = p.doneN < p.totalN ? `${p.doneN} of ${p.totalN} Done` : '';
         const tx = textX(side);
         return (
           <g key={`label-${s.id}`} data-label={s.visualKey} className={cn(latest && 'motion-safe:animate-in motion-safe:fade-in motion-safe:duration-700')}>
@@ -281,6 +298,9 @@ function Rocket({ done, latestId, width }: { done: Story[]; latestId?: string; w
               fontWeight={latest ? 700 : 500} fill={C.ink}>
               {latest && <tspan fill={C.orange}>{side < 0 ? '' : '● '}</tspan>}{shortLabel(s)}{latest && side < 0 && <tspan fill={C.orange}> ●</tspan>}
             </text>
+            {pieces && (
+              <text x={tx} y={y + 10} dominantBaseline="middle" textAnchor={side < 0 ? 'end' : 'start'} fontSize={8} fill={C.ink} opacity={0.7}>{pieces}</text>
+            )}
           </g>
         );
       })}
@@ -467,7 +487,7 @@ export function BuildCanvas({ state, compact }: BuildCanvasProps) {
           </p>
         ) : stack ? (
           <>
-            <Rocket done={done} latestId={latestId} width={compact ? 250 : 340} />
+            <Rocket done={done} all={state.productBacklog} latestId={latestId} width={compact ? 250 : 340} />
             <div className="mt-1 h-1 rounded-full bg-[hsl(var(--aa-deep-teal-hsl)/0.25)]" aria-hidden />
           </>
         ) : (
