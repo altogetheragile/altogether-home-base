@@ -4,9 +4,9 @@ import {
 } from 'recharts';
 import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors, pointerWithin, type DragEndEvent } from '@dnd-kit/core';
 import type { ScrumState, Developer } from './types';
-import { sprintStories, availableStories, isSprintOver, deliveredPoints, forecastPoints, changeRequestDue, eventDue, currentEventCard, benchedDevs, UNBLOCK_SLOT, REFINE_SLOT, isBuilt } from './engine';
+import { sprintStories, availableStories, isSprintOver, deliveredPoints, forecastPoints, changeRequestDue, eventDue, currentEventCard, benchedDevs, UNBLOCK_SLOT, REFINE_SLOT, isBuilt, isSlot } from './engine';
 import { storyReady } from './config';
-import { Hat, DevChip, Spot, ImpedimentSpot, RefineSpot, BoardCard, BoardColumn } from './SprintTable';
+import { Hat, DevChip, Spot, ImpedimentSpot, RefineSpot, BoardCard, BoardColumn, type PlannedPerson } from './SprintTable';
 import { ChangeRequestPanel } from './ChangeRequestPanel';
 import { EventCardPanel } from './EventCardPanel';
 import { DaySummary } from './DaySummary';
@@ -144,11 +144,22 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
     remaining: i < sprint.burndown.length ? sprint.burndown[i] : null,
   }));
 
-  const planned = (id: string) => (sprint.plannedPeople?.[id] ?? []).map((d) => state.team.find((x) => x.id === d)?.name).filter(Boolean) as string[];
+  // Topic three's plan, kept on every card that is not Done, with where each planned person is now.
+  const planFor = (id: string): PlannedPerson[] => (sprint.plannedPeople?.[id] ?? []).flatMap((devId) => {
+    const index = state.team.findIndex((d) => d.id === devId);
+    if (index < 0) return [];
+    const at = state.assignments[devId];
+    const elsewhere = at && at !== id ? (isSlot(at) ? (at === UNBLOCK_SLOT ? 'the impediment' : 'Refine') : stories.find((x) => x.id === at)?.title) : undefined;
+    const dev = state.team[index];
+    return [{ id: devId, name: dev.name, initials: dev.initials, index, here: at === id, elsewhere }];
+  });
+  const followPlan = (id: string) => planFor(id).filter((p) => !p.here && !p.elsewhere).forEach((p) => onAssignDev(p.id, id));
   const card = (s: (typeof stories)[number]) => (
     <BoardCard key={s.id} s={s} devs={s.status === 'done' ? null : on(s.id)} draggable={(s.status === 'todo' || isBuilt(s)) && !locked}
       chosen={!!chosenDev} onTap={() => tapPlace(`card:${s.id}`)}
-      planned={s.status === 'todo' ? planned(s.id) : undefined}
+      plan={s.status === 'done' ? undefined : planFor(s.id)}
+      onPlace={locked ? undefined : (devId) => onAssignDev(devId, s.id)}
+      onUsePlan={locked ? undefined : () => followPlan(s.id)}
       onDone={isBuilt(s) && !locked ? () => finish(s.id) : undefined} />
   );
 
