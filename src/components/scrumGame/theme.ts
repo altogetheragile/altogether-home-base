@@ -1,4 +1,4 @@
-import type { Criterion } from './types';
+import type { Criterion, SplitHalf } from './types';
 
 // ============= Themes: one engine, many skins =============
 //
@@ -23,6 +23,8 @@ export interface BacklogItem {
   unsized?: boolean;
   /** Key the build canvas uses to draw this component as it is completed. */
   visualKey: string;
+  /** The two thinner items refinement splits this into, each named for what it achieves. */
+  splits?: [SplitHalf, SplitHalf];
   /** Which stakeholder agendas this item serves (used by later slices). */
   tags?: string[];
   // Reserved for later slices (risk rolls, dependencies, tech debt, finale scoring):
@@ -132,18 +134,18 @@ export const bookingTheme: ThemeConfig = {
     { id: 'dod-releasable', label: 'Releasable - nothing left to finish' },
   ],
   items: [
-    { id: 's1', name: 'Browse available slots', value: 8, effort: 13, visualKey: 'browse', tags: ['discovery'] },
-    { id: 's2', name: 'Book a slot', value: 10, effort: 21, visualKey: 'book', tags: ['core'] },
-    { id: 's3', name: 'Confirmation email', value: 6, effort: 8, visualKey: 'email', tags: ['core'] },
-    { id: 's4', name: 'Reschedule a booking', value: 7, effort: 21, unsized: true, visualKey: 'reschedule', tags: ['manage'] },
-    { id: 's5', name: 'Cancel a booking', value: 5, effort: 8, visualKey: 'cancel', tags: ['manage'] },
-    { id: 's6', name: 'Reminders before the slot', value: 6, effort: 13, unsized: true, visualKey: 'reminders', tags: ['retention'] },
-    { id: 's7', name: 'Pay for a booking', value: 9, effort: 21, visualKey: 'pay', tags: ['revenue'] },
-    { id: 's8', name: 'Manage my bookings', value: 6, effort: 21, unsized: true, visualKey: 'manage', tags: ['manage'] },
-    { id: 's9', name: 'Waitlist for a full slot', value: 4, effort: 13, visualKey: 'waitlist', tags: ['retention'] },
-    { id: 's10', name: 'Accessibility pass', value: 7, effort: 13, unsized: true, visualKey: 'accessibility', tags: ['quality'] },
-    { id: 's11', name: 'Admin: view all bookings', value: 5, effort: 21, visualKey: 'admin', tags: ['ops'] },
-    { id: 's12', name: 'Analytics dashboard', value: 3, effort: 21, visualKey: 'analytics', tags: ['ops'] },
+    { id: 's1', name: 'Browse available slots', value: 8, effort: 13, visualKey: 'browse', splits: [{ name: 'See this week\'s free slots' }, { name: 'Filter slots by day and time' }], tags: ['discovery'] },
+    { id: 's2', name: 'Book a slot', value: 10, effort: 21, visualKey: 'book', splits: [{ name: 'Book a slot with a name and email' }, { name: 'Book a slot and see it confirmed on screen' }], tags: ['core'] },
+    { id: 's3', name: 'Confirmation email', value: 6, effort: 8, visualKey: 'email', splits: [{ name: 'A plain confirmation email' }, { name: 'A confirmation email with a calendar invite' }], tags: ['core'] },
+    { id: 's4', name: 'Reschedule a booking', value: 7, effort: 21, unsized: true, visualKey: 'reschedule', splits: [{ name: 'Move a booking to another time the same day' }, { name: 'Move a booking to any free slot' }], tags: ['manage'] },
+    { id: 's5', name: 'Cancel a booking', value: 5, effort: 8, visualKey: 'cancel', splits: [{ name: 'Cancel a booking' }, { name: 'See the refund policy when cancelling' }], tags: ['manage'] },
+    { id: 's6', name: 'Reminders before the slot', value: 6, effort: 13, unsized: true, visualKey: 'reminders', splits: [{ name: 'An email reminder the day before' }, { name: 'A text reminder an hour before' }], tags: ['retention'] },
+    { id: 's7', name: 'Pay for a booking', value: 9, effort: 21, visualKey: 'pay', splits: [{ name: 'Pay by card' }, { name: 'Pay with a saved card' }], tags: ['revenue'] },
+    { id: 's8', name: 'Manage my bookings', value: 6, effort: 21, unsized: true, visualKey: 'manage', splits: [{ name: 'See my upcoming bookings' }, { name: 'See past bookings and book again' }], tags: ['manage'] },
+    { id: 's9', name: 'Waitlist for a full slot', value: 4, effort: 13, visualKey: 'waitlist', splits: [{ name: 'Join the waitlist for a full slot' }, { name: 'Be offered a slot when one frees up' }], tags: ['retention'] },
+    { id: 's10', name: 'Accessibility pass', value: 7, effort: 13, unsized: true, visualKey: 'accessibility', splits: [{ name: 'Booking works by keyboard and screen reader' }, { name: 'Text and colours pass contrast checks' }], tags: ['quality'] },
+    { id: 's11', name: 'Admin: view all bookings', value: 5, effort: 21, visualKey: 'admin', splits: [{ name: 'Admin sees today\'s bookings' }, { name: 'Admin searches and exports all bookings' }], tags: ['ops'] },
+    { id: 's12', name: 'Analytics dashboard', value: 3, effort: 21, visualKey: 'analytics', splits: [{ name: 'A chart of bookings per day' }, { name: 'Busiest times and the no-show rate' }], tags: ['ops'] },
   ],
   stakeholders: [
     {
@@ -213,7 +215,11 @@ export const bookingTheme: ThemeConfig = {
   },
 };
 
-/** THEME 2 - a crewed spaceflight, proving the engine is skin-agnostic. Same
+/** THEME 2 - a crewed spaceflight, proving the engine is skin-agnostic. Its items are outcomes,
+ *  each something Kestrel can be shown to do, so a Sprint Goal can aim at one (Al, 4 December
+ *  2026: "Say outcomes rather than capabilities. We can relate those to sprint goals"). They used
+ *  to be components (Main engine, Fuel system), and an Increment of "an engine" is nothing anyone
+ *  can use. Each outcome still adds its parts to the picture of the rocket. Same
  *  shape as the booking theme (12 items, the same effort mix and un-sized slots so
  *  it plays with the same balance), but a wholly different domain. The stakeholders
  *  pull against each other just as hard: Mission Control wants capability, Crew
@@ -241,18 +247,30 @@ export const missionTheme: ThemeConfig = {
     { id: 'dod-flightready', label: 'Flight-ready - nothing left to finish' },
   ],
   items: [
-    { id: 'm1', name: 'Flight computer', value: 9, effort: 13, visualKey: 'flightComputer', tags: ['avionics'] },
-    { id: 'm2', name: 'Main engine', value: 10, effort: 21, visualKey: 'engine', tags: ['propulsion'] },
-    { id: 'm3', name: 'Comms array', value: 6, effort: 8, visualKey: 'comms', tags: ['comms'] },
-    { id: 'm4', name: 'Life support', value: 8, effort: 21, unsized: true, visualKey: 'lifeSupport', tags: ['crew'] },
-    { id: 'm5', name: 'Docking system', value: 5, effort: 8, visualKey: 'docking', tags: ['crew'] },
-    { id: 'm6', name: 'Telemetry ground link', value: 6, effort: 13, unsized: true, visualKey: 'telemetry', tags: ['ops'] },
-    { id: 'm7', name: 'Guidance and navigation', value: 9, effort: 21, visualKey: 'guidance', tags: ['avionics'] },
-    { id: 'm8', name: 'Heat shield', value: 7, effort: 21, unsized: true, visualKey: 'heatShield', tags: ['safety'] },
-    { id: 'm9', name: 'Solar power array', value: 6, effort: 13, visualKey: 'power', tags: ['ops'] },
-    { id: 'm10', name: 'Launch abort system', value: 7, effort: 13, unsized: true, visualKey: 'abort', tags: ['safety'] },
-    { id: 'm11', name: 'Science payload', value: 5, effort: 21, visualKey: 'payload', tags: ['science'] },
-    { id: 'm12', name: 'Fuel system', value: 6, effort: 21, visualKey: 'fuel', tags: ['propulsion'] },
+    { id: 'm1', name: 'The flight computer flies the climb without a pilot', value: 9, effort: 13, visualKey: 'flightComputer', tags: ['avionics'],
+      splits: [{ name: 'The flight computer flies a simulated climb' }, { name: 'The flight computer flies the real climb' }] },
+    { id: 'm2', name: 'The engine fires a full burn on the test stand', value: 10, effort: 21, visualKey: 'engine', tags: ['propulsion'],
+      splits: [{ name: 'The engine ignites and shuts down safely' }, { name: 'The engine runs a full-length burn' }] },
+    { id: 'm3', name: 'The crew and the ground can talk all the way up', value: 6, effort: 8, visualKey: 'comms', tags: ['comms'],
+      splits: [{ name: 'The crew can talk to the ground on the pad' }, { name: 'The crew can talk to the ground throughout the climb' }] },
+    { id: 'm4', name: 'A crew of three can live aboard for a week', value: 8, effort: 21, unsized: true, visualKey: 'lifeSupport', tags: ['crew'],
+      splits: [{ name: 'A crew of three can breathe and stay warm aboard' }, { name: 'A crew of three can eat, drink and sleep aboard for a week' }] },
+    { id: 'm5', name: 'Kestrel docks with the station', value: 5, effort: 8, visualKey: 'docking', tags: ['crew'],
+      splits: [{ name: 'Kestrel finds and approaches the station' }, { name: 'Kestrel docks and the crew opens the hatch' }] },
+    { id: 'm6', name: 'Mission Control sees every reading live', value: 6, effort: 13, unsized: true, visualKey: 'telemetry', tags: ['ops'],
+      splits: [{ name: 'Mission Control sees the vital readings live' }, { name: 'Mission Control sees every reading, recorded for replay' }] },
+    { id: 'm7', name: 'A test hop: Kestrel lifts off, hovers and lands', value: 9, effort: 21, visualKey: 'guidance', tags: ['avionics'],
+      splits: [{ name: 'Kestrel lifts off and holds a steady hover' }, { name: 'Kestrel lands back on the pad' }] },
+    { id: 'm8', name: 'The crew comes home safely', value: 7, effort: 21, unsized: true, visualKey: 'reentry', tags: ['safety'],
+      splits: [{ name: 'The capsule survives re-entry', visualKey: 'heatShield' }, { name: 'The parachutes bring the capsule down softly', visualKey: 'parachutes' }] },
+    { id: 'm9', name: 'Kestrel has power for a week in orbit', value: 6, effort: 13, visualKey: 'power', tags: ['ops'],
+      splits: [{ name: 'The solar wings unfold in orbit' }, { name: 'Batteries carry Kestrel through the night side' }] },
+    { id: 'm10', name: 'The crew can escape at any moment of the climb', value: 7, effort: 13, unsized: true, visualKey: 'abort', tags: ['safety'],
+      splits: [{ name: 'The crew can escape from the pad' }, { name: 'The crew can escape during the climb' }] },
+    { id: 'm11', name: 'Experiments run in orbit and their results come home', value: 5, effort: 21, visualKey: 'payload', tags: ['science'],
+      splits: [{ name: 'Experiments run in orbit' }, { name: 'Samples and results come home' }] },
+    { id: 'm12', name: 'Kestrel carries enough fuel to reach orbit', value: 6, effort: 21, visualKey: 'fuel', tags: ['propulsion'],
+      splits: [{ name: 'The tanks hold and feed fuel on the ground' }, { name: 'The tanks feed the engine through the whole climb' }] },
   ],
   stakeholders: [
     {

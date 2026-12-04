@@ -61,7 +61,7 @@ export function DaySummary({ state }: DaySummaryProps) {
           const total = list.reduce((n, x) => n + x.roll, 0);
           return (
             <div key={storyId} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-              <span className="min-w-0 truncate text-xs font-medium">{titleById.get(storyId) ?? storyId}</span>
+              <span className="min-w-0 line-clamp-2 leading-snug text-xs font-medium">{titleById.get(storyId) ?? storyId}</span>
               <div className="flex items-center gap-1">
                 {list.map(({ devId, roll }) => {
                   const dev = devById.get(devId);

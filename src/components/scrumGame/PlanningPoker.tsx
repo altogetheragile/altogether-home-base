@@ -38,7 +38,7 @@ export function PlanningPoker({ state, story, onEstimate, compact, disabled }: P
         className="flex w-full items-center gap-2 rounded-md border border-dashed border-sky-300 bg-sky-50/60 px-2.5 py-1.5 text-left text-sm hover:bg-sky-100 disabled:opacity-60 dark:border-sky-800/50 dark:bg-sky-950/20"
       >
         <Spade className="h-3.5 w-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
-        <span className="flex-1 truncate text-muted-foreground">{story.title}</span>
+        <span className="min-w-0 flex-1 line-clamp-2 leading-snug text-muted-foreground">{story.title}</span>
         <span className="shrink-0 text-[10px] font-medium text-sky-700 dark:text-sky-400">size it</span>
         <span className="shrink-0 text-[11px] text-muted-foreground">Value {story.value}</span>
       </button>
@@ -49,7 +49,7 @@ export function PlanningPoker({ state, story, onEstimate, compact, disabled }: P
     <div className="space-y-2 rounded-md border border-sky-300 bg-sky-50/70 p-2.5 dark:border-sky-800/50 dark:bg-sky-950/20">
       <div className="flex items-center gap-2">
         <Spade className="h-3.5 w-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
-        <span className="flex-1 truncate text-sm font-medium">{story.title}</span>
+        <span className="min-w-0 flex-1 line-clamp-2 leading-snug text-sm font-medium">{story.title}</span>
         <span className="shrink-0 text-[11px] text-muted-foreground">Value {story.value}</span>
       </div>
 

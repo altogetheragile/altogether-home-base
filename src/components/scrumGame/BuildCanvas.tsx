@@ -175,6 +175,17 @@ const ROCKET: Record<string, { h: number; draw: () => ReactNode }> = {
       </>
     ),
   },
+  parachutes: {
+    h: 14,
+    draw: () => (
+      <>
+        {body(14)}
+        <path d={`M${CX - 1} 11 Q${CX + 4} 1 ${CX + 9} 11 Z`} fill={C.orange} stroke={C.ink} strokeWidth={0.8} />
+        <path d={`M${CX + 4} 2 V11`} stroke={C.ink} strokeWidth={0.6} />
+        <line x1={BX} y1={13} x2={BX + BW} y2={13} stroke={C.ink} strokeWidth={0.6} opacity={0.5} />
+      </>
+    ),
+  },
   docking: {
     h: 6,
     draw: () => (
@@ -199,13 +210,17 @@ const ROCKET: Record<string, { h: number; draw: () => ReactNode }> = {
 };
 
 /** Bottom to top: where each part sits on a rocket. */
-const ROCKET_ORDER = ['engine', 'fuel', 'heatShield', 'power', 'lifeSupport', 'comms', 'telemetry', 'guidance', 'flightComputer', 'payload', 'docking', 'abort'];
+const ROCKET_ORDER = ['engine', 'fuel', 'heatShield', 'power', 'lifeSupport', 'comms', 'telemetry', 'guidance', 'flightComputer', 'payload', 'parachutes', 'docking', 'abort'];
+
+/** An outcome that adds more than one part. "The crew comes home safely" needs a heat shield low
+ *  down and a parachute pack near the top; split, each half adds its own. */
+const PART_SETS: Record<string, string[]> = { reentry: ['heatShield', 'parachutes'] };
 
 const genericPart = { h: 14, draw: () => body(14) };
 
 /** Short names for the labels beside the rocket; the full title is in each part's tooltip. */
 const LABEL: Record<string, string> = {
-  engine: 'Main engine', fuel: 'Fuel system', heatShield: 'Heat shield', power: 'Solar power',
+  engine: 'Main engine', fuel: 'Fuel system', heatShield: 'Heat shield', parachutes: 'Parachutes', power: 'Solar power',
   lifeSupport: 'Life support', comms: 'Comms array', telemetry: 'Telemetry', guidance: 'Guidance',
   flightComputer: 'Computer', payload: 'Payload', docking: 'Docking', abort: 'Abort tower',
 };
@@ -224,17 +239,22 @@ const PAD_BOTTOM = 34; // room for the fins and the flame
  *  splitting Main engine into (1) and (2) drew two whole engines, one on top of the other. */
 interface RocketPart { s: Story; key: string; doneN: number; totalN: number; latest: boolean; title: string }
 
-const partKey = (s: Story) => s.visualKey ?? s.id;
+/** The picture parts an item adds. */
+const partsOf = (s: Story): string[] => PART_SETS[s.visualKey ?? ''] ?? [s.visualKey ?? s.id];
 const baseTitle = (t: string) => t.replace(/ \(\d+\)$/, '');
 
 function Rocket({ done, all, latestId, width }: { done: Story[]; all: Story[]; latestId?: string; width: number }) {
   const rank = (s: Story) => { const i = ROCKET_ORDER.indexOf(s.visualKey ?? ''); return i < 0 ? ROCKET_ORDER.length : i; };
   const groups = new Map<string, RocketPart>();
   for (const s of done) {
-    const key = partKey(s);
-    const g = groups.get(key);
-    if (g) { g.doneN += 1; g.latest = g.latest || s.id === latestId; continue; }
-    groups.set(key, { s, key, doneN: 1, totalN: all.filter((x) => partKey(x) === key).length, latest: s.id === latestId, title: baseTitle(s.title) });
+    for (const key of partsOf(s)) {
+      const g = groups.get(key);
+      if (g) { g.doneN += 1; g.latest = g.latest || s.id === latestId; g.title = `${g.title}; ${baseTitle(s.title)}`; continue; }
+      groups.set(key, {
+        s: { ...s, visualKey: key }, key, doneN: 1, totalN: all.filter((x) => partsOf(x).includes(key)).length,
+        latest: s.id === latestId, title: baseTitle(s.title),
+      });
+    }
   }
   const parts = [...groups.values()].sort((a, b) => rank(a.s) - rank(b.s));
   const total = parts.reduce((h, { s }) => h + (ROCKET[s.visualKey ?? ''] ?? genericPart).h, 0);
