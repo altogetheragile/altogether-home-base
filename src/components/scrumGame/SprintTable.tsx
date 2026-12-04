@@ -204,7 +204,10 @@ export function BoardCard({ s, devs, draggable, chosen, onTap, plan, onPlace, on
 export function BoardColumn({ id, title, count, children, hint }: { id: string; title: string; count: number; children: ReactNode; hint?: string }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   return (
-    <div className="flex flex-col">
+    // The three columns share one header row (a subgrid), so their headings are the same height
+    // whether or not a column has a hint, and however a hint wraps (Al, 4 December 2026: "The
+    // heights of the column heading cells are not equal").
+    <div className="flex flex-col sm:row-span-2 sm:grid sm:grid-rows-subgrid">
       <div className="rounded-t-lg border border-b-0 border-border bg-muted px-3 py-2">
         <h3 className="text-sm font-semibold">{title} <span className="font-normal text-muted-foreground">({count})</span></h3>
         {hint && <p className="text-[10px] text-muted-foreground">{hint}</p>}
