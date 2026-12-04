@@ -26,6 +26,12 @@ describe('the Increment is drawn, piece by Done piece', () => {
     expect([...container.querySelectorAll('[data-part]')].map((g) => g.getAttribute('data-part'))).toEqual(['engine', 'fuel', 'flightComputer']);
   });
 
+  it('labels each rocket part, so the player can see what has been built', () => {
+    const { container } = render(<BuildCanvas state={withDone('mission', ['m1', 'm2'])} />);
+    const labels = [...container.querySelectorAll('[data-label] text')].map((t) => t.textContent?.replace('●', '').trim());
+    expect(labels).toEqual(['Main engine', 'Computer']);
+  });
+
   it('shows one phone screen per Done booking item, in the order a customer meets them', () => {
     const { container } = render(<BuildCanvas state={withDone('booking', ['s3', 's1', 's2'])} />);
     expect([...container.querySelectorAll('[data-screen]')].map((f) => f.getAttribute('data-screen'))).toEqual(['browse', 'book', 'email']);
