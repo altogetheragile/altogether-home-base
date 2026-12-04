@@ -115,10 +115,19 @@ export function RefineSpot({ next, devs, chosen, onTap }: { next: string | null;
   );
 }
 
-export function BoardCard({ s, devs, draggable, chosen, onTap, planned, onDone }: {
+/** Someone topic three planned onto a card, and where they are now. */
+export interface PlannedPerson { id: string; name: string; initials: string; index: number; here: boolean; elsewhere?: string }
+
+export function BoardCard({ s, devs, draggable, chosen, onTap, plan, onPlace, onUsePlan, onDone }: {
   s: Story; devs: ReactNode; draggable: boolean; chosen: boolean; onTap: () => void;
-  /** Topic three's plan for a To Do card: who the team said would work on it. A guide only. */
-  planned?: string[];
+  /** Topic three's plan for this card, kept in sight all Sprint. A guide: nobody is placed by it
+   *  unless the player presses (Al, 4 December 2026: "we retain visibility of the plan even if we
+   *  decide to change it during the build"). */
+  plan?: PlannedPerson[];
+  /** Put one planned person on this card. */
+  onPlace?: (devId: string) => void;
+  /** Put every planned person who is free on this card (pulling it, if it is in To Do). */
+  onUsePlan?: () => void;
   /** A built card: move it to Done (drag, or this button). */
   onDone?: () => void;
 }) {
@@ -153,7 +162,30 @@ export function BoardCard({ s, devs, draggable, chosen, onTap, planned, onDone }
           <div className="h-full rounded-full bg-primary" style={{ width: `${(worked / s.points) * 100}%` }} />
         </div>
       )}
-      {planned && planned.length > 0 && <p className="mt-1 text-[11px] text-muted-foreground">Planned: {planned.join(', ')}</p>}
+      {plan && plan.length > 0 && !built && (() => {
+        const missing = plan.filter((p) => !p.here);
+        return (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground" aria-label={`The plan for ${s.title}`}>
+            <span className="font-semibold uppercase tracking-wide">Plan</span>
+            {missing.length === 0 ? <span>· as planned</span> : missing.map((p) => (
+              <button key={p.id} type="button" disabled={!onPlace}
+                title={p.elsewhere ? `${p.name} is on ${p.elsewhere}: tap to move them here` : `Put ${p.name} on ${s.title}`}
+                aria-label={`Put ${p.name} on ${s.title}${p.elsewhere ? ` (now on ${p.elsewhere})` : ''}`}
+                onClick={(e) => { e.stopPropagation(); onPlace?.(p.id); }} onPointerDown={(e) => e.stopPropagation()}
+                className="flex items-center gap-1 rounded-full border border-dashed border-border py-0.5 pl-0.5 pr-1.5 opacity-70 hover:opacity-100">
+                <span className={cn('flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold text-white', devColor(p.index))}>{p.initials}</span>
+                {p.name}{p.elsewhere && <span className="italic"> (on {p.elsewhere})</span>}
+              </button>
+            ))}
+            {onUsePlan && missing.some((p) => !p.elsewhere) && (
+              <button type="button" onClick={(e) => { e.stopPropagation(); onUsePlan(); }} onPointerDown={(e) => e.stopPropagation()}
+                className="ml-auto rounded border border-border bg-background px-1.5 py-0.5 font-medium text-foreground hover:bg-muted">
+                Use the plan
+              </button>
+            )}
+          </div>
+        );
+      })()}
       {built && (
         <div className="mt-1.5 flex items-center justify-between gap-2 rounded bg-primary/10 px-2 py-1">
           <span className="text-[11px] font-semibold">Ready for Done</span>
