@@ -9,13 +9,7 @@ export function useDeleteUser() {
   return useMutation({
     mutationFn: async ({ userId, typedEmail }: { userId: string; typedEmail: string }) => {
       const { data, error } = await supabase.functions.invoke('admin-delete-user', { body: { userId, typedEmail } });
-      // The function answers a refusal with a message in the body; functions.invoke wraps any
-      // non-2xx as a FunctionsHttpError, so read the message back out of its response.
-      if (error) {
-        const context = (error as { context?: Response }).context;
-        const said = context ? await context.json().then((b: { error?: string }) => b.error).catch(() => null) : null;
-        throw new Error(said ?? error.message);
-      }
+      if (error) throw new Error(await deleteErrorMessage(error));
       return data as { deleted: string };
     },
     onSuccess: () => {
@@ -23,4 +17,20 @@ export function useDeleteUser() {
       toast.success('Account deleted');
     },
   });
+}
+
+/** What to tell the admin when the delete did not happen. The function answers a refusal with a
+ *  message in the body, and functions.invoke wraps that non-2xx as an error whose context is the
+ *  Response. When the request never reached a function (not deployed, offline, blocked) the
+ *  context is not a Response at all, and reading it as one said "o.json is not a function". */
+export async function deleteErrorMessage(error: { message: string; name?: string; context?: unknown }): Promise<string> {
+  const context = error.context as { json?: () => Promise<unknown> } | undefined;
+  if (context && typeof context.json === 'function') {
+    const body = await context.json().catch(() => null) as { error?: unknown } | null;
+    if (body && typeof body.error === 'string') return body.error;
+  }
+  if (error.name === 'FunctionsFetchError' || error.name === 'FunctionsRelayError') {
+    return 'Nothing was deleted: the delete service could not be reached. It may not be deployed yet, or the connection dropped. Try again in a minute.';
+  }
+  return `Nothing was deleted: ${error.message}`;
 }
