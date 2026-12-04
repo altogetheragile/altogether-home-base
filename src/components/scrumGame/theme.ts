@@ -67,6 +67,18 @@ export interface EventCard {
   choices: EventChoice[];
 }
 
+/** Moore's elevator pitch: For (target customer) who (need), the (product name) is a (category)
+ *  that (key benefit). Unlike (the alternative), our product (what sets it apart). */
+export interface ElevatorPitch {
+  forWho: string;
+  who: string;
+  name: string;
+  category: string;
+  that: string;
+  unlike: string;
+  ourProduct: string;
+}
+
 export interface ThemeConfig {
   id: string;
   name: string;
@@ -80,6 +92,8 @@ export interface ThemeConfig {
   picture?: 'journey' | 'stack';
   /** The Product Goal the backlog is ordered toward. */
   productGoal: string;
+  /** Context for the product, as Geoffrey Moore's elevator pitch (Crossing the Chasm). */
+  pitch: ElevatorPitch;
   /** The starting Definition of Done (editable in play). */
   definitionOfDone: Criterion[];
   /** The starting Product Backlog, ordered by value. */
@@ -103,6 +117,15 @@ export const bookingTheme: ThemeConfig = {
   audience: 'customers',
   picture: 'journey',
   productGoal: 'Launch a booking experience customers love and trust.',
+  pitch: {
+    forWho: 'people booking a class or appointment with a small studio or clinic',
+    who: 'give up when booking means a phone call or a chain of emails',
+    name: 'Slotfinder',
+    category: 'booking app',
+    that: 'finds them a free slot and books it in under a minute',
+    unlike: 'booking by phone or email',
+    ourProduct: 'shows real availability and confirms straight away, so customers know the slot is theirs',
+  },
   definitionOfDone: [
     { id: 'dod-reviewed', label: 'Reviewed by someone else' },
     { id: 'dod-accepted', label: 'Meets its acceptance criteria' },
@@ -203,6 +226,15 @@ export const missionTheme: ThemeConfig = {
   audience: 'the crew',
   picture: 'stack',
   productGoal: 'Launch a crewed spacecraft that safely reaches orbit.',
+  pitch: {
+    forWho: 'a crew of three flying to a research station in orbit',
+    who: 'need a safe ride up, a way to dock, and a way home',
+    name: 'Kestrel',
+    category: 'crewed spacecraft',
+    that: 'carries them to orbit, docks with the station and brings their science home',
+    unlike: 'older capsules',
+    ourProduct: 'can abort safely at any moment of the climb and sends every reading to the ground as it happens',
+  },
   definitionOfDone: [
     { id: 'dod-reviewed', label: 'Reviewed by another engineer' },
     { id: 'dod-tested', label: 'Passes its test on the stand' },
