@@ -17,8 +17,27 @@ const withDone = (themeId: string, ids: string[]): ScrumState => {
 describe('the Increment is drawn, piece by Done piece', () => {
   it('draws nothing before anything is Done', () => {
     const { container } = render(<BuildCanvas state={withDone('mission', [])} />);
-    expect(container.querySelector('svg')).toBeNull();
+    expect(container.querySelector('[data-part]')).toBeNull();
+    expect(screen.queryByRole('img', { name: /A rocket with/ })).toBeNull();
     expect(screen.getByText(/The rocket starts the moment/)).toBeInTheDocument();
+  });
+
+  // Al, 4 December 2026: "Where can I see the full rocket for comparison?"
+  it('shows the whole rocket beside the Increment, set apart as the aim, from the very start', () => {
+    const { container } = render(<BuildCanvas state={withDone('mission', ['m2'])} />);
+    const aim = screen.getByRole('complementary', { name: "What we're aiming for" });
+    expect(aim).toHaveTextContent(/The whole\s*Kestrel/);
+    const outline = [...container.querySelectorAll('[data-outline-part]')].map((g) => g.getAttribute('data-outline-part'));
+    expect(outline[0]).toBe('engine');
+    expect(outline[outline.length - 1]).toBe('abort');
+    expect(outline.filter((k) => k === 'engine')).toHaveLength(1); // one engine on the finished rocket
+    expect(outline).toEqual(expect.arrayContaining(['heatShield', 'parachutes', 'docking']));
+    expect(container.querySelectorAll('[data-part]')).toHaveLength(1); // the Increment is still only what is Done
+  });
+
+  it('does not show a rocket outline for the booking app', () => {
+    render(<BuildCanvas state={withDone('booking', [])} />);
+    expect(screen.queryByRole('complementary', { name: "What we're aiming for" })).toBeNull();
   });
 
   it('stacks rocket parts where they belong on a rocket, whatever order they were finished in', () => {

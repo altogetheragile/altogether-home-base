@@ -15,9 +15,13 @@ interface BuildCanvasProps {
 // Al, 4 December 2026: "Where are the images of the increment being built? I thought I asked for
 // screen images or a rocket image showing the evolving increment?" It had been a list of icon tiles.
 //
-// Now it is a picture. Nothing is drawn until an item is Done: there is no outline of the finished
-// product to fill in, because the Increment is what exists, not what is planned. Each Done item adds
-// its piece, and the newest one arrives with a little movement.
+// Now it is a picture. Nothing is drawn until an item is Done: the Increment is what exists, not
+// what is planned, so it is never an outline being filled in. Each Done item adds its piece, and the
+// newest one arrives with a little movement.
+//
+// Al, 4 December 2026, on seeing two engines stacked: "Where can I see the full rocket for
+// comparison?" So the whole Kestrel sits beside the Increment: small, grey, faint and headed "What
+// we're aiming for", in its own box, so nobody reads it as progress.
 //  - Mission: Orbit draws a rocket. Each part has its place on a rocket (engine at the bottom, abort
 //    tower on top), and the Done parts stack in that order with no gaps, so it is always a rocket,
 //    just a shorter one with fewer things working.
@@ -243,6 +247,41 @@ interface RocketPart { s: Story; key: string; doneN: number; totalN: number; lat
 const partsOf = (s: Story): string[] => PART_SETS[s.visualKey ?? ''] ?? [s.visualKey ?? s.id];
 const baseTitle = (t: string) => t.replace(/ \(\d+\)$/, '');
 
+/** The hull and flame gradients. Each rocket picture carries its own, so either can be on screen alone. */
+const HullDefs = () => (
+  <defs>
+    <linearGradient id="kestrel-hull" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stopColor={C.sky} />
+      <stop offset="0.3" stopColor={C.white} />
+      <stop offset="0.6" stopColor={C.white} />
+      <stop offset="1" stopColor="hsl(var(--aa-light-teal-hsl))" />
+    </linearGradient>
+    <linearGradient id="kestrel-flame" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stopColor={C.orange} />
+      <stop offset="1" stopColor={C.orange} stopOpacity={0} />
+    </linearGradient>
+  </defs>
+);
+
+/** The finished Kestrel: every part, in order, unlabelled, grey and faint. It is the goal, not the Increment. */
+function WholeRocket({ width }: { width: number }) {
+  const parts = ROCKET_ORDER.map((key) => ({ key, ...ROCKET[key] }));
+  const height = parts.reduce((h, p) => h + p.h, 0) + PAD_TOP + PAD_BOTTOM;
+  const tops = parts.reduce<number[]>((acc, p, i) => [...acc, (i ? acc[i - 1] : height - PAD_BOTTOM) - p.h], []);
+  return (
+    <svg viewBox={`0 0 120 ${height}`} width={width} height={(width / 120) * height} role="img"
+      aria-label="The whole rocket, finished" className="mx-auto block opacity-50 grayscale" data-whole-rocket>
+      <HullDefs />
+      {parts.map((p, i) => (
+        <g key={p.key} transform={`translate(0 ${tops[i]})`} data-outline-part={p.key}>
+          <title>{LABEL[p.key] ?? p.key}</title>
+          {p.draw()}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 function Rocket({ done, all, latestId, width }: { done: Story[]; all: Story[]; latestId?: string; width: number }) {
   const rank = (s: Story) => { const i = ROCKET_ORDER.indexOf(s.visualKey ?? ''); return i < 0 ? ROCKET_ORDER.length : i; };
   const groups = new Map<string, RocketPart>();
@@ -280,24 +319,13 @@ function Rocket({ done, all, latestId, width }: { done: Story[]; all: Story[]; l
   const lowest = Math.max(height, ...labels.map((l) => l.y + 16));
   return (
     <svg viewBox={`${VB_LEFT} 0 ${VB_WIDTH} ${lowest}`} width={width} height={(width / VB_WIDTH) * lowest} role="img"
-      aria-label={`A rocket with ${parts.map((p) => p.title).join(', ')}`} className="mx-auto block overflow-visible">
-      <defs>
-        <linearGradient id="kestrel-hull" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor={C.sky} />
-          <stop offset="0.3" stopColor={C.white} />
-          <stop offset="0.6" stopColor={C.white} />
-          <stop offset="1" stopColor="hsl(var(--aa-light-teal-hsl))" />
-        </linearGradient>
-        <linearGradient id="kestrel-flame" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={C.orange} />
-          <stop offset="1" stopColor={C.orange} stopOpacity={0} />
-        </linearGradient>
-      </defs>
-      {parts.map(({ s, doneN, totalN, latest, title }, i) => {
+      aria-label={`A rocket with ${parts.map((p) => p.title).join(', ')}`} className="mx-auto block h-auto max-w-full overflow-visible">
+      <HullDefs />
+      {parts.map(({ s, key, doneN, totalN, latest, title }, i) => {
         const part = ROCKET[s.visualKey ?? ''] ?? genericPart;
         const partial = doneN < totalN;
         return (
-          <g key={s.id} transform={`translate(0 ${tops[i]})`} data-part={s.visualKey} data-partial={partial || undefined}>
+          <g key={key} transform={`translate(0 ${tops[i]})`} data-part={s.visualKey} data-partial={partial || undefined}>
             <g opacity={partial ? 0.45 : 1} className={cn(latest && 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-6 motion-safe:duration-700')}>
               <title>{partial ? `${title}: ${doneN} of ${totalN} pieces Done` : title}</title>
               {part.draw()}
@@ -310,7 +338,7 @@ function Rocket({ done, all, latestId, width }: { done: Story[]; all: Story[]; l
         const pieces = p.doneN < p.totalN ? `${p.doneN} of ${p.totalN} Done` : '';
         const tx = textX(side);
         return (
-          <g key={`label-${s.id}`} data-label={s.visualKey} className={cn(latest && 'motion-safe:animate-in motion-safe:fade-in motion-safe:duration-700')}>
+          <g key={`label-${p.key}`} data-label={s.visualKey} className={cn(latest && 'motion-safe:animate-in motion-safe:fade-in motion-safe:duration-700')}>
             <polyline points={`${anchorX},${anchorY} ${anchorX + side * 4},${anchorY} ${tx - side * 6},${y} ${tx - side * 2},${y}`}
               fill="none" stroke={C.ink} strokeWidth={0.6} opacity={0.45} />
             <circle cx={anchorX} cy={anchorY} r={1.2} fill={latest ? C.orange : C.ink} />
@@ -500,7 +528,8 @@ export function BuildCanvas({ state, compact }: BuildCanvasProps) {
         <summary className="cursor-pointer select-none font-medium text-[hsl(var(--aa-deep-teal-hsl))]">What is {theme.pitch.name}? <span className="font-normal text-muted-foreground">The Elevator Pitch</span></summary>
         <ElevatorPitch pitch={theme.pitch} className="mt-1.5 text-xs" />
       </details>
-      <div className="rounded-lg border border-border bg-[hsl(var(--aa-pale-teal-hsl)/0.4)] p-3">
+      <div className="flex items-stretch gap-2">
+      <div className="min-w-0 flex-1 rounded-lg border border-border bg-[hsl(var(--aa-pale-teal-hsl)/0.4)] p-3">
         {done.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             Nothing yet. {stack ? 'The rocket starts' : 'The first screen appears'} the moment an item meets the Definition of Done.
@@ -515,6 +544,14 @@ export function BuildCanvas({ state, compact }: BuildCanvasProps) {
             {screens.map((s) => <Phone key={s.id} story={s} latest={s.id === latestId} size={compact ? 62 : 72} />)}
           </div>
         )}
+      </div>
+      {stack && (
+        <aside aria-label="What we're aiming for" className="flex shrink-0 flex-col items-center gap-1 rounded-lg border border-dashed border-border p-2">
+          <p className="text-center text-[10px] font-medium uppercase leading-tight tracking-wide text-muted-foreground">What we're<br />aiming for</p>
+          <WholeRocket width={compact ? 56 : 72} />
+          <p className="text-center text-[10px] leading-tight text-muted-foreground">The whole<br />{theme.pitch.name}</p>
+        </aside>
+      )}
       </div>
     </section>
   );
