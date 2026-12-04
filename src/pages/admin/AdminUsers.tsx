@@ -20,10 +20,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Search, MoreVertical, Eye, Shield, Download } from 'lucide-react';
+import { Search, MoreVertical, Eye, Shield, Download, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { UserDetailsDialog } from '@/components/admin/UserDetailsDialog';
 import { EditUserRoleDialog } from '@/components/admin/EditUserRoleDialog';
+import { DeleteUserDialog } from '@/components/admin/DeleteUserDialog';
 
 export default function AdminUsers() {
   const [search, setSearch] = useState('');
@@ -32,6 +33,7 @@ export default function AdminUsers() {
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [editRoleOpen, setEditRoleOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const { data, isLoading } = useUsers({ search, role: roleFilter, page, pageSize: 20 });
   const updateRoleMutation = useUpdateUserRole();
@@ -135,6 +137,10 @@ export default function AdminUsers() {
             <DropdownMenuItem onClick={() => handleEditRole(user)}>
               <Shield className="mr-2 h-4 w-4" />
               Edit Role
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => { setSelectedUser(user); setDeleteOpen(true); }} className="text-destructive focus:text-destructive">
+              <Trash2 className="mr-2 h-4 w-4" />
+              Delete User
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -254,6 +260,7 @@ export default function AdminUsers() {
         onConfirm={handleConfirmRoleChange}
         isLoading={updateRoleMutation.isPending}
       />
+      <DeleteUserDialog user={selectedUser} open={deleteOpen} onOpenChange={setDeleteOpen} />
     </div>
   );
 }
