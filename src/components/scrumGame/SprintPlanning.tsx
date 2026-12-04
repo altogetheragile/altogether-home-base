@@ -405,7 +405,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
                   return <li key={d.id}><span className="font-medium">{d.name}:</span> {items.length ? items.map((x) => x.title).join(' → ') : <span className="text-muted-foreground">not planned yet</span>}</li>;
                 })}
               </ul>
-              <p className="mt-1 text-[11px] text-muted-foreground">When an item is Done, the people on it move to their next one; anyone with nothing more planned helps with what is still open.</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">On the board you pull each card into Doing and put the people on it, with this plan as your guide. When it is finished, move it to Done and pull the next one.</p>
             </div>
           )}
           {dayOne.size > 2 && (

@@ -84,7 +84,9 @@ export function DaySummary({ state }: DaySummaryProps) {
         <div className={cn('flex items-center gap-1.5 rounded-md bg-emerald-100 px-2.5 py-1.5 text-xs font-medium text-emerald-800',
           'dark:bg-emerald-950/40 dark:text-emerald-300')}>
           <PartyPopper className="h-4 w-4" />
-          Done: {completed.join(', ')}
+          {state.productBacklog.some((x) => last.completed.includes(x.id) && x.status !== 'done')
+            ? <>Finished: {completed.join(', ')}. Move it to Done.</>
+            : <>Done: {completed.join(', ')}</>}
         </div>
       )}
     </div>

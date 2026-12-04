@@ -4,7 +4,7 @@ import {
 } from 'recharts';
 import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors, pointerWithin, type DragEndEvent } from '@dnd-kit/core';
 import type { ScrumState, Developer } from './types';
-import { sprintStories, availableStories, isSprintOver, deliveredPoints, forecastPoints, changeRequestDue, eventDue, currentEventCard, benchedDevs, UNBLOCK_SLOT, REFINE_SLOT } from './engine';
+import { sprintStories, availableStories, isSprintOver, deliveredPoints, forecastPoints, changeRequestDue, eventDue, currentEventCard, benchedDevs, UNBLOCK_SLOT, REFINE_SLOT, isBuilt } from './engine';
 import { storyReady } from './config';
 import { Hat, DevChip, Spot, ImpedimentSpot, RefineSpot, BoardCard, BoardColumn } from './SprintTable';
 import { ChangeRequestPanel } from './ChangeRequestPanel';
@@ -12,6 +12,7 @@ import { EventCardPanel } from './EventCardPanel';
 import { DaySummary } from './DaySummary';
 import { DailyScrum } from './DailyScrum';
 import { BuildCanvas } from './BuildCanvas';
+import { Celebration } from '@/components/zooGame/Celebration';
 import { BacklogSidebar } from './BacklogSidebar';
 import { LearningTip } from './LearningTip';
 import { learningFor, PRACTICE_INLINE } from './learning';
@@ -37,6 +38,8 @@ interface SprintBoardProps {
   onPlaceInSlot: (devId: string, slot: string) => void;
   /** As the Developers: pull a To Do item into Doing. */
   onStartStory: (storyId: string) => void;
+  /** As the Developers: move a built item to Done. */
+  onMoveToDone: (storyId: string) => void;
   /** As the Scrum Master: escalate a blocker. */
   onEscalate: () => void;
   /** As the Product Owner: order the Product Backlog. */
@@ -48,11 +51,15 @@ interface SprintBoardProps {
 /** The Sprint board: To Do / Doing / Done, played day by day. Each day is a Daily
  *  Scrum - assign Developers to the stories they'll swarm, then Run Day. A burndown
  *  tracks remaining work; when the timebox runs out, the Sprint is reviewed. */
-export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineChange, onChooseEvent, onRunDay, onRunToEnd, onReview, onAssignDev, onUnassignDev, onPlaceInSlot, onStartStory, onEscalate, onReorder }: SprintBoardProps) {
+export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineChange, onChooseEvent, onRunDay, onRunToEnd, onReview, onAssignDev, onUnassignDev, onPlaceInSlot, onStartStory, onMoveToDone, onEscalate, onReorder }: SprintBoardProps) {
   const sprint = state.currentSprint;
   const [chosenDev, setChosenDev] = useState<string | null>(null);
   const [showBacklog, setShowBacklog] = useState(false);
-  const [showCharts, setShowCharts] = useState(false);
+  // The burndown is on show: "where has the burndown chart gone?" (Al, 4 December 2026).
+  const [showCharts, setShowCharts] = useState(true);
+  // Confetti when the player moves an item to Done (the zoo game's Celebration).
+  const [cheer, setCheer] = useState(0);
+  const finish = (id: string) => { onMoveToDone(id); setCheer((n) => n + 1); };
   // Mouse: a drag starts past 6px, so a click still chooses. Touch: press and hold to drag, so a
   // swipe still scrolls and a tap still chooses (the Flow game's settings, which work on an iPad).
   const sensors = useSensors(
@@ -107,7 +114,10 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
     const to = e.over ? String(e.over.id) : null;
     if (!to || locked) return;
     if (from.startsWith('dev:')) place(from.slice(4), to);
-    else if (from.startsWith('card:') && (to === 'col:doing' || to.startsWith('card:'))) {
+    else if (from.startsWith('card:') && (to === 'col:done' || done.some((x) => `card:${x.id}` === to))) {
+      const id = from.slice(5);
+      if (doing.some((x) => x.id === id && isBuilt(x))) finish(id);
+    } else if (from.startsWith('card:') && (to === 'col:doing' || to.startsWith('card:'))) {
       const id = from.slice(5);
       if (to === 'col:doing' || doing.some((x) => `card:${x.id}` === to)) onStartStory(id);
     } else if (from.startsWith('pbi:') && to.startsWith('pbi:')) {
@@ -134,9 +144,12 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
     remaining: i < sprint.burndown.length ? sprint.burndown[i] : null,
   }));
 
+  const planned = (id: string) => (sprint.plannedPeople?.[id] ?? []).map((d) => state.team.find((x) => x.id === d)?.name).filter(Boolean) as string[];
   const card = (s: (typeof stories)[number]) => (
-    <BoardCard key={s.id} s={s} devs={s.status === 'done' ? null : on(s.id)} draggable={s.status === 'todo' && !locked}
-      chosen={!!chosenDev} onTap={() => tapPlace(`card:${s.id}`)} />
+    <BoardCard key={s.id} s={s} devs={s.status === 'done' ? null : on(s.id)} draggable={(s.status === 'todo' || isBuilt(s)) && !locked}
+      chosen={!!chosenDev} onTap={() => tapPlace(`card:${s.id}`)}
+      planned={s.status === 'todo' ? planned(s.id) : undefined}
+      onDone={isBuilt(s) && !locked ? () => finish(s.id) : undefined} />
   );
 
   return (
@@ -267,8 +280,8 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
         <div className={cn('order-2 min-w-0 space-y-4 lg:order-none lg:row-span-2 lg:row-start-1', showBacklog ? 'lg:col-start-2' : 'lg:col-start-1')}>
           <div className="grid gap-3 sm:grid-cols-3">
             <BoardColumn id="col:todo" title="To Do" count={todo.length}>{todo.map(card)}</BoardColumn>
-            <BoardColumn id="col:doing" title="Doing" count={doing.length} hint="Drag a To Do card here to start it">{doing.map(card)}</BoardColumn>
-            <BoardColumn id="col:done" title="Done ✓" count={done.length}>{done.map(card)}</BoardColumn>
+            <BoardColumn id="col:doing" title="Doing" count={doing.length} hint="Drag a To Do card here, then put people on it">{doing.map(card)}</BoardColumn>
+            <BoardColumn id="col:done" title="Done ✓" count={done.length} hint={doing.some(isBuilt) ? 'Drag a finished card here' : undefined}>{done.map(card)}</BoardColumn>
           </div>
 
           {!canReview && boardTrigger && <LearningTip point={learningFor(boardTrigger)} />}
@@ -314,6 +327,8 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
           <BuildCanvas state={state} compact />
         </div>
       </div>
+
+      <Celebration trigger={cheer} />
 
       {/* Sticky action bar so the day's controls stay in view. */}
       <FloatingBar>

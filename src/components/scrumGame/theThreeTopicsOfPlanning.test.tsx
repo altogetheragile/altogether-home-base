@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { SprintPlanning } from './SprintPlanning';
 import { initialScrumState } from './config';
-import { planSprint, runSprintDay, suggestPlan, availableStories } from './engine';
+import { planSprint, runSprintDay, suggestPlan, availableStories, startStory, assignDev, isBuilt, moveToDone, reviewSprint } from './engine';
 import { rewordGoal } from '@/lib/scrum/sprintGoalWording';
 import type { ScrumState } from './types';
 
@@ -82,16 +82,35 @@ describe('topic three: the order of work, and who is on each item', () => {
     expect(s.team.some((d) => items.filter((x) => plan[x.id].includes(d.id)).length > 1)).toBe(true);
   });
 
-  it('starts each Developer on their first planned item, and moves them to the next when it is Done', () => {
+  it('starts with every card in To Do and nobody on anything: the player pulls the work and places the people', () => {
+    // Al, 4 December 2026: "Cards should show in To Do and not be in Doing straight away... Devs are
+    // not automatically assigned."
     const s0 = initialScrumState();
-    const ids = ['s1', 's3'];
     const everyone = s0.team.map((d) => d.id);
-    let s: ScrumState = planSprint(s0, 'g', ids, undefined, ids, { s1: everyone, s3: everyone });
-    expect(everyone.every((d) => s.assignments[d] === 's1')).toBe(true);
-    expect(s.productBacklog.find((x) => x.id === 's3')!.status).toBe('todo'); // not started yet
-    for (let i = 0; i < 9 && s.productBacklog.find((x) => x.id === 's1')!.status !== 'done'; i++) s = runSprintDay(s);
-    expect(s.productBacklog.find((x) => x.id === 's1')!.status).toBe('done');
-    expect(everyone.every((d) => s.assignments[d] === 's3')).toBe(true);
+    let s: ScrumState = planSprint(s0, 'g', ['s1', 's3'], undefined, ['s1', 's3'], { s1: everyone, s3: everyone });
+    expect(s.productBacklog.filter((x) => ['s1', 's3'].includes(x.id)).map((x) => x.status)).toEqual(['todo', 'todo']);
+    expect(Object.keys(s.assignments)).toHaveLength(0);
+    s = startStory(s, 's1');
+    expect(s.productBacklog.find((x) => x.id === 's1')!.status).toBe('doing');
+    expect(Object.keys(s.assignments)).toHaveLength(0);
+  });
+
+  it('leaves a finished card in Doing for the player to move to Done, and frees its people', () => {
+    const s0 = initialScrumState();
+    let s: ScrumState = startStory(planSprint(s0, 'g', ['s1', 's3'], undefined, ['s1']), 's1');
+    for (const d of s0.team) s = assignDev(s, d.id, 's1');
+    for (let i = 0; i < 9 && s.productBacklog.find((x) => x.id === 's1')!.effortRemaining > 0; i++) s = runSprintDay(s, false);
+    const s1 = s.productBacklog.find((x) => x.id === 's1')!;
+    expect(s1.status).toBe('doing');
+    expect(isBuilt(s1)).toBe(true);
+    expect(Object.keys(s.assignments)).toHaveLength(0); // back on the bench, nobody moved on by themselves
+    expect(s.productBacklog.find((x) => x.id === 's3')!.status).toBe('todo');
+    expect(assignDev(s, s0.team[0].id, 's1').assignments[s0.team[0].id]).toBeUndefined(); // nothing left to build
+    const moved = moveToDone(s, 's1');
+    expect(moved.productBacklog.find((x) => x.id === 's1')!.status).toBe('done');
+    expect(moved.doneOrder).toContain('s1');
+    // Forgetting to move it does not lose it: the Review counts finished work as Done.
+    expect(reviewSprint(s).productBacklog.find((x) => x.id === 's1')!.status).toBe('done');
   });
 
   it('the plan from "Plan it for us" goes with the Sprint, in the team’s order', () => {
@@ -112,12 +131,14 @@ describe('topic three: the order of work, and who is on each item', () => {
   });
 });
 
-describe('nobody sits idle with work left', () => {
+describe('on fast-forward, nobody sits idle with work left', () => {
   it('a Developer with nothing more planned helps with the work still open', () => {
     const s0 = initialScrumState();
     const [a, b, c, d, e] = s0.team.map((x) => x.id);
     // Three on Browse (13), two on Confirmation (8) then Cancel (8): the three have nothing after Browse.
     let s: ScrumState = planSprint(s0, 'g', ['s1', 's3', 's5'], undefined, ['s1', 's3', 's5'], { s1: [a, b, c], s3: [d, e], s5: [d, e] });
+    for (const id of [a, b, c]) s = assignDev(s, id, 's1');
+    for (const id of [d, e]) s = assignDev(s, id, 's3');
     for (let i = 0; i < 9 && s.productBacklog.find((x) => x.id === 's1')!.status !== 'done'; i++) s = runSprintDay(s);
     expect(s.currentSprint!.day).toBeLessThanOrEqual(s.currentSprint!.length);
     expect([a, b, c].every((id) => !!s.assignments[id]), 'the three went to the bench with work left').toBe(true);

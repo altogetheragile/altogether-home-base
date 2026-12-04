@@ -90,13 +90,33 @@ export function planSprint(state: ScrumState, goal: string, storyIds: string[], 
     eventLesson: null,
     lastDay: null,
   };
-  // Topic three: the plan. Each Developer starts on the first item they are planned onto, in the
-  // order the team will work.
-  return planned.team.reduce((st, d) => {
-    const first = nextPlannedFor(st, d.id);
-    return first ? assignDev(st, d.id, first) : st;
-  }, planned);
+  // Everything starts in To Do: the player pulls the first items into Doing and puts the people on
+  // them; topic three's plan is shown on each card as a guide. Al, 4 December 2026: "Cards
+  // should show in To Do and not be in Doing straight away. The user needs something to do."
+  return planned;
 }
+
+/** An item the Developers have finished building that nobody has moved to Done yet. */
+export const isBuilt = (x: Story): boolean => x.status === 'doing' && x.effortRemaining === 0;
+
+/** The player moves a built item to Done: that is when it is Done (and the confetti). */
+export function moveToDone(state: ScrumState, storyId: string): ScrumState {
+  const item = state.productBacklog.find((x) => x.id === storyId);
+  if (!item || !isBuilt(item)) return state;
+  const assignments = { ...state.assignments };
+  for (const d of Object.keys(assignments)) if (assignments[d] === storyId) delete assignments[d];
+  return {
+    ...state,
+    assignments,
+    productBacklog: state.productBacklog.map((x) => (x.id === storyId ? { ...x, status: 'done' as const } : x)),
+    doneOrder: [...(state.doneOrder ?? []), storyId],
+  };
+}
+
+/** Everything built moves to Done: the Review, and a team playing on fast-forward, do not leave
+ *  finished work sitting in Doing. */
+export const moveAllBuiltToDone = (state: ScrumState): ScrumState =>
+  state.productBacklog.filter(isBuilt).reduce((st, x) => moveToDone(st, x.id), state);
 
 /** Whether an item serves the Sprint Goal: one the team selected for it, or any item when the team
  *  named none. */
@@ -424,6 +444,8 @@ export function startStory(state: ScrumState, storyId: string): ScrumState {
   const productBacklog = state.productBacklog.map((s) =>
     s.id === storyId && s.status === 'todo' ? { ...s, status: 'doing' as const } : s,
   );
+  // Nobody joins it by itself: the player puts the people on, with topic three's plan shown on the
+  // card as a guide (Al, 4 December 2026: "Devs are not automatically assigned").
   return { ...state, productBacklog };
 }
 
@@ -446,7 +468,7 @@ export function assignDev(state: ScrumState, devId: string, storyId: string): Sc
   const story = state.productBacklog.find(
     (s) => s.id === storyId && s.sprintNumber === sprint.number && (s.status === 'todo' || s.status === 'doing'),
   );
-  if (!story) return state;
+  if (!story || isBuilt(story)) return state;
   const productBacklog = story.status === 'todo'
     ? state.productBacklog.map((s) => (s.id === storyId ? { ...s, status: 'doing' as const } : s))
     : state.productBacklog;
@@ -501,7 +523,9 @@ export function addToSprint(state: ScrumState, storyId: string): ScrumState {
  *  applies it to the story they're on, so a swarm finishes work fast and the idle
  *  bench contributes nothing. Stories whose effort reaches zero move to Done, and
  *  the Developers on them are freed back to the bench. */
-export function runSprintDay(input: ScrumState): ScrumState {
+/** `autoDone` moves finished items straight to Done, for fast-forward and the play test. The
+ *  player's own Run Day leaves them built in Doing for the player to move. */
+export function runSprintDay(input: ScrumState, autoDone = true): ScrumState {
   if (!input.currentSprint || isSprintOver(input.currentSprint)) return input;
   // Developers placed on the impediment or the refine slot do that today instead of building.
   let state = input;
@@ -574,7 +598,7 @@ export function runSprintDay(input: ScrumState): ScrumState {
     if (!work || s.status !== 'doing') return s;
     const effortRemaining = Math.max(0, s.effortRemaining - work);
     if (effortRemaining === 0) finished.push(s.id);
-    return { ...s, effortRemaining, status: effortRemaining === 0 ? ('done' as const) : s.status };
+    return { ...s, effortRemaining, status: effortRemaining === 0 && autoDone ? ('done' as const) : s.status };
   });
 
   // Developers on a story that just reached Done return to the bench, and so do those who spent
@@ -629,10 +653,11 @@ export function runSprintDay(input: ScrumState): ScrumState {
     refinementCost,
   };
   // The event lesson is a one-day debrief; clear it as the next day starts.
-  const after: ScrumState = { ...state, currentSprint: next, productBacklog, assignments, currentImpediment, lastDay, eventLesson: null, doneOrder: [...(state.doneOrder ?? []), ...finished] };
+  const after: ScrumState = { ...state, currentSprint: next, productBacklog, assignments, currentImpediment, lastDay, eventLesson: null, doneOrder: autoDone ? [...(state.doneOrder ?? []), ...finished] : state.doneOrder };
   // Anyone whose item just reached Done moves to their next item in topic three's plan: start,
   // finish, start the next.
-  if (finished.length === 0 || nextDay > sprint.length) return after;
+  // Played by hand, freed people wait on the bench for the player to pull the next item.
+  if (!autoDone || finished.length === 0 || nextDay > sprint.length) return after;
   // Someone with nothing more planned helps: what is in progress first, then the next item in the
   // plan's order (pullWork). Only when the team made a plan; without one, people return to the
   // bench for the player to place.
@@ -655,7 +680,7 @@ export const usualMove = (state: ScrumState): DayMove =>
 export function runRemainingDays(state: ScrumState): ScrumState {
   // Played as a sensible team would, keeping the player's placements: a Developer takes a blocker
   // nobody is dealing with, and anyone on the bench pulls the next work.
-  let s = state;
+  let s = moveAllBuiltToDone(state);
   let guard = 0;
   while (s.currentSprint && !isSprintOver(s.currentSprint) && guard++ < 200) {
     const imp = s.currentImpediment;
@@ -889,7 +914,9 @@ export const allForecastDone = (state: ScrumState, sprintNumber: number): boolea
  *  only when it meets the Definition of Done), and return unfinished stories to the
  *  Product Backlog. The Review then inspects the Increment and progress toward the
  *  Product Goal; it is NOT an acceptance gate - Done work already meets the DoD. */
-export function reviewSprint(state: ScrumState): ScrumState {
+export function reviewSprint(input: ScrumState): ScrumState {
+  // Finished work nobody moved across is still finished: it meets the Definition of Done.
+  const state = moveAllBuiltToDone(input);
   const sprint = state.currentSprint;
   if (!sprint) return state;
   const velocityPts = deliveredPoints(state, sprint.number);
