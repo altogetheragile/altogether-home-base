@@ -188,9 +188,9 @@
       "hint": "Under the score"
     },
     "exam.results.reference": {
-      "value": "Reference: {reference}",
+      "value": "{reference}",
       "label": "Reference",
-      "hint": "Under each marked answer that has one. {reference} is filled in"
+      "hint": "Under each marked answer that has one. {reference} is the rationale, which names its own sections, so nothing goes in front of it"
     },
     "exam.meta.description": {
       "value": "Free {subject} practice exam with answers and explanations.",
