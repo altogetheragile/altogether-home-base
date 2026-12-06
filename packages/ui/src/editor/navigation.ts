@@ -146,6 +146,18 @@ export const navigationRegistry: CopyRegistry = {
       "path": "show_flow_game",
       "group": "Inside Resources"
     },
+    "nav.zoo_game": {
+      "value": "Zoo Game",
+      "label": "Zoo game link",
+      "hint": "Inside the Resources drop-down. Shown when the Zoo Game is switched on in What this site includes.",
+      "group": "Inside Resources"
+    },
+    "nav.scrum_game": {
+      "value": "Scrum Game",
+      "label": "Scrum game link",
+      "hint": "Inside the Resources drop-down. Shown when the Scrum Game is switched on in What this site includes.",
+      "group": "Inside Resources"
+    },
     "nav.scrum_on_one_page": {
       "value": "Scrum on One Page",
       "label": "Scrum on One Page link",

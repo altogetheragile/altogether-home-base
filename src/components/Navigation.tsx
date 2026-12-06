@@ -29,8 +29,8 @@ const RESOURCE_LINKS = [
   { key: 'nav.coaching_studio', label: 'Coaching Studio', to: '/coach', flag: 'show_protected_projects' as const },
   { key: 'nav.mind_maps', label: 'Mind Maps', to: '/mind-map', flag: 'show_mind_maps' as const },
   { key: 'nav.flow_game', label: 'Flow Game', to: '/flow-game', flag: 'show_flow_game' as const },
-  { label: 'Zoo Game', to: '/zoo-game', flag: 'show_zoo_game' as const },
-  { label: 'Scrum Game', to: '/scrum-game', flag: 'show_scrum_game' as const },
+  { key: 'nav.zoo_game', label: 'Zoo Game', to: '/zoo-game', flag: 'show_zoo_game' as const },
+  { key: 'nav.scrum_game', label: 'Scrum Game', to: '/scrum-game', flag: 'show_scrum_game' as const },
   { key: 'nav.reading_list', label: 'Reading List', to: '/resources/reading-list', flag: 'show_reading_list' as const },
 ];
 
