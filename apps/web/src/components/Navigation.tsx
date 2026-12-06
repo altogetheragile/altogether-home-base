@@ -34,6 +34,10 @@ const RESOURCE_LINKS = [
   { key: 'nav.coaching_studio', href: '/coach', flag: 'show_protected_projects' },
   { key: 'nav.mind_maps', href: '/mind-map', flag: 'show_mind_maps' },
   { key: 'nav.flow_game', href: '/flow-game', flag: 'show_flow_game' },
+  // Missing here until 6 December 2026, so the games were in the App's menu and not on the Home
+  // page's. appAndSiteMenusAgree.test.ts keeps the two lists the same.
+  { key: 'nav.zoo_game', href: '/zoo-game', flag: 'show_zoo_game' },
+  { key: 'nav.scrum_game', href: '/scrum-game', flag: 'show_scrum_game' },
   { key: 'nav.reading_list', href: '/resources/reading-list', flag: 'show_reading_list' },
 ] as const;
 
@@ -47,7 +51,7 @@ const FALLBACK: Record<string, string> = {
   'nav.events': 'Events', 'nav.coaching': 'Coaching', 'nav.about': 'About',
   'nav.contact': 'Contact', 'nav.testimonials': 'Testimonials', 'nav.resources': 'Resources',
   'nav.knowledge': 'Knowledge Base', 'nav.blog': 'Blog', 'nav.exams': 'Practice Exams',
-  'nav.scrum_on_one_page': 'Scrum on One Page', 'nav.ai_tools': 'AI Tools', 'nav.coaching_studio': 'Coaching Studio', 'nav.flow_game': 'Flow Game', 'nav.mind_maps': 'Mind Maps', 'nav.reading_list': 'Reading List',
+  'nav.scrum_on_one_page': 'Scrum on One Page', 'nav.ai_tools': 'AI Tools', 'nav.coaching_studio': 'Coaching Studio', 'nav.flow_game': 'Flow Game', 'nav.zoo_game': 'Zoo Game', 'nav.scrum_game': 'Scrum Game', 'nav.mind_maps': 'Mind Maps', 'nav.reading_list': 'Reading List',
   'nav.signIn': 'Sign In', 'nav.dashboard': 'Dashboard', 'nav.greeting': 'Hi', 'nav.signOut': 'Sign Out',
 };
 
