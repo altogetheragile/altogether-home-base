@@ -390,7 +390,7 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
                     return <li key={o.letter} style={{ fontSize: 13, color: isC ? '#047857' : sel ? '#B91C1C' : c.muted, fontWeight: isC ? 700 : 400, textDecoration: sel && !isC ? 'line-through' : 'none' }}>{o.letter}. {o.text}{isC ? ' ✓' : ''}</li>;
                   })}
                 </ul>
-                {qq.reference && <p style={{ margin: '8px 0 0 26px', fontSize: 12, color: c.muted }}>{fill(w['results.reference'], { reference: qq.reference })}</p>}
+                {qq.reference && <p style={{ margin: '8px 0 0 26px', fontSize: 12, color: c.muted, whiteSpace: 'pre-line' }}>{fill(w['results.reference'], { reference: qq.reference })}</p>}
               </li>
             );
           })}
@@ -454,7 +454,7 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
                 {q.area && <span style={{ background: c.skyTeal, color: c.deepTeal, fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 20, textTransform: 'uppercase', letterSpacing: '.05em' }}>{q.area}</span>}
                 {isMatch && currentPart && <span style={{ fontSize: 12, color: c.muted, fontWeight: 600 }}>{fill(w['play.matching'], { n: currentPart.items.length })}</span>}
               </div>
-              {grouped && q.part_instruction && <p style={{ color: c.body, fontSize: 14, lineHeight: 1.55, margin: '0 0 16px' }}>{q.part_instruction}</p>}
+              {grouped && q.part_instruction && <p style={{ color: c.body, fontSize: 14, lineHeight: 1.55, margin: '0 0 16px', whiteSpace: 'pre-line' }}>{q.part_instruction}</p>}
 
               {isMatch && currentPart ? (
                 <MatchingPart w={w} items={currentPart.items} answers={answers} mode={mode} currentIdx={currentIdx} onSelect={selectMatchRow} onFocusRow={goTo} />
@@ -471,7 +471,7 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
                       </button>
                     ))}
                   </div>
-                  {revealed && q.reference && <div style={{ marginTop: 14, padding: '10px 14px', background: '#F8FAFC', borderRadius: 8, fontSize: 13, color: c.muted }}>{q.reference}</div>}
+                  {revealed && q.reference && <div style={{ marginTop: 14, padding: '10px 14px', background: '#F8FAFC', borderRadius: 8, fontSize: 13, color: c.muted, whiteSpace: 'pre-line' }}>{q.reference}</div>}
                   {isMulti && mode === 'practice' && !practiceRevealed && answer?.selected.length === corr.length && (
                     <button onClick={() => setPracticeRevealed(true)} style={{ marginTop: 12, padding: '8px 20px', borderRadius: 8, border: 'none', background: c.deepTeal, color: c.white, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>{w['play.confirm']}</button>
                   )}
@@ -576,7 +576,7 @@ function MatchingPart({ w, items, answers, mode, currentIdx, onSelect, onFocusRo
                   <tr>
                     <td />
                     <td colSpan={options.length + 1} style={{ padding: '0 12px 10px 2px' }}>
-                      <div style={{ padding: '8px 12px', background: '#F8FAFC', borderLeft: `3px solid ${c.lightTeal}`, borderRadius: 6, fontSize: 12.5, color: c.muted, lineHeight: 1.5 }}>
+                      <div style={{ padding: '8px 12px', background: '#F8FAFC', borderLeft: `3px solid ${c.lightTeal}`, borderRadius: 6, fontSize: 12.5, color: c.muted, lineHeight: 1.5, whiteSpace: 'pre-line' }}>
                         {it.q.reference}
                       </div>
                     </td>
