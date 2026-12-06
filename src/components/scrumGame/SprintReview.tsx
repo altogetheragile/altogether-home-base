@@ -2,12 +2,13 @@ import type { ScrumState } from './types';
 import {
   incrementStories, deliveredPoints, sprintGoalMet, forecastPoints, productGoalReachable, availableStories,
   canFundNextSprint,
-  servesGoal,
+  servesGoal, howOf,
 } from './engine';
 import { totalValue, GOAL_SHARE, SPRINT_COST } from './config';
 import { ProductGoalProgress } from './ProductGoalProgress';
 import { StakeholderPanel } from './StakeholderPanel';
 import { BuildCanvas } from './BuildCanvas';
+import { partNames } from './rocketParts';
 import { SprintScorecard } from './SprintScorecard';
 import { LearningTip, ExamLink } from './LearningTip';
 import { learningFor, PRACTICE_INLINE } from './learning';
@@ -114,9 +115,18 @@ export function SprintReview({ state, onContinue, onEnd }: SprintReviewProps) {
         <div className="space-y-1.5">
           {increment.length === 0 && <p className="text-xs text-muted-foreground/60">Nothing reached Done this Sprint.</p>}
           {increment.map((s) => (
-            <div key={s.id} className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm">
-              <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-              <span className="flex-1">{s.title}</span>
+            <div key={s.id} className="flex items-start gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm">
+              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <span className="min-w-0 flex-1">
+                <span className="block">{s.title}</span>
+                {/* What was added to meet the need, so the stakeholders can see how it was met. */}
+                {(partNames(s).length > 0 || howOf(state, s)) && (
+                  <span className="mt-0.5 block text-xs text-muted-foreground" data-added={s.id}>
+                    {partNames(s).length > 0 && <span className="font-medium text-foreground">Added: {partNames(s).join(' and ')}. </span>}
+                    {howOf(state, s)}
+                  </span>
+                )}
+              </span>
               <span className="font-mono text-xs text-muted-foreground">{s.points} pts</span>
             </div>
           ))}

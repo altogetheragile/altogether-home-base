@@ -173,6 +173,18 @@ export function moveBacklogStory(state: ScrumState, storyId: string, dir: 'up' |
   return { ...state, productBacklog: arr };
 }
 
+/** How an item's need is met: what the Developers add. A game saved before items carried this
+ *  finds it in the theme, by the item's id (a split half by its parent's id and its letter). */
+export function howOf(state: ScrumState, s: Story): string | undefined {
+  if (s.how) return s.how;
+  const items = getTheme(state.theme.id).items;
+  const whole = items.find((i) => i.id === s.id);
+  if (whole) return whole.how;
+  const m = /^(.+)([ab])$/.exec(s.id);
+  const parent = m && items.find((i) => i.id === m[1]);
+  return parent?.splits?.[m![2] === 'a' ? 0 : 1]?.how;
+}
+
 /** Product Backlog Refinement: split a too-big, still-in-the-Backlog item into two
  *  smaller items in its place. Decomposition is the core refinement skill - small
  *  items are Ready and flow; big ones tend not to finish. Points split per the
@@ -194,9 +206,10 @@ export function splitStory(state: ScrumState, storyId: string): ScrumState {
   const ta = Math.round((s.trueEffort * pa) / s.points);
   // Each half is named for what it achieves, from the theme. An item with no named halves (one that
   // is already a half) falls back to numbering.
-  const half = (n: 0 | 1): Pick<Story, 'title' | 'visualKey' | 'splits'> => {
+  const half = (n: 0 | 1): Pick<Story, 'title' | 'visualKey' | 'splits' | 'how'> => {
     const named = s.splits?.[n];
-    return { title: named?.name ?? `${s.title} (${n + 1})`, visualKey: named?.visualKey ?? s.visualKey, splits: undefined };
+    // A named half says what it adds; the whole item's sentence would claim the other half's work too.
+    return { title: named?.name ?? `${s.title} (${n + 1})`, visualKey: named?.visualKey ?? s.visualKey, splits: undefined, how: named ? named.how : s.how };
   };
   const parts: Story[] = [
     { ...s, ...half(0), id: `${s.id}a`, points: pa, value: va, trueEffort: ta, estimated: true, effortRemaining: ta },
