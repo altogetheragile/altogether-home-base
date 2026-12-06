@@ -23,6 +23,8 @@ export interface BacklogItem {
   unsized?: boolean;
   /** Key the build canvas uses to draw this component as it is completed. */
   visualKey: string;
+  /** What the Developers add to meet it, in a sentence (see Story.how). */
+  how?: string;
   /** The two thinner items refinement splits this into, each named for what it achieves. */
   splits?: [SplitHalf, SplitHalf];
   /** Which stakeholder agendas this item serves (used by later slices). */
@@ -248,29 +250,41 @@ export const missionTheme: ThemeConfig = {
   ],
   items: [
     { id: 'm1', name: 'The flight computer flies the climb without a pilot', value: 9, effort: 13, visualKey: 'flightComputer', tags: ['avionics'],
-      splits: [{ name: 'The flight computer flies a simulated climb' }, { name: 'The flight computer flies the real climb' }] },
+      how: 'Fit the flight computer and load its climb program, then wire it to the engine and steering.',
+      splits: [{ name: 'The flight computer flies a simulated climb', how: 'Fit the flight computer and fly its climb program in the simulator.' }, { name: 'The flight computer flies the real climb', how: 'Wire the flight computer to the engine and steering, so it flies the real climb.' }] },
     { id: 'm2', name: 'The engine fires a full burn on the test stand', value: 10, effort: 21, visualKey: 'engine', tags: ['propulsion'],
-      splits: [{ name: 'The engine ignites and shuts down safely' }, { name: 'The engine runs a full-length burn' }] },
+      how: 'Build the main engine, mount it at the base and fire it for a full-length burn on the test stand.',
+      splits: [{ name: 'The engine ignites and shuts down safely', how: 'Build the main engine with its igniter and shut-off valves.' }, { name: 'The engine runs a full-length burn', how: 'Cool and strengthen the main engine so it runs for a full-length burn.' }] },
     { id: 'm3', name: 'The crew and the ground can talk all the way up', value: 6, effort: 8, visualKey: 'comms', tags: ['comms'],
-      splits: [{ name: 'The crew can talk to the ground on the pad' }, { name: 'The crew can talk to the ground throughout the climb' }] },
+      how: 'Fit radios, headsets and aerials that keep the crew in touch with the ground from the pad to orbit.',
+      splits: [{ name: 'The crew can talk to the ground on the pad', how: 'Fit a radio and headsets that reach the ground from the pad.' }, { name: 'The crew can talk to the ground throughout the climb', how: 'Add aerials that hold the link with the ground through the climb.' }] },
     { id: 'm4', name: 'A crew of three can live aboard for a week', value: 8, effort: 21, unsized: true, visualKey: 'lifeSupport', tags: ['crew'],
-      splits: [{ name: 'A crew of three can breathe and stay warm aboard' }, { name: 'A crew of three can eat, drink and sleep aboard for a week' }] },
+      how: 'Fit air, heating, water, food stores and bunks for three people for a week.',
+      splits: [{ name: 'A crew of three can breathe and stay warm aboard', how: 'Fit air scrubbers, oxygen tanks and heating.' }, { name: 'A crew of three can eat, drink and sleep aboard for a week', how: 'Add water, food stores and three bunks.' }] },
     { id: 'm5', name: 'Kestrel docks with the station', value: 5, effort: 8, visualKey: 'docking', tags: ['crew'],
-      splits: [{ name: 'Kestrel finds and approaches the station' }, { name: 'Kestrel docks and the crew opens the hatch' }] },
+      how: 'Fit a docking port and hatch, with sensors and small thrusters to find the station.',
+      splits: [{ name: 'Kestrel finds and approaches the station', how: 'Fit sensors and small thrusters that find and approach the station.' }, { name: 'Kestrel docks and the crew opens the hatch', how: 'Fit the docking port and a hatch the crew can open.' }] },
     { id: 'm6', name: 'Mission Control sees every reading live', value: 6, effort: 13, unsized: true, visualKey: 'telemetry', tags: ['ops'],
-      splits: [{ name: 'Mission Control sees the vital readings live' }, { name: 'Mission Control sees every reading, recorded for replay' }] },
+      how: 'Fit sensors across Kestrel and a transmitter that streams every reading to Mission Control.',
+      splits: [{ name: 'Mission Control sees the vital readings live', how: 'Fit sensors for pressure, temperature and fuel, and stream them to the ground.' }, { name: 'Mission Control sees every reading, recorded for replay', how: 'Stream every sensor to the ground, and record it there for replay.' }] },
     { id: 'm7', name: 'A test hop: Kestrel lifts off, hovers and lands', value: 9, effort: 21, visualKey: 'guidance', tags: ['avionics'],
-      splits: [{ name: 'Kestrel lifts off and holds a steady hover' }, { name: 'Kestrel lands back on the pad' }] },
+      how: 'Fit gyroscopes, steering thrusters and a landing radar, so Kestrel can hover and land.',
+      splits: [{ name: 'Kestrel lifts off and holds a steady hover', how: 'Fit gyroscopes and steering thrusters that hold a steady hover.' }, { name: 'Kestrel lands back on the pad', how: 'Add a landing radar so Kestrel can come down on the pad.' }] },
     { id: 'm8', name: 'The crew comes home safely', value: 7, effort: 21, unsized: true, visualKey: 'reentry', tags: ['safety'],
-      splits: [{ name: 'The capsule survives re-entry', visualKey: 'heatShield' }, { name: 'The parachutes bring the capsule down softly', visualKey: 'parachutes' }] },
+      how: 'Fit a heat shield under the capsule and a parachute pack near the top.',
+      splits: [{ name: 'The capsule survives re-entry', visualKey: 'heatShield', how: 'Fit a heat shield under the capsule.' }, { name: 'The parachutes bring the capsule down softly', visualKey: 'parachutes', how: 'Fit a parachute pack that opens on the way down.' }] },
     { id: 'm9', name: 'Kestrel has power for a week in orbit', value: 6, effort: 13, visualKey: 'power', tags: ['ops'],
-      splits: [{ name: 'The solar wings unfold in orbit' }, { name: 'Batteries carry Kestrel through the night side' }] },
+      how: 'Fit solar wings that unfold in orbit, and batteries they charge.',
+      splits: [{ name: 'The solar wings unfold in orbit', how: 'Fit solar wings that unfold once Kestrel is in orbit.' }, { name: 'Batteries carry Kestrel through the night side', how: 'Add batteries that the wings charge, for the night side.' }] },
     { id: 'm10', name: 'The crew can escape at any moment of the climb', value: 7, effort: 13, unsized: true, visualKey: 'abort', tags: ['safety'],
-      splits: [{ name: 'The crew can escape from the pad' }, { name: 'The crew can escape during the climb' }] },
+      how: 'Fit an escape tower with its own rocket motor above the capsule, linked to the flight computer.',
+      splits: [{ name: 'The crew can escape from the pad', how: 'Fit the escape tower and its rocket motor above the capsule.' }, { name: 'The crew can escape during the climb', how: 'Link the escape tower to the flight computer, so it can fire during the climb.' }] },
     { id: 'm11', name: 'Experiments run in orbit and their results come home', value: 5, effort: 21, visualKey: 'payload', tags: ['science'],
-      splits: [{ name: 'Experiments run in orbit' }, { name: 'Samples and results come home' }] },
+      how: 'Fit a payload bay with experiment racks and a sealed box that brings samples home.',
+      splits: [{ name: 'Experiments run in orbit', how: 'Fit the payload bay and its experiment racks.' }, { name: 'Samples and results come home', how: 'Add a sealed box that brings samples and results home.' }] },
     { id: 'm12', name: 'Kestrel carries enough fuel to reach orbit', value: 6, effort: 21, visualKey: 'fuel', tags: ['propulsion'],
-      splits: [{ name: 'The tanks hold and feed fuel on the ground' }, { name: 'The tanks feed the engine through the whole climb' }] },
+      how: 'Fit fuel tanks, pumps and pipes that feed the engine.',
+      splits: [{ name: 'The tanks hold and feed fuel on the ground', how: 'Fit the fuel tanks and the lines that fill them on the pad.' }, { name: 'The tanks feed the engine through the whole climb', how: 'Add the pumps and pipes that feed the engine through the climb.' }] },
   ],
   stakeholders: [
     {

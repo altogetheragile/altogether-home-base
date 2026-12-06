@@ -119,6 +119,7 @@ export function backlogFromTheme(theme: ThemeConfig): Omit<Story, 'status' | 'sp
     trueEffort: i.effort,
     value: i.value,
     visualKey: i.visualKey,
+    how: i.how,
     tags: i.tags,
     splits: i.splits,
   }));

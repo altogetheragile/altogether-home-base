@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ScrumState, Story, Developer, Criterion } from './types';
-import { availableStories, suggestPlan, goalValue } from './engine';
+import { availableStories, suggestPlan, goalValue, howOf } from './engine';
+import { partNames } from './rocketParts';
 import { sprintCapacity, totalPoints, devColor, SPRINT_LENGTH_OPTIONS, storyReady, REFINE_MAX, SPRINT_COST, GOAL_PAY, GOAL_SHARE, isSplittable } from './config';
 import { getTheme } from './theme';
 import { rewordGoal } from '@/lib/scrum/sprintGoalWording';
@@ -356,7 +357,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
             <div className="flex flex-wrap items-center gap-2">
               <Hat who="Developers" />
               <span className="text-xs text-muted-foreground">
-                <Terms text="Plan the order you will work in, and who works on each item. Most teams start one or two items, finish them, then start the next. A Developer can work on several items over the Sprint." />
+                <Terms text="Each item says what is needed; under it is what you will add to meet it. Plan the order you will work in, and who works on each item. Most teams start one or two items, finish them, then start the next. A Developer can work on several items over the Sprint." />
               </span>
             </div>
             <Button size="sm" variant="outline" onClick={planForUs}><Wand2 className="mr-1 h-3.5 w-3.5" /> Plan it for us</Button>
@@ -380,6 +381,14 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
                       <span className="font-mono text-xs text-muted-foreground">{s.points} pts</span>
                     </span>
                   </div>
+                  {/* The item is the need; this is what the Developers add to meet it (6 December 2026). */}
+                  {howOf(state, s) && (
+                    <p className="mt-1 text-xs leading-snug" data-how={s.id}>
+                      <span className="font-medium">How: </span>
+                      <span className="text-muted-foreground">{howOf(state, s)}</span>
+                      {partNames(s).length > 0 && <span className="ml-1 whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium">Adds: {partNames(s).join(' and ')}</span>}
+                    </p>
+                  )}
                   <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label={`Who works on ${s.title}`}>
                     {state.team.map((d, i) => {
                       const on = (people[s.id] ?? []).includes(d.id);

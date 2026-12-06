@@ -52,6 +52,8 @@ export interface Impediment {
 export interface SplitHalf {
   name: string;
   visualKey?: string;
+  /** What the Developers add to meet this half (see Story.how). */
+  how?: string;
 }
 
 /** A Product Backlog Item (user story). Ordered in the Product Backlog toward the
@@ -62,6 +64,10 @@ export interface Story {
   /** What this item becomes if refinement splits it: two thinner outcomes, each a real result,
    *  never "(1)" and "(2)". A half may name its own picture part. */
   splits?: [SplitHalf, SplitHalf];
+  /** How the need will be met: what the Developers add to the product, in a sentence. The item says
+   *  what is needed; this says what is built, so the Review can show what was added for each need
+   *  (Al, 6 December 2026: "it is hard to see how they were fulfilled at the Sprint Review"). */
+  how?: string;
   /** The team's relative size estimate (story points, Fibonacci). 0 until the team
    *  has estimated it - an un-estimated item is not Ready and cannot be planned. */
   points: number;

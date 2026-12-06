@@ -3,6 +3,7 @@ import type { ScrumState, Story } from './types';
 import { cn } from '@/lib/utils';
 import { getTheme } from './theme';
 import { ElevatorPitch } from './ElevatorPitch';
+import { PART_SETS, LABEL } from './rocketParts';
 
 interface BuildCanvasProps {
   state: ScrumState;
@@ -216,18 +217,9 @@ const ROCKET: Record<string, { h: number; draw: () => ReactNode }> = {
 /** Bottom to top: where each part sits on a rocket. */
 const ROCKET_ORDER = ['engine', 'fuel', 'heatShield', 'power', 'lifeSupport', 'comms', 'telemetry', 'guidance', 'flightComputer', 'payload', 'parachutes', 'docking', 'abort'];
 
-/** An outcome that adds more than one part. "The crew comes home safely" needs a heat shield low
- *  down and a parachute pack near the top; split, each half adds its own. */
-const PART_SETS: Record<string, string[]> = { reentry: ['heatShield', 'parachutes'] };
 
 const genericPart = { h: 14, draw: () => body(14) };
 
-/** Short names for the labels beside the rocket; the full title is in each part's tooltip. */
-const LABEL: Record<string, string> = {
-  engine: 'Main engine', fuel: 'Fuel system', heatShield: 'Heat shield', parachutes: 'Parachutes', power: 'Solar power',
-  lifeSupport: 'Life support', comms: 'Comms array', telemetry: 'Telemetry', guidance: 'Guidance',
-  flightComputer: 'Computer', payload: 'Payload', docking: 'Docking', abort: 'Abort tower',
-};
 const shortLabel = (s: Story) => LABEL[s.visualKey ?? ''] ?? (s.title.length > 14 ? `${s.title.slice(0, 13)}…` : s.title);
 
 // The labels sit either side of the rocket, outside the solar wings (which reach 49 from the centre).
