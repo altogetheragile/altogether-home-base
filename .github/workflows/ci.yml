@@ -263,9 +263,19 @@ jobs:
       # Resolves the committed @altogether/ui (file:../../packages/ui) from the checkout.
       # apps/web installs on its own, here and on Vercel, and has none of the package's build
       # tools. Its dist is no longer committed, so it is built the same way its deploy builds it.
+      # The same node_modules cache as the App's jobs, so the root install is skipped on a hit.
+      - name: Restore node_modules
+        id: nm
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+
       - name: Build the shared package
         run: |
-          npm ci
+          if [ "${{ steps.nm.outputs.cache-hit }}" != "true" ]; then npm ci; fi
           npm run build --workspace @altogether/ui
 
       - name: Install dependencies
