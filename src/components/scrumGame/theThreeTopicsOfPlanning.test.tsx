@@ -49,18 +49,18 @@ describe('topic one: the team’s own Sprint Goal', () => {
 });
 
 describe('topic two: the items the team believes will meet it', () => {
-  it('counts every selected item toward the Goal until the team says otherwise', () => {
+  // Al, 7 December 2026, of a For the Goal button on each item: "Why do we need it?" Removed:
+  // every item the team selects is for the Goal, which is met when most of their value is Done.
+  it('counts every selected item toward the Goal, with nothing to mark', () => {
     const { onCommit } = show();
     fireEvent.change(goalBox(), { target: { value: 'Customers can find and book a slot' } });
     fireEvent.click(screen.getByRole('button', { name: /Next: what can be Done/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Browse available slots/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Confirmation email/ }));
-    const toggles = screen.getAllByRole('button', { name: /^For the Goal/ });
-    fireEvent.click(toggles[1]);
-    expect(screen.getByRole('button', { name: /Not for the Goal/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /For the Goal/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Next: how will it get done/ }));
     fireEvent.click(screen.getByRole('button', { name: /Start Sprint 1/ }));
-    expect(onCommit.mock.calls[0][3]).toEqual(['s1']);
+    expect(onCommit.mock.calls[0][3]).toEqual(['s1', 's3']);
   });
 
   it('lets the team refine in topic two', () => {
