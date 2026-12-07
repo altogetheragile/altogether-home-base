@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { BuildCanvas } from './BuildCanvas';
 import { initialScrumState } from './config';
 import type { ScrumState } from './types';
@@ -108,5 +108,26 @@ describe('each product comes with a brief: Moore’s elevator pitch', () => {
     render(<BuildCanvas state={withDone('mission', [])} />);
     expect(screen.getByText(/What is Kestrel\?/)).toBeInTheDocument();
     expect(screen.getByLabelText('Elevator pitch')).toHaveTextContent(/For a crew of three .* Unlike older capsules/);
+  });
+});
+
+// Al, 7 December 2026: "Can this pop up if I click it to a larger image?"
+describe('the pictures open larger', () => {
+  it('opens the Increment and the whole rocket side by side, from either picture', () => {
+    render(<BuildCanvas state={withDone('mission', ['m1', 'm2'])} />);
+    expect(document.querySelector('[data-enlarged]')).toBeNull();
+    fireEvent.click(screen.getByRole('complementary', { name: "What we're aiming for" }));
+    const big = screen.getByRole('dialog');
+    expect(within(big).getByText('The rocket so far')).toBeInTheDocument();
+    expect(big.querySelector('[data-whole-rocket]')).not.toBeNull();
+    expect(big.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('has a button for it too, and works for the booking journey', () => {
+    render(<BuildCanvas state={withDone('booking', ['s1', 's2'])} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show the pictures larger' }));
+    const big = screen.getByRole('dialog');
+    expect(big.querySelectorAll('[data-screen]')).toHaveLength(2);
+    expect(big.querySelector('[data-whole-rocket]')).toBeNull();
   });
 });
