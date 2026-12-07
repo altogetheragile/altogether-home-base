@@ -122,9 +122,9 @@ describe('the Goal the game suggests', () => {
     expect(goal).toMatch(/tiger/i);
   });
 
-  it('keeps the house shape, so it reads as one objective with a reason', () => {
+  it('keeps the house shape: one outcome, saying who gets what', () => {
     const goal = suggestSprintGoal([item({ name: 'Lion', category: 'exhibit' })]);
-    expect(goal, 'it stopped being an outcome with a reason behind it').toMatch(/ so that /);
+    expect(goal, 'it stopped leading with the outcome').toBe('Our goal is that visitors can see the lions');
   });
 
   it('still has something to say for a Sprint with no animals in it', () => {
@@ -132,7 +132,7 @@ describe('the Goal the game suggests', () => {
       item({ name: 'Main Pathways', category: 'path' }),
       item({ name: 'Toilets', category: 'amenity' }),
     ]);
-    expect(goal).toMatch(/ so that /);
+    expect(goal).toMatch(/^Our goal is that visitors /);
     expect(goal.length, 'a Sprint of facilities got no Goal at all').toBeGreaterThan(20);
   });
 });

@@ -442,7 +442,7 @@ export function SprintPlanning({ state, onPlan, onSetForecast, mustAgree = [], m
               placeholder="One outcome for this Sprint"
               className="w-full resize-none rounded-lg border-2 border-primary/40 bg-background px-3 py-2 text-base font-medium leading-snug outline-none focus:border-primary" />
             <p className="text-xs leading-snug text-muted-foreground">
-              For example: <span className="italic">Open the Savanna so families have more to see.</span>
+              For example: <span className="italic">Families can see the giraffes and zebras.</span>
               {' '}Name what it gives visitors, not the work.
             </p>
             {/* What the rewording changed, and why. The point of the wand: not a better sentence

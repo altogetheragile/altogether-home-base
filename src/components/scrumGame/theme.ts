@@ -132,7 +132,9 @@ export const bookingTheme: ThemeConfig = {
   valueLabel: 'Customer value',
   audience: 'customers',
   picture: 'journey',
-  productGoal: 'Launch a booking experience customers love and trust.',
+  // An outcome someone can be seen to have (Al, 7 December 2026: "Make outcomes the default goal
+  // format in both games"). It was "Launch a booking experience customers love and trust": a feeling.
+  productGoal: 'Customers book a class or appointment in under a minute, with no phone call.',
   pitch: {
     forWho: 'people booking a class or appointment with a small studio or clinic',
     who: 'give up when booking means a phone call or a chain of emails',
@@ -253,7 +255,8 @@ export const missionTheme: ThemeConfig = {
   valueLabel: 'Mission value',
   audience: 'the crew',
   picture: 'stack',
-  productGoal: 'Launch a crewed spacecraft that safely reaches orbit.',
+  // An outcome, not the thing built: it was "Launch a crewed spacecraft that safely reaches orbit".
+  productGoal: 'A crew of three reaches orbit and comes home safely.',
   pitch: {
     forWho: 'a crew of three flying to a research station in orbit',
     who: 'need a safe ride up, a way to dock, and a way home',

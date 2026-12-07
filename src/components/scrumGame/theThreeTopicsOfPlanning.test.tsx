@@ -39,10 +39,13 @@ describe('topic one: the team’s own Sprint Goal', () => {
 
   it('keeps a Goal written as what someone can do, and rewords one that only names the work', () => {
     expect(rewordGoal('The crew can live and work aboard', 'x', 'the crew').goal).toBe('Our goal is that the crew can live and work aboard');
-    expect(rewordGoal('Build the comms array', 'the ground can stay in contact', 'the crew').goal).toBe('Our goal is to build the comms array so that the ground can stay in contact');
+    expect(rewordGoal('Build the comms array', 'the ground can stay in contact', 'the crew').goal).toBe('Our goal is that the ground can stay in contact: we will build the comms array');
+    // "Load" is a verb, so it is not turned into "deliver the load the flight computer".
+    expect(rewordGoal('Load the flight computer so it flies the climb', 'the vehicle can fly itself accurately', 'the crew').goal)
+      .toBe('Our goal is that the vehicle can fly itself accurately: we will load the flight computer so it flies the climb');
 
     const out = rewordGoal('Confirmation email. Cancel a booking', 'customers can book with confidence', 'customers');
-    expect(out.goal).toBe('Our goal is to deliver the confirmation email so that customers can book with confidence');
+    expect(out.goal).toBe('Our goal is that customers can book with confidence: we will deliver the confirmation email');
     expect(out.note).toMatch(/kept the first of yours/);
     expect(out.note).toMatch(/You named the work/);
   });

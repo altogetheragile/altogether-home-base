@@ -68,7 +68,7 @@ describe('what is absent before it is taken on', () => {
     const next = startNextSprint(s, '');
     expect(next.phase, 'a team that has never planned was sent to Sprint Planning').toBe('sprint');
     expect(next.sprintNumber).toBe(2);
-    expect(next.sprintGoal, 'the Sprint it was handed has no Goal').toMatch(/so that/i);
+    expect(next.sprintGoal, 'the Sprint it was handed has no Goal').toMatch(/^Our goal is that /);
     expect(next.backlog.some((it) => it.status === 'committed' && it.sprintNumber === 2),
       'it was handed a Sprint with nothing in it').toBe(true);
   });
