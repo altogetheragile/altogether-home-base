@@ -69,8 +69,6 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
   // An item split after it was proposed is still proposed: its halves are m4a and m4b.
   const isProposed = (id: string) => [...proposed].some((p) => new RegExp(`^${p}[ab]*$`).test(id));
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  // The items the team says serve the Goal: every item they select, until they say otherwise.
-  const [notForGoal, setNotForGoal] = useState<Set<string>>(new Set());
   const length = state.sprintLength; // development days - the agreed cadence, not a choice made here
   const lengthOpt = SPRINT_LENGTH_OPTIONS.find((o) => o.devDays === length);
 
@@ -80,9 +78,8 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
   const committed = totalPoints(chosen);
   const capacity = sprintCapacity(state.velocity, state.team.length, length);
   const over = committed > capacity;
-  const goalItems = chosen.filter((x) => !notForGoal.has(x.id));
   const whyDone = goal.trim().length > 0;
-  const canStart = whyDone && goalItems.length > 0;
+  const canStart = whyDone && chosen.length > 0;
   const TOPICS = [
     { id: 'why' as const, title: 'Why?' },
     { id: 'what' as const, title: 'What?' },
@@ -95,10 +92,9 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
   // day one and finishing nothing (Al, 3 December 2026).
   const [order, setOrder] = useState<string[]>([]);
   const [people, setPeople] = useState<Record<string, string[]>>({});
-  const forGoalFirst = [...chosen].sort((x, y) => Number(notForGoal.has(x.id)) - Number(notForGoal.has(y.id)));
   const ordered = [
     ...order.map((id) => chosen.find((x) => x.id === id)).filter((x): x is Story => !!x),
-    ...forGoalFirst.filter((x) => !order.includes(x.id)),
+    ...chosen.filter((x) => !order.includes(x.id)),
   ];
   const move = (id: string, dir: -1 | 1) => {
     const ids = ordered.map((x) => x.id);
@@ -286,7 +282,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
               className="w-full resize-none rounded-lg border-2 border-primary/40 bg-background px-3 py-2 text-base font-medium leading-snug outline-none focus:border-primary" />
             {reworded && <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs"><span className="font-semibold">Reworded.</span> {reworded}</p>}
             <p className="text-[11px] text-muted-foreground">
-              Funding: <strong>{state.funding}</strong>. This Sprint costs {SPRINT_COST}. The stakeholders pay {GOAL_PAY} if the Goal is met: most ({Math.round(GOAL_SHARE * 100)}%) of the value of the items you select for it is Done.
+              Funding: <strong>{state.funding}</strong>. This Sprint costs {SPRINT_COST}. The stakeholders pay {GOAL_PAY} if the Goal is met: most ({Math.round(GOAL_SHARE * 100)}%) of the value of the items you select is Done.
             </p>
           </div>
           <div className="flex justify-end">
@@ -301,7 +297,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
           <p className="text-sm"><span className="font-semibold">Sprint Goal:</span> {goal}</p>
           <div className="flex flex-wrap items-center gap-2">
             <Hat who="Developers" />
-            <span className="text-xs text-muted-foreground"><Terms text="Select the items you believe will meet the Sprint Goal, through discussion with the Product Owner. Other work can come too. You can refine an item here to make it ready: Scrum allows it, and a well-refined Product Backlog rarely needs it." /></span>
+            <span className="text-xs text-muted-foreground"><Terms text="Select the items you believe will meet the Sprint Goal, through discussion with the Product Owner. You can refine an item here to make it ready: Scrum allows it, and a well-refined Product Backlog rarely needs it." /></span>
           </div>
           <div className="grid gap-6 md:grid-cols-2">
             <section className="space-y-2">
@@ -346,25 +342,9 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
               </div>
               <div className="space-y-1.5">
                 {chosen.length === 0 && <p className="text-xs text-muted-foreground/60">Add items from the Product Backlog.</p>}
-                {chosen.map((s) => {
-                  const forGoal = !notForGoal.has(s.id);
-                  return (
-                    <div key={s.id} className="flex items-center gap-1.5">
-                      <div data-proposed={isProposed(s.id) || undefined} className={cn('min-w-0 flex-1 rounded-md', isProposed(s.id) && 'ring-2 ring-primary/50')}><Row s={s} action="remove" /></div>
-                      <button type="button" aria-pressed={forGoal} title="Does this item serve the Sprint Goal?"
-                        onClick={() => setNotForGoal((prev) => { const n = new Set(prev); if (forGoal) n.add(s.id); else n.delete(s.id); return n; })}
-                        className={cn('shrink-0 rounded-md border px-2 py-1.5 text-[11px] font-medium', forGoal ? 'border-primary bg-primary/10 text-foreground' : 'border-border text-muted-foreground')}>
-                        {forGoal ? 'For the Goal' : 'Not for the Goal'}
-                      </button>
-                    </div>
-                  );
-                })}
-                {chosen.length > 0 && (
-                  <p className="text-[11px] text-muted-foreground">
-                    Toward the Sprint Goal: <strong>{totalPoints(goalItems)} pts</strong> in {goalItems.length} {goalItems.length === 1 ? 'item' : 'items'}.
-                    {goalItems.length === 0 && ' Select at least one item that serves the Goal.'}
-                  </p>
-                )}
+                {chosen.map((s) => (
+                  <div key={s.id} data-proposed={isProposed(s.id) || undefined} className={cn('rounded-md', isProposed(s.id) && 'ring-2 ring-primary/50')}><Row s={s} action="remove" /></div>
+                ))}
               </div>
               {over && (
                 <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs text-destructive">
@@ -413,7 +393,6 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
                     <span className="line-clamp-2 min-w-0 font-medium leading-snug">{s.title}</span>
                     <span className="flex shrink-0 items-center gap-2">
                       {dayOne.has(s.id) && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">Day one</span>}
-                      {!notForGoal.has(s.id) && <span className="text-[10px] text-muted-foreground">For the Goal</span>}
                       <span className="font-mono text-xs text-muted-foreground">{s.points} pts</span>
                     </span>
                   </div>
@@ -464,7 +443,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
           <div className="flex justify-between">
             <Button variant="outline" onClick={() => setTopic('what')}>Back</Button>
             <Button size="lg" disabled={!canStart}
-              onClick={() => onCommit(goal, ordered.map((x) => x.id), length, goalItems.map((x) => x.id), people)}>
+              onClick={() => onCommit(goal, ordered.map((x) => x.id), length, chosen.map((x) => x.id), people)}>
               Start Sprint {sprintNumber}
             </Button>
           </div>
