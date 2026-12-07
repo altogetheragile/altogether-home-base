@@ -28,6 +28,7 @@ type Routing = {
   buildCommand: string;
   outputDirectory: string;
   framework: string;
+  ignoreCommand: string;
   headers: { source: string; headers: Header[] }[];
   redirects: Rule[];
   rewrites: Rule[];
@@ -113,6 +114,10 @@ export function buildConfig(env: NodeJS.ProcessEnv = process.env) {
     buildCommand: routing.buildCommand,
     outputDirectory: routing.outputDirectory,
     framework: routing.framework,
+    // Main only (Al, 7 December 2026: "I don't use previews, make main-only the default"). Four
+    // projects build from this repository and the plan builds one at a time, so every PR branch
+    // queued four preview builds behind production. Exit 0 skips the build: anything not production.
+    ignoreCommand: routing.ignoreCommand,
     headers: headersFor(supabaseHosts(env)),
     redirects: routing.redirects,
     rewrites: rewritesFor(siteHost(env)),
