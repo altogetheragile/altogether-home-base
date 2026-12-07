@@ -18,7 +18,7 @@ describe('a switch says what it hides', () => {
   it('has switches to hide each page inside the Resources menu', () => {
     // The complaint that started this: "there is an option to turn off the resources menu but not
     // the AI Tools or Flow Game pages". They existed, fourteen fields down, called "Show it".
-    for (const page of ['knowledge', 'blog', 'exams', 'ai_tools', 'flow_game', 'zoo_game', 'scrum_game']) {
+    for (const page of ['knowledge', 'blog', 'exams', 'ai_tools', 'flow_game', 'zoo_game', 'scrum_game', 'coaching_studio']) {
       expect(keys, `nothing hides ${page}`).toContain(`nav.${page}.visible`);
     }
   });
@@ -41,7 +41,7 @@ describe('a switch says what it hides', () => {
   it('keeps the group switch with the group, not among the top-level links', () => {
     // Directly after the menu's own label, so what it governs is obvious from where it sits.
     expect(keys.indexOf('nav.resources.visible')).toBe(keys.indexOf('nav.resources') + 1);
-    for (const page of ['knowledge', 'blog', 'exams', 'ai_tools', 'flow_game', 'zoo_game', 'scrum_game']) {
+    for (const page of ['knowledge', 'blog', 'exams', 'ai_tools', 'flow_game', 'zoo_game', 'scrum_game', 'coaching_studio']) {
       expect(keys.indexOf(`nav.${page}.visible`)).toBeGreaterThan(keys.indexOf('nav.resources.visible'));
     }
   });
@@ -54,7 +54,7 @@ describe('a switch says what it hides', () => {
   });
 
   it('puts each item switch directly under the label it belongs to', () => {
-    for (const page of ['knowledge', 'blog', 'exams', 'ai_tools', 'flow_game', 'zoo_game', 'scrum_game']) {
+    for (const page of ['knowledge', 'blog', 'exams', 'ai_tools', 'flow_game', 'zoo_game', 'scrum_game', 'coaching_studio']) {
       expect(keys.indexOf(`nav.${page}.visible`), `nav.${page}.visible has drifted from its label`)
         .toBe(keys.indexOf(`nav.${page}`) + 1);
     }

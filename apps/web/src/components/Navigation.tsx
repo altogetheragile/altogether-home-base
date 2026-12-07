@@ -31,7 +31,7 @@ const RESOURCE_LINKS = [
   { key: 'nav.scrum_on_one_page', href: '/scrum-on-one-page', flag: 'show_resources' },
   { key: 'nav.ai_tools', href: '/ai-tools', flag: 'show_ai_tools' },
   // Its own way in (Al, 2 December 2026). It follows the switch its page is behind, not AI Tools.
-  { key: 'nav.coaching_studio', href: '/coach', flag: 'show_protected_projects' },
+  { key: 'nav.coaching_studio', href: '/coach', flag: 'show_coaching_studio' },
   { key: 'nav.mind_maps', href: '/mind-map', flag: 'show_mind_maps' },
   { key: 'nav.flow_game', href: '/flow-game', flag: 'show_flow_game' },
   // Missing here until 6 December 2026, so the games were in the App's menu and not on the Home

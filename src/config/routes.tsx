@@ -270,12 +270,13 @@ export const PublicRoutes = () => {
     } />
     <Route path="/coach" element={
       <SiteSettingsRouteGuard feature="protected_projects">
-        <ErrorBoundary>
-          <Suspense fallback={<LoadingFallback />}>
-            <CoachingStudio />
-          </Suspense>
-        </ErrorBoundary>
-    
+        <SiteSettingsRouteGuard feature="coaching_studio">
+          <ErrorBoundary>
+            <Suspense fallback={<LoadingFallback />}>
+              <CoachingStudio />
+            </Suspense>
+          </ErrorBoundary>
+        </SiteSettingsRouteGuard>
       </SiteSettingsRouteGuard>
     } />
     <Route path="/journey-map" element={

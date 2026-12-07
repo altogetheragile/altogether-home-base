@@ -113,7 +113,16 @@ export const navigationRegistry: CopyRegistry = {
     "nav.coaching_studio": {
       "value": "Coaching Studio",
       "label": "Coaching Studio link",
-      "hint": "Inside the Resources drop-down. Shown while Projects is switched on in Admin, because its page is behind that switch.",
+      "hint": "Inside the Resources drop-down",
+      "group": "Inside Resources"
+    },
+    "nav.coaching_studio.visible": {
+      "value": "",
+      "label": "Show the Coaching Studio",
+      "hint": "The studio at /coach. Off, and it leaves the menu and answers Not Found for everybody except you. Projects and the coaching tools stay as they are. It also needs Projects on, under What this site includes.",
+      "type": "switch",
+      "store": "column",
+      "path": "show_coaching_studio",
       "group": "Inside Resources"
     },
     "nav.mind_maps": {

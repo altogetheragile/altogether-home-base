@@ -26,6 +26,8 @@ export type SiteSettings = {
   show_exams?: boolean | null;
   show_ai_tools?: boolean | null;
   show_protected_projects?: boolean | null;
+  /** The Coaching Studio's own switch. It only narrows: with Projects off the studio is off too. */
+  show_coaching_studio?: boolean | null;
   show_flow_game?: boolean | null;
   show_reading_list?: boolean | null;
   show_mind_maps?: boolean | null;
