@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { SprintPlanning } from './SprintPlanning';
 import { SprintReview } from './SprintReview';
 import { initialScrumState } from './config';
-import { missionTheme } from './theme';
+import { missionTheme, bookingTheme } from './theme';
 import { planSprint, splitStory, howOf } from './engine';
 import type { ScrumState } from './types';
 
@@ -15,11 +15,27 @@ import type { ScrumState } from './types';
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 
 describe('every rocket need says how it is met', () => {
-  it('has a how for every item and for each half it splits into', () => {
-    for (const i of missionTheme.items) {
-      expect(i.how, i.id).toBeTruthy();
-      for (const h of i.splits ?? []) expect(h.how, h.name).toBeTruthy();
-    }
+  // The booking theme too (Al, 7 December 2026: "Add hows for the booking theme too").
+  for (const theme of [missionTheme, bookingTheme]) {
+    it(`${theme.name}: has a how for every item and for each half it splits into`, () => {
+      for (const i of theme.items) {
+        expect(i.how, i.id).toBeTruthy();
+        for (const h of i.splits ?? []) expect(h.how, h.name).toBeTruthy();
+      }
+    });
+  }
+
+  it('shows a booking item its how at the Review, with no part chips', () => {
+    const planned = planSprint(initialScrumState('booking'), 'Customers know their booking is safe', ['s3']);
+    const state: ScrumState = {
+      ...planned, phase: 'review',
+      productBacklog: planned.productBacklog.map((x) => (x.id === 's3' ? { ...x, status: 'done', effortRemaining: 0 } : x)),
+      doneOrder: ['s3'],
+    };
+    render(<MemoryRouter><SprintReview state={state} onContinue={vi.fn()} onEnd={vi.fn()} /></MemoryRouter>);
+    const added = document.querySelector('[data-added="s3"]') as HTMLElement;
+    expect(added).toHaveTextContent('Send an email when a booking is made, with the details and a calendar invite.');
+    expect(added).not.toHaveTextContent('Added:');
   });
 
   it('gives a split half its own how, not the whole item’s', () => {
