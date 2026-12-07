@@ -63,3 +63,21 @@ describe('taking a proposal in Topic One', () => {
     expect(screen.getByText(/Ringed: the items the Product Owner proposed/)).toBeInTheDocument();
   });
 });
+
+// Al, 7 December 2026, of Topic One: "Duplication???"
+describe('Topic One says it once', () => {
+  it('names the Product Owner proposing once, and lists each item only on its card', () => {
+    show(initialScrumState('mission'));
+    const why = document.querySelector('section[aria-labelledby="topic-why"]') as HTMLElement;
+    expect(why.textContent!.match(/The Product Owner proposes/g)).toHaveLength(1);
+    expect(why.textContent).not.toMatch(/the top of it now/);
+  });
+
+  it('says how many items are still to size, never "0 pts"', () => {
+    const s = initialScrumState('mission');
+    const unsizedOnly = { ...s, productBacklog: s.productBacklog.map((x) => (['m8', 'm6'].includes(x.id) ? x : { ...x, status: 'done' as const })) };
+    show(unsizedOnly);
+    expect(screen.getByText('2 items to size')).toBeInTheDocument();
+    expect(screen.queryByText(/^0 pts/)).toBeNull();
+  });
+});
