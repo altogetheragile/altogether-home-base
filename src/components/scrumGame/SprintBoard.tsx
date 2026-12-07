@@ -77,6 +77,17 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
     topRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   }, [day]);
 
+  // Everything in the Sprint is Done with days left: open the Product Backlog so the Developers can
+  // see what to pull in next (Al, 6 December 2026: "If devs get the PBIs done and want to pull more
+  // from the product backlog - how do we do that?" The drawer started closed and only a line of
+  // text said so). It opens once each time the board empties; the player can close it again.
+  const inSprint = sprint ? sprintStories(state, sprint.number) : [];
+  const allDone = !!sprint && !isSprintOver(sprint) && inSprint.length > 0 && inSprint.every((s) => s.status === 'done');
+  const nextReady = allDone ? availableStories(state).find(storyReady) : undefined;
+  const ahead = !!nextReady;
+  const [wasAhead, setWasAhead] = useState(false);
+  if (ahead !== wasAhead) { setWasAhead(ahead); if (ahead) setShowBacklog(true); }
+
   if (!sprint) return null;
 
   const stories = sprintStories(state, sprint.number);
@@ -269,7 +280,9 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
               ? 'You pulled in extra work beyond the forecast - nicely done.'
               : over
                 ? 'Everything forecast is Done.'
-                : 'Time left? Talk to the Product Owner about pulling more in, or go to the Review.'}
+                : nextReady
+                  ? 'Time left? The Product Backlog is open: agree with the Product Owner to pull in the next ready item, or go to the Review.'
+                  : 'Time left? Talk to the Product Owner about pulling more in, or go to the Review.'}
         </div>
       )}
 
@@ -281,7 +294,8 @@ export function SprintBoard({ state, onAddToSprint, onAcceptChange, onDeclineCha
       <div className={cn('grid gap-4 lg:grid-rows-[auto_1fr] lg:items-start', showBacklog ? 'lg:grid-cols-[240px_minmax(0,1fr)_280px]' : 'lg:grid-cols-[minmax(0,1fr)_280px]')}>
         {showBacklog && (
           <div className="order-3 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1">
-            <BacklogSidebar state={state} onAddToSprint={onAddToSprint} disabled={over} />
+            <BacklogSidebar state={state} onAddToSprint={onAddToSprint} disabled={over}
+              suggestId={nextReady?.id} daysLeft={sprint.length - sprint.day + 1} />
           </div>
         )}
 
