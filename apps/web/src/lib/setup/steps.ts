@@ -110,8 +110,6 @@ export const STEPS: Step[] = [
       'site.show_dynamic_pages',
       'site.show_protected_projects',
       'site.show_dashboard',
-      'site.show_zoo_game',
-      'site.show_scrum_game',
       'site.show_recommendations',
     ],
   },

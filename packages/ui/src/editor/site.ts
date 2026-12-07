@@ -129,24 +129,6 @@ export const siteRegistry: CopyRegistry = {
       "path": "show_dashboard",
       "group": "What this site includes"
     },
-    "site.show_zoo_game": {
-      "value": "",
-      "label": "Zoo Game",
-      "hint": "The Scrum teaching game, at /zoo-game.",
-      "type": "switch",
-      "store": "column",
-      "path": "show_zoo_game",
-      "group": "What this site includes"
-    },
-    "site.show_scrum_game": {
-      "value": "",
-      "label": "Scrum Game",
-      "hint": "The earlier Scrum simulation.",
-      "type": "switch",
-      "store": "column",
-      "path": "show_scrum_game",
-      "group": "What this site includes"
-    },
     "site.show_recommendations": {
       "value": "",
       "label": "Suggested reading",
