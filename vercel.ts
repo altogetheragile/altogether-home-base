@@ -118,8 +118,8 @@ export function buildConfig(env: NodeJS.ProcessEnv = process.env) {
     // projects build from this repository and the plan builds one at a time, so every PR branch
     // queued four preview builds behind production. Exit 0 skips the build: anything not on main.
     // It tested VERCEL_ENV at first, which skipped the Site projects' production builds too (Vercel:
-    // "canceled because the Ignored Build Step command is configured to skip this build"); the
-    // branch is what we mean, and it is set in every project.
+    // "canceled because the Ignored Build Step command is configured to skip this build"). The
+    // branch is what we mean. Fail safe: with no branch to read, it builds.
     ignoreCommand: routing.ignoreCommand,
     headers: headersFor(supabaseHosts(env)),
     redirects: routing.redirects,
