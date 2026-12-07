@@ -66,6 +66,11 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
     setReworded(null);
     setProposed(new Set(p.stories.map((x) => x.id)));
   };
+  // "34 pts", "21 pts + 1 to size", or "2 items to size" when none is sized yet (not "0 pts + 2 to size").
+  const proposalSize = (p: (typeof proposals)[number]) => {
+    const toSize = `${p.unsized} ${p.unsized === 1 ? 'item' : 'items'} to size`;
+    return p.points === 0 ? toSize : p.unsized > 0 ? `${p.points} pts + ${toSize}` : `${p.points} pts`;
+  };
   // An item split after it was proposed is still proposed: its halves are m4a and m4b.
   const isProposed = (id: string) => [...proposed].some((p) => new RegExp(`^${p}[ab]*$`).test(id));
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -232,18 +237,12 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
           <h2 id="topic-why" className="text-lg font-semibold">Topic One: Why is this Sprint valuable?</h2>
           <div className="space-y-1.5">
             <Hat who="Product Owner" />
-            <p className="text-sm text-muted-foreground">
-              <Terms text="The Product Owner proposes how the product could increase its value this Sprint. The Product Backlog is ordered toward the Product Goal; the top of it now:" />
-            </p>
-            <ol className="flex flex-wrap gap-1.5 text-xs">
-              {available.slice(0, 4).map((x) => (
-                <li key={x.id} className="rounded-full border border-border bg-muted/40 px-2.5 py-0.5">{x.title}</li>
-              ))}
-            </ol>
-            {proposals.length > 0 && (
-              <div className="space-y-1.5 pt-1">
+            {/* One block, said once (Al, 7 December 2026: "Duplication???"). It used to say "The Product
+                Owner proposes" twice and list the top items twice: as chips, then again on the cards. */}
+            {proposals.length > 0 ? (
+              <>
                 <p className="text-sm text-muted-foreground">
-                  <Terms text="The Product Owner proposes these Sprint Goals, each resting on items near the top. Take one as a draft, change it, or write your own." />
+                  <Terms text="The Product Owner proposes how the product could increase its value this Sprint: a Sprint Goal, resting on items at the top of the Product Backlog. Take one as a draft, change it, or write your own." />
                 </p>
                 <ul className="grid gap-1.5 sm:grid-cols-3">
                   {proposals.map((p) => (
@@ -252,17 +251,27 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
                         className={cn('h-full w-full rounded-lg border px-3 py-2 text-left transition-colors hover:bg-muted',
                           goal === p.goal ? 'border-primary bg-primary/5' : 'border-border')}>
                         <span className="block text-sm font-medium leading-snug">{p.goal}</span>
-                        <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">
-                          {p.stories.map((x) => x.title).join('; ')}
+                        {/* Lines, not a list: a button may only hold phrasing content. */}
+                        <span className="mt-1 block space-y-0.5 text-[11px] leading-snug text-muted-foreground">
+                          {p.stories.map((x) => <span key={x.id} className="flex gap-1.5"><span aria-hidden>•</span><span>{x.title}</span></span>)}
                         </span>
-                        <span className="mt-1 block font-mono text-[11px] text-muted-foreground">
-                          {p.points} pts{p.unsized > 0 && ` + ${p.unsized} to size`}
-                        </span>
+                        <span className="mt-1 block font-mono text-[11px] text-muted-foreground">{proposalSize(p)}</span>
                       </button>
                     </li>
                   ))}
                 </ul>
-              </div>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  <Terms text="The Product Owner proposes how the product could increase its value this Sprint. The Product Backlog is ordered toward the Product Goal; the top of it now:" />
+                </p>
+                <ol className="flex flex-wrap gap-1.5 text-xs">
+                  {available.slice(0, 4).map((x) => (
+                    <li key={x.id} className="rounded-full border border-border bg-muted/40 px-2.5 py-0.5">{x.title}</li>
+                  ))}
+                </ol>
+              </>
             )}
           </div>
           <div className="space-y-1.5">
