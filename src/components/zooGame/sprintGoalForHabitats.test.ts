@@ -12,7 +12,7 @@ const habitats = initialZooState(1).backlog.filter((it) => it.category === 'encl
 describe('the Sprint Goal drafted for habitats', () => {
   it('names the habitat and the animals it is for', () => {
     const lion = habitats.find((h) => /lion/i.test(h.name))!;
-    expect(suggestSprintGoal([lion])).toBe('Our goal is to build the lion enclosure so that the lions can go on show next');
+    expect(suggestSprintGoal([lion])).toBe('Our goal is that the lions can go on show next, in the lion enclosure');
   });
   it('names two habitats and both animals', () => {
     const two = habitats.slice(0, 2);
@@ -22,6 +22,6 @@ describe('the Sprint Goal drafted for habitats', () => {
   });
   it('keeps the animals when it rewords a goal of the team’s own', () => {
     const lion = habitats.find((h) => /lion/i.test(h.name))!;
-    expect(rewordSprintGoal('Build the lion enclosure', [lion]).goal).toBe('Our goal is to build the lion enclosure so that the lions can go on show next');
+    expect(rewordSprintGoal('Build the lion enclosure', [lion]).goal).toBe('Our goal is that the lions can go on show next: we will build the lion enclosure');
   });
 });

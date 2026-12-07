@@ -429,19 +429,19 @@ describe('zoo game: the Sprint Goal', () => {
     expect((s.chat ?? []).slice(-1)[0]?.text, 'the call does not say what was left').toMatch(/not met.*Tiger/i);
   });
 
-  it('drafts the Goal in the house shape: one objective, and the reason for it', () => {
+  it('drafts the Goal in the house shape: one outcome, saying who gets what', () => {
     // It used to scale UP as the Sprint filled: three items in one zone and it proposed delivering
     // the zone. Reported from playing it - "that is more like a Product Goal. A Sprint Goal would
     // better focus on getting lions open or similar." A Sprint Goal is one objective for one
     // Sprint, and the thing to say is what visitors would get that they could not get before.
     const s = bigCatsSplit(1);
     const pair = s.backlog.filter((i) => ['lion', 'tiger'].includes(i.id));
-    expect(suggestSprintGoal(pair)).toBe('Our goal is to open the lions and tigers to visitors so that there is something worth coming for');
+    expect(suggestSprintGoal(pair)).toBe('Our goal is that visitors can see the lions and tigers');
     // Most of a zone is still about the animals in it, not about delivering the zone.
     const zone = s.backlog.filter((i) => i.zone === 'Big Cats' && i.status === 'backlog');
     expect(zone.length).toBeGreaterThan(3);
     expect(suggestSprintGoal(zone), 'a Sprint Goal the size of a season').not.toMatch(/the Big Cats zone/);
-    expect(suggestSprintGoal(zone)).toMatch(/^Our goal is to open /);
+    expect(suggestSprintGoal(zone)).toMatch(/^Our goal is that visitors can see /);
     // The habitat and the kiosk are what it TAKES; the lion is what anybody came for.
     const mixed = s.backlog.filter((i) => ['lion', 'kiosk'].includes(i.id));
     expect(suggestSprintGoal(mixed)).toMatch(/lion/i);

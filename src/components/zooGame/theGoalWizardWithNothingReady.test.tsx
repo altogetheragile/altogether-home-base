@@ -30,12 +30,12 @@ describe('the Sprint Goal with nothing Ready', () => {
     const s = planning();
     const goal = suggestSprintGoal(goalSource(s));
     expect(goal).not.toMatch(/so that they do/);
-    expect(goal).toBe('Our goal is to open the first of the Big Cats to visitors so that there is something worth coming for');
+    expect(goal).toBe('Our goal is that visitors can see the first of the Big Cats');
   });
 
-  it('rewords what the player wrote into a sentence that ends in a reason', () => {
+  it('rewords what the player wrote into a sentence that leads with who gets what', () => {
     const out = rewordSprintGoal('open a lion enclosure', goalSource(planning()));
-    expect(out.goal).toBe('Our goal is to open a lion enclosure so that there is something worth coming for');
+    expect(out.goal).toBe('Our goal is that visitors can see the first of the Big Cats: we will open a lion enclosure');
     // ...and with nothing at all to go on, still not "so that they do".
     expect(rewordSprintGoal('open a lion enclosure', []).goal).not.toMatch(/they do$/);
   });

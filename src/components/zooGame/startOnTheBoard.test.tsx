@@ -31,7 +31,7 @@ describe('a new game', () => {
 
   it('arrives with a Goal the whole team has agreed', () => {
     const s = started();
-    expect(s.sprintGoal, 'nobody had said what the Sprint was for').toMatch(/so that/i);
+    expect(s.sprintGoal, 'nobody had said what the Sprint was for').toMatch(/^Our goal is that /);
     expect([...(s.sprintGoalAgreed ?? [])].sort(),
       'the Sprint arrived planned but not agreed, which is nobody’s Sprint')
       .toEqual(['developer', 'product_owner', 'scrum_master']);

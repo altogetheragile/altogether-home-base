@@ -3627,7 +3627,9 @@ export function goalSource(state: ZooGameState): BacklogItem[] {
 }
 
 /** Coach an outcome-shaped Sprint Goal from the items being selected, in the house shape the
- *  /scrum-game uses too: "Our goal is to [do something] so that [value]".
+ *  /scrum-game uses too: "Our goal is that [who] can [do what]". Outcome first, and the work left
+ *  to the Developers (Al, 7 December 2026: "Make outcomes the default goal format in both games").
+ *  It was "Our goal is to [do something] so that [value]", which still led with the work.
  *
  *  A Sprint Goal is ONE objective for ONE Sprint, and the thing to say is what visitors would get
  *  out of this Sprint that they could not get before. This used to scale UP as the Sprint filled:
@@ -3639,7 +3641,13 @@ export function goalSource(state: ZooGameState): BacklogItem[] {
  *  are what it takes to put them in front of somebody, which is the work rather than the objective.
  *  A Sprint with no animals in it is named for what it does to the park instead. */
 export function suggestSprintGoal(items: BacklogItem[]): string {
-  if (!items.length) return 'Our goal is to open the zoo’s first exhibit so that there is something worth coming for';
+  return `Our goal is that ${sprintOutcome(items)}`;
+}
+
+/** The outcome alone, as a clause: "visitors can see the lions and zebras". The wizard puts it in
+ *  front of a Goal that names only the work. */
+export function sprintOutcome(items: BacklogItem[]): string {
+  if (!items.length) return 'visitors have a first exhibit worth coming for';
   const list = (names: string[]): string => (names.length === 1 ? names[0]
     : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
   // A zoo opens the lions, not the lion. The species is the exhibit's name and it is written
@@ -3656,12 +3664,12 @@ export function suggestSprintGoal(items: BacklogItem[]): string {
     const who = exhibits.length <= 3
       ? `the ${list(exhibits.map((i) => many(i.name)))}`
       : `the ${zone} animals`;
-    return `Our goal is to open ${who} to visitors so that there is something worth coming for`;
+    return `visitors can see ${who}`;
   }
   // An epic not yet split: the area it is for, and the first animals in it rather than all of them,
   // because one Sprint opens some of an area and not the whole thing.
   const epic = items.find((i) => i.category === 'epic');
-  if (epic) return `Our goal is to open the first of the ${epic.zone || epic.name} to visitors so that there is something worth coming for`;
+  if (epic) return `visitors can see the first of the ${epic.zone || epic.name}`;
   // Habitats, with their animals still to come. There was no case for them, so a Sprint of Lion
   // Enclosure fell through to "make the park pleasanter to be in" beside a Product Goal about the big
   // cats: "looks like a generic park-improvement goal rather than something tied to the Big Cats
@@ -3672,22 +3680,22 @@ export function suggestSprintGoal(items: BacklogItem[]): string {
     const few = animals.length > 0 && habitats.length <= 3;
     const who = few ? `the ${list(animals.map(many))}` : `the ${habitats[0].zone || 'new'} animals`;
     const what = few ? `the ${list(habitats.map((h) => h.name.toLowerCase()))}` : `the ${habitats[0].zone || 'new'} habitats`;
-    // The animals in the "so that", which "Reword it for me" keeps on its own: "they" would lose them.
-    return `Our goal is to build ${what} so that ${who} can go on show next`;
+    // The animals by name, which "Reword it for me" keeps on its own: "they" would lose them.
+    return `${who} can go on show next, in ${what}`;
   }
   const amenities = items.filter((i) => i.category === 'amenity');
   const paths = items.filter((i) => i.category === 'path');
   if (amenities.length && paths.length) {
-    return 'Our goal is to make the park easy to get round and stop in so that visitors stay longer';
+    return 'visitors can get round the park easily, stop for a rest and stay longer';
   }
   if (amenities.length) {
     const what = list(amenities.map((i) => i.name.toLowerCase()));
-    return `Our goal is to open ${what} so that visitors can eat, rest and stay longer`;
+    return `visitors can eat, rest and stay longer, with ${what} open`;
   }
   if (paths.length) {
-    return 'Our goal is to join the zoo up so that visitors can walk to everything that is open';
+    return 'visitors can walk to everything that is open';
   }
-  return 'Our goal is to make the park pleasanter to be in so that visitors stay longer';
+  return 'visitors enjoy being in the park and stay longer';
 }
 
 /** The steps a learner has not thought of, given the ones they have.
@@ -3740,7 +3748,8 @@ export function fillTheGaps(item: BacklogItem): SprintTask[] {
 export function rewordSprintGoal(theirs: string, items: BacklogItem[]): { goal: string; note: string } {
   // The shared wizard (src/lib/scrum/sprintGoalWording.ts), with the value clause taken from what
   // is actually being forecast, so the "why" is true of this Sprint rather than a stock phrase.
-  const value = suggestSprintGoal(items).replace(/^.*?\bso that\b\s*/i, '');
+  // Without the trailing "in the lion enclosure": their own words already name the work.
+  const value = sprintOutcome(items).replace(/, (in|with) .+$/, '');
   return rewordGoal(theirs, value, 'visitors', suggestSprintGoal(items));
 }
 

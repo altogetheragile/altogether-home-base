@@ -40,7 +40,7 @@ describe('what the wand does with what you wrote', () => {
     const items = goalCandidates(planning());
     const out = rewordSprintGoal('Build the lion enclosure', items);
     expect(out.goal, 'the learner’s own words were thrown away').toMatch(/build the lion enclosure/i);
-    expect(out.goal, 'a Goal with no "so that" is a plan').toMatch(/so that/i);
+    expect(out.goal, 'a Goal that does not lead with what it gives is a plan').toMatch(/^Our goal is that .+: we will /);
     expect(out.goal, 'it says deliver build, which is nobody’s English').not.toMatch(/deliver build/i);
     expect(out.note, 'nothing said what was changed, or why').toMatch(/what the work is FOR/i);
   });
@@ -48,7 +48,7 @@ describe('what the wand does with what you wrote', () => {
   it('keeps one goal out of a list of work', () => {
     const items = goalCandidates(planning());
     const out = rewordSprintGoal('Lion enclosure. Tiger enclosure. Kiosk.', items);
-    expect(out.goal, 'the second and third goals came along too').not.toMatch(/tiger/i);
+    expect(out.goal.split(': we will ')[1], 'the second and third goals came along too').not.toMatch(/tiger/i);
     expect(out.goal, 'a bare name was left without an article').toMatch(/deliver the lion enclosure/i);
     expect(out.note).toMatch(/one thing the whole team can commit to/i);
   });
@@ -57,7 +57,7 @@ describe('what the wand does with what you wrote', () => {
     const items = goalCandidates(planning());
     const said = 'Open the Big Cats so that families have something to see';
     const out = rewordSprintGoal(said, items);
-    expect(out.goal).toBe('Our goal is to open the Big Cats so that families have something to see');
+    expect(out.goal, 'its outcome should lead').toBe('Our goal is that families have something to see: we will open the Big Cats');
     expect(out.note, 'it invented a fault to report').toMatch(/already a Goal/i);
   });
 
@@ -81,7 +81,7 @@ describe('the button', () => {
     const said: string[] = [];
     const { container, rerender } = panel(planning('Build the lion enclosure'), (g) => said.push(g));
     fireEvent.click(screen.getByRole('button', { name: /Reword it for me/ }));
-    expect(said[0], 'the Goal was not reworded at all').toMatch(/so that/i);
+    expect(said[0], 'the Goal was not reworded at all').toMatch(/^Our goal is that /);
     rerender(planningPanel(planning(said[0])));
     expect(container.querySelector('[data-part="reworded"]'),
       'it reworded the Goal and said nothing about why').toBeTruthy();

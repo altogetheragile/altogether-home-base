@@ -14,7 +14,7 @@ const reword = (s: typeof booking, goal: string) => rewordGoal(goal, goalValue(s
 describe('the Sprint Goal says what it gives the stakeholders', () => {
   it('rewords Al’s Goal into a capability and the value it gives', () => {
     expect(reword(booking, 'Be able to browse slots and make a booking').goal)
-      .toBe('Our goal is to enable customers to browse slots and make a booking so that customers can book with confidence');
+      .toBe('Our goal is that customers can book with confidence: we will enable customers to browse slots and make a booking');
   });
 
   it('takes the value from the items the Goal talks about', () => {
@@ -29,6 +29,6 @@ describe('the Sprint Goal says what it gives the stakeholders', () => {
     const out = reword(booking, 'Make the team happier');
     expect(out.goal).toBe('Our goal is to make the team happier');
     expect(out.goal).not.toMatch(/Product Goal/);
-    expect(out.note).toMatch(/Finish it with "so that/);
+    expect(out.note).toMatch(/Say what changes for them/);
   });
 });
