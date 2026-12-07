@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Maximize2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { ScrumState, Story } from './types';
 import { cn } from '@/lib/utils';
 import { getTheme } from './theme';
@@ -507,44 +509,73 @@ export function BuildCanvas({ state, compact }: BuildCanvasProps) {
   const stack = theme.picture === 'stack';
   const rank = (s: Story) => { const i = JOURNEY_ORDER.indexOf(s.visualKey ?? ''); return i < 0 ? JOURNEY_ORDER.length : i; };
   const screens = [...done].sort((a, b) => rank(a) - rank(b));
+  // Al, 7 December 2026: "Can this pop up if I click it to a larger image?" Either picture opens
+  // both, large and side by side, so the Increment can be compared with the whole Kestrel.
+  const [big, setBig] = useState(false);
+  const title = stack ? 'The rocket so far' : 'The booking journey so far';
+  const increment = (size: 'small' | 'large') => done.length === 0 ? (
+    <p className="text-xs text-muted-foreground">
+      Nothing yet. {stack ? 'The rocket starts' : 'The first screen appears'} the moment an item meets the Definition of Done.
+    </p>
+  ) : stack ? (
+    <>
+      <Rocket done={done} all={state.productBacklog} latestId={size === 'large' ? undefined : latestId} width={size === 'large' ? 520 : compact ? 250 : 340} />
+      <div className="mt-1 h-1 rounded-full bg-[hsl(var(--aa-deep-teal-hsl)/0.25)]" aria-hidden />
+    </>
+  ) : (
+    <div className="flex flex-wrap items-start justify-center gap-2">
+      {screens.map((s) => <Phone key={s.id} story={s} latest={size === 'small' && s.id === latestId} size={size === 'large' ? 120 : compact ? 62 : 72} />)}
+    </div>
+  );
 
   return (
     <section className="space-y-2" aria-label="The Increment so far">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className={cn('font-semibold', compact ? 'text-[11px] uppercase tracking-wide text-muted-foreground' : 'text-sm')}>
-          {stack ? 'The rocket so far' : 'The booking journey so far'}
+          {title}
         </h2>
-        <span className="font-mono text-[11px] text-muted-foreground">{done.length} Done</span>
+        <span className="flex items-center gap-2">
+          <span className="font-mono text-[11px] text-muted-foreground">{done.length} Done</span>
+          <button type="button" onClick={() => setBig(true)} aria-label="Show the pictures larger"
+            className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"><Maximize2 className="h-3.5 w-3.5" /></button>
+        </span>
       </div>
       <details className="group rounded-md border border-border px-2.5 py-1.5 text-xs">
         <summary className="cursor-pointer select-none font-medium text-[hsl(var(--aa-deep-teal-hsl))]">What is {theme.pitch.name}? <span className="font-normal text-muted-foreground">The Elevator Pitch</span></summary>
         <ElevatorPitch pitch={theme.pitch} className="mt-1.5 text-xs" />
       </details>
       <div className="flex items-stretch gap-2">
-      <div className="min-w-0 flex-1 rounded-lg border border-border bg-[hsl(var(--aa-pale-teal-hsl)/0.4)] p-3">
-        {done.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            Nothing yet. {stack ? 'The rocket starts' : 'The first screen appears'} the moment an item meets the Definition of Done.
-          </p>
-        ) : stack ? (
-          <>
-            <Rocket done={done} all={state.productBacklog} latestId={latestId} width={compact ? 250 : 340} />
-            <div className="mt-1 h-1 rounded-full bg-[hsl(var(--aa-deep-teal-hsl)/0.25)]" aria-hidden />
-          </>
-        ) : (
-          <div className="flex flex-wrap items-start justify-center gap-2">
-            {screens.map((s) => <Phone key={s.id} story={s} latest={s.id === latestId} size={compact ? 62 : 72} />)}
-          </div>
-        )}
+      <div onClick={() => setBig(true)} title="Click to see it larger"
+        className="min-w-0 flex-1 cursor-zoom-in rounded-lg border border-border bg-[hsl(var(--aa-pale-teal-hsl)/0.4)] p-3">
+        {increment('small')}
       </div>
       {stack && (
-        <aside aria-label="What we're aiming for" className="flex shrink-0 flex-col items-center gap-1 rounded-lg border border-dashed border-border p-2">
+        <aside aria-label="What we're aiming for" onClick={() => setBig(true)} title="Click to see it larger"
+          className="flex shrink-0 cursor-zoom-in flex-col items-center gap-1 rounded-lg border border-dashed border-border p-2">
           <p className="text-center text-[10px] font-medium uppercase leading-tight tracking-wide text-muted-foreground">What we're<br />aiming for</p>
           <WholeRocket width={compact ? 56 : 72} />
           <p className="text-center text-[10px] leading-tight text-muted-foreground">The whole<br />{theme.pitch.name}</p>
         </aside>
       )}
       </div>
+      <Dialog open={big} onOpenChange={setBig}>
+        <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{done.length} Done. {stack ? `Beside it, the whole ${theme.pitch.name} we are aiming for.` : 'One screen for each Done item, in the order a customer meets them.'}</DialogDescription>
+          </DialogHeader>
+          <div className="flex min-w-0 items-stretch gap-4" data-enlarged>
+            <div className={cn('flex min-w-0 flex-1 flex-col rounded-lg border border-border bg-[hsl(var(--aa-pale-teal-hsl)/0.4)] p-4', stack && 'justify-end')}>{increment('large')}</div>
+            {stack && (
+              <div className="flex shrink-0 flex-col items-center gap-2 rounded-lg border border-dashed border-border p-3">
+                <p className="text-center text-xs font-medium uppercase tracking-wide text-muted-foreground">What we're aiming for</p>
+                <WholeRocket width={130} />
+                <p className="text-center text-xs text-muted-foreground">The whole {theme.pitch.name}</p>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
