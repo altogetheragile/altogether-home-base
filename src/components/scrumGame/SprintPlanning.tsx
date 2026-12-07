@@ -60,6 +60,9 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
   // to the PBL items?"). Taking one puts its words in the box as a draft for the team to change,
   // and marks its items in Topic Two; the Developers still select what they believe they can Do.
   const proposals = poProposals(state);
+  // The three nearest the top, and the rest a press away, so every item has a Goal on offer.
+  const [allProposals, setAllProposals] = useState(false);
+  const shownProposals = allProposals ? proposals : proposals.slice(0, 3);
   const [proposed, setProposed] = useState<Set<string>>(new Set());
   const takeProposal = (p: (typeof proposals)[number]) => {
     setGoal(p.goal);
@@ -245,7 +248,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
                   <Terms text="The Product Owner proposes how the product could increase its value this Sprint: a Sprint Goal, resting on items at the top of the Product Backlog. Take one as a draft, change it, or write your own." />
                 </p>
                 <ul className="grid gap-1.5 sm:grid-cols-3">
-                  {proposals.map((p) => (
+                  {shownProposals.map((p) => (
                     <li key={p.goal}>
                       <button type="button" data-proposal onClick={() => takeProposal(p)}
                         className={cn('h-full w-full rounded-lg border px-3 py-2 text-left transition-colors hover:bg-muted',
@@ -260,6 +263,12 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
                     </li>
                   ))}
                 </ul>
+                {proposals.length > 3 && (
+                  <button type="button" onClick={() => setAllProposals((v) => !v)}
+                    className="text-xs font-medium text-primary underline-offset-2 hover:underline">
+                    {allProposals ? 'Show fewer' : `Show ${proposals.length - 3} more ${proposals.length - 3 === 1 ? 'proposal' : 'proposals'}`}
+                  </button>
+                )}
               </>
             ) : (
               <>
