@@ -10,14 +10,19 @@ on:
     - cron: '0 3 * * *'
 
 jobs:
-  ci:
+  # The App's checks run as three jobs side by side, then `ci` reports for all of them (Al, 7 December
+  # 2026: "Why is everything so slow?"). They used to be one job, each step waiting for the last:
+  # about 7 minutes, nearly 3 of them the unit tests. Same checks, same gates; only the order changed.
+  #   checks - lint, type check and the generated-file checks
+  #   unit   - the Vitest suite, split three ways
+  #   build  - the App build, the route guard, and on main the E2E and BDD suites
+  # Each job restores node_modules from a cache keyed on the lockfile, so only a dependency change
+  # pays for a full install.
+
+  checks:
+    name: Lint and type check
     # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.58 cannot install browsers on.
     runs-on: ubuntu-24.04
-
-    env:
-      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-
     steps:
       - uses: actions/checkout@v4
 
@@ -26,8 +31,24 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Restore node_modules
+        id: nm
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+
       - name: Install dependencies
+        if: steps.nm.outputs.cache-hit != 'true'
         run: npm ci
+
+      # npm ci builds packages/ui as it installs (the root "prepare" script). Its dist is not in the
+      # cache, so when the install is skipped it is built here.
+      - name: Build the shared package
+        if: steps.nm.outputs.cache-hit == 'true'
+        run: npm run build --workspace @altogether/ui
 
       - name: Lint
         run: npm run lint
@@ -53,10 +74,88 @@ jobs:
           node src/test/verify-msw-v2.mjs
           npm ls msw
 
+  unit:
+    name: Unit tests (${{ matrix.shard }}/3)
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Restore node_modules
+        id: nm
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+
+      - name: Install dependencies
+        if: steps.nm.outputs.cache-hit != 'true'
+        run: npm ci
+
+      # npm ci builds packages/ui as it installs (the root "prepare" script). Its dist is not in the
+      # cache, so when the install is skipped it is built here.
+      - name: Build the shared package
+        if: steps.nm.outputs.cache-hit == 'true'
+        run: npm run build --workspace @altogether/ui
+
       - name: Unit tests (Vitest)
-        run: npx vitest run --config vitest.config.ts
+        run: npx vitest run --config vitest.config.ts --shard=${{ matrix.shard }}/3
         env:
           NODE_ENV: test
+
+      - name: Upload Vitest results
+        uses: actions/upload-artifact@v4
+        if: always() && hashFiles('coverage/**') != ''
+        with:
+          name: vitest-results-${{ matrix.shard }}
+          path: coverage/
+          retention-days: 30
+
+  build:
+    name: Build and route guard
+    runs-on: ubuntu-24.04
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Restore node_modules
+        id: nm
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+
+      - name: Install dependencies
+        if: steps.nm.outputs.cache-hit != 'true'
+        run: npm ci
+
+      # npm ci builds packages/ui as it installs (the root "prepare" script). Its dist is not in the
+      # cache, so when the install is skipped it is built here.
+      - name: Build the shared package
+        if: steps.nm.outputs.cache-hit == 'true'
+        run: npm run build --workspace @altogether/ui
 
       - name: Build
         run: npm run build
@@ -104,14 +203,6 @@ jobs:
         run: npm run bdd:smoke
         continue-on-error: true
 
-      - name: Upload Vitest results
-        uses: actions/upload-artifact@v4
-        if: always() && hashFiles('coverage/**') != ''
-        with:
-          name: vitest-results
-          path: coverage/
-          retention-days: 30
-
       - name: Upload Playwright results
         uses: actions/upload-artifact@v4
         if: always() && hashFiles('test-results/**') != ''
@@ -131,6 +222,20 @@ jobs:
             reports/
             screenshots/
           retention-days: 30
+
+  # One result for the App, as the single job used to give. Passes only if all three passed.
+  ci:
+    name: ci
+    needs: [checks, unit, build]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: All App jobs passed
+        run: |
+          echo "checks=${{ needs.checks.result }} unit=${{ needs.unit.result }} build=${{ needs.build.result }}"
+          test "${{ needs.checks.result }}" = success
+          test "${{ needs.unit.result }}" = success
+          test "${{ needs.build.result }}" = success
 
   # The Next site (apps/web) is a separate npm project (own lockfile) and the public
   # SEO/lead-gen surface. Without this job a broken Next build or type error only
