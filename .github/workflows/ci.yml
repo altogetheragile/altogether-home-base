@@ -8,6 +8,14 @@ on:
   # Nightly full cross-browser E2E run on main (the PR path stays lean - see below).
   schedule:
     - cron: '0 3 * * *'
+  # The E2E and BDD suites on demand, from the Actions tab, without waiting for the night.
+  workflow_dispatch:
+
+# A newer push to the same pull request cancels the run it replaces, so two runs for one branch
+# never queue against each other. Runs on main are never cancelled: each merge is checked.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # The App's checks run as three jobs side by side, then `ci` reports for all of them (Al, 7 December
@@ -186,20 +194,21 @@ jobs:
 
       # The full cross-browser E2E and BDD suites are the slow part of CI (~15 min) and,
       # until Supabase is seeded/mocked in CI, they are non-gating (continue-on-error) -
-      # they cannot pass without live DB data. So they run on pushes to main and the
-      # nightly schedule, NOT on every PR, keeping PR feedback to a few minutes.
+      # they cannot pass without live DB data. So they run in the nightly run (and on demand),
+      # NOT on every PR or every merge (Al, 7 December 2026, of eight merge runs at 5-11 minutes
+      # each: "There's a lot of jobs running for a long time"). A merge is checked like a PR.
       # TODO: seed/mock the DB so these become deterministic and can gate PRs again.
       - name: Install Playwright firefox + webkit
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: npx playwright install --with-deps firefox webkit
 
       - name: E2E tests (Playwright)
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: npx playwright test
         continue-on-error: true
 
       - name: BDD smoke tests
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: npm run bdd:smoke
         continue-on-error: true
 
