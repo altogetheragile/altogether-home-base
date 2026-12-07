@@ -149,13 +149,31 @@ export const navigationRegistry: CopyRegistry = {
     "nav.zoo_game": {
       "value": "Zoo Game",
       "label": "Zoo game link",
-      "hint": "Inside the Resources drop-down. Shown when the Zoo Game is switched on in What this site includes.",
+      "hint": "Inside the Resources drop-down",
+      "group": "Inside Resources"
+    },
+    "nav.zoo_game.visible": {
+      "value": "",
+      "label": "Show the zoo game",
+      "hint": "The game at /zoo-game. Off, and it leaves the menu and answers Not Found for everybody except you. The other items in Resources are unaffected.",
+      "type": "switch",
+      "store": "column",
+      "path": "show_zoo_game",
       "group": "Inside Resources"
     },
     "nav.scrum_game": {
       "value": "Scrum Game",
       "label": "Scrum game link",
-      "hint": "Inside the Resources drop-down. Shown when the Scrum Game is switched on in What this site includes.",
+      "hint": "Inside the Resources drop-down",
+      "group": "Inside Resources"
+    },
+    "nav.scrum_game.visible": {
+      "value": "",
+      "label": "Show the Scrum game",
+      "hint": "The game at /scrum-game. Off, and it leaves the menu and answers Not Found for everybody except you. The other items in Resources are unaffected.",
+      "type": "switch",
+      "store": "column",
+      "path": "show_scrum_game",
       "group": "Inside Resources"
     },
     "nav.scrum_on_one_page": {
