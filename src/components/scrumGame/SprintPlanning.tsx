@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ScrumState, Story, Developer, Criterion } from './types';
-import { availableStories, suggestPlan, goalValue, howOf } from './engine';
+import { availableStories, suggestPlan, goalValue, howOf, poProposals } from './engine';
 import { partNames } from './rocketParts';
 import { sprintCapacity, totalPoints, devColor, SPRINT_LENGTH_OPTIONS, storyReady, REFINE_MAX, SPRINT_COST, GOAL_PAY, GOAL_SHARE, isSplittable } from './config';
 import { getTheme } from './theme';
@@ -56,6 +56,18 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
     setGoal(out.goal);
     setReworded(out.note);
   };
+  // The Product Owner's proposals (Al, 7 December 2026: "can the PO propose scrum goals related
+  // to the PBL items?"). Taking one puts its words in the box as a draft for the team to change,
+  // and marks its items in Topic Two; the Developers still select what they believe they can Do.
+  const proposals = poProposals(state);
+  const [proposed, setProposed] = useState<Set<string>>(new Set());
+  const takeProposal = (p: (typeof proposals)[number]) => {
+    setGoal(p.goal);
+    setReworded(null);
+    setProposed(new Set(p.stories.map((x) => x.id)));
+  };
+  // An item split after it was proposed is still proposed: its halves are m4a and m4b.
+  const isProposed = (id: string) => [...proposed].some((p) => new RegExp(`^${p}[ab]*$`).test(id));
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // The items the team says serve the Goal: every item they select, until they say otherwise.
   const [notForGoal, setNotForGoal] = useState<Set<string>>(new Set());
@@ -232,6 +244,30 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
                 <li key={x.id} className="rounded-full border border-border bg-muted/40 px-2.5 py-0.5">{x.title}</li>
               ))}
             </ol>
+            {proposals.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                <p className="text-sm text-muted-foreground">
+                  <Terms text="The Product Owner proposes these Sprint Goals, each resting on items near the top. Take one as a draft, change it, or write your own." />
+                </p>
+                <ul className="grid gap-1.5 sm:grid-cols-3">
+                  {proposals.map((p) => (
+                    <li key={p.goal}>
+                      <button type="button" data-proposal onClick={() => takeProposal(p)}
+                        className={cn('h-full w-full rounded-lg border px-3 py-2 text-left transition-colors hover:bg-muted',
+                          goal === p.goal ? 'border-primary bg-primary/5' : 'border-border')}>
+                        <span className="block text-sm font-medium leading-snug">{p.goal}</span>
+                        <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">
+                          {p.stories.map((x) => x.title).join('; ')}
+                        </span>
+                        <span className="mt-1 block font-mono text-[11px] text-muted-foreground">
+                          {p.points} pts{p.unsized > 0 && ` + ${p.unsized} to size`}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -270,7 +306,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
           <div className="grid gap-6 md:grid-cols-2">
             <section className="space-y-2">
               <h3 className="text-sm font-semibold">Product Backlog <span className="font-normal text-muted-foreground">({remaining.length})</span></h3>
-              <p className="text-[11px] text-muted-foreground">Ordered by the Product Owner. In this game, items over {REFINE_MAX} points are too big for one Sprint.</p>
+              <p className="text-[11px] text-muted-foreground">Ordered by the Product Owner. In this game, items over {REFINE_MAX} points are too big for one Sprint.{proposed.size > 0 && ' Ringed: the items the Product Owner proposed for this Goal.'}</p>
               <div className="space-y-1.5">
                 {remaining.length === 0 && <p className="text-xs text-muted-foreground/60">Everything is in the Sprint.</p>}
                 {remaining.map((s, idx) => (
@@ -281,7 +317,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
                       <button type="button" aria-label={`Move ${s.title} down`} disabled={idx === remaining.length - 1} onClick={() => onMoveStory(s.id, 'down')}
                         className="flex h-4 w-5 items-center justify-center rounded text-muted-foreground hover:bg-muted disabled:opacity-30"><ChevronDown className="h-3.5 w-3.5" /></button>
                     </div>
-                    <div className="flex-1">
+                    <div data-proposed={isProposed(s.id) || undefined} className={cn('flex-1 rounded-md', isProposed(s.id) && 'ring-2 ring-primary/50')}>
                       {storyReady(s) ? (
                         <Row s={s} action="add" />
                       ) : !s.estimated ? (
@@ -314,7 +350,7 @@ export function SprintPlanning({ state, onCommit, onSetTeam, onSetDod, onMoveSto
                   const forGoal = !notForGoal.has(s.id);
                   return (
                     <div key={s.id} className="flex items-center gap-1.5">
-                      <div className="min-w-0 flex-1"><Row s={s} action="remove" /></div>
+                      <div data-proposed={isProposed(s.id) || undefined} className={cn('min-w-0 flex-1 rounded-md', isProposed(s.id) && 'ring-2 ring-primary/50')}><Row s={s} action="remove" /></div>
                       <button type="button" aria-pressed={forGoal} title="Does this item serve the Sprint Goal?"
                         onClick={() => setNotForGoal((prev) => { const n = new Set(prev); if (forGoal) n.add(s.id); else n.delete(s.id); return n; })}
                         className={cn('shrink-0 rounded-md border px-2 py-1.5 text-[11px] font-medium', forGoal ? 'border-primary bg-primary/10 text-foreground' : 'border-border text-muted-foreground')}>
