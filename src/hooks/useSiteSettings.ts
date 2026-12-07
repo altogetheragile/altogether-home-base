@@ -42,6 +42,7 @@ export interface SiteSettings {
   show_flow_game: boolean | null;
   show_zoo_game: boolean | null;
   show_scrum_game: boolean | null;
+  show_coaching_studio: boolean | null;
   show_reading_list: boolean | null;
   show_mind_maps: boolean | null;
   amazon_associate_tag: string | null;

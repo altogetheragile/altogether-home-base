@@ -42,6 +42,9 @@ export type ModuleName = keyof typeof MODULE_DEFAULTS;
 
 /** Whether a module is on, given what the site has saved. Unset means the default. */
 export function moduleIsOn(name: string, settings?: Record<string, unknown> | null): boolean {
+  // The Coaching Studio at /coach sits on Projects: its own switch can hide it, never show it
+  // without them, and unset it follows them.
+  if (name === 'coaching_studio') return moduleIsOn('protected_projects', settings) && settings?.show_coaching_studio !== false;
   const saved = settings?.[`show_${name}`];
   if (typeof saved === 'boolean') return saved;
   return MODULE_DEFAULTS[name as ModuleName] ?? false;
