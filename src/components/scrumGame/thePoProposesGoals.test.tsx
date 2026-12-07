@@ -36,15 +36,37 @@ describe('the proposals themselves', () => {
 });
 
 describe('which proposals the Product Owner makes', () => {
-  it('offers three, nearest the top of the Product Backlog first', () => {
+  it('orders them by the Product Backlog, nearest the top first', () => {
     const ps = poProposals(initialScrumState('mission'));
-    expect(ps).toHaveLength(3);
     expect(ps[0].goal).toBe('Kestrel can climb under its own control');
   });
 
-  it('drops a proposal once an item it rests on is in a Sprint', () => {
+  // Al, 7 December 2026: "There are not enough suggested Sprint goals for all the PBL items".
+  for (const theme of [bookingTheme, missionTheme]) {
+    it(`${theme.name}: puts every item in at least one proposal`, () => {
+      const covered = new Set(theme.goalProposals!.flatMap((p) => p.itemIds));
+      expect(theme.items.map((i) => i.id).filter((id) => !covered.has(id))).toEqual([]);
+    });
+  }
+
+  it('keeps a proposal on offer while any item it rests on is left, showing only what is left', () => {
     const s = planSprint(initialScrumState('mission'), 'g', ['m3']);
-    expect(poProposals(s, 10).map((p) => p.goal)).not.toContain('The crew is safe on the way up: in touch with the ground, watched live and able to escape');
+    const safe = poProposals(s).find((p) => p.goal.startsWith('The crew is safe on the way up'))!;
+    expect(safe.stories.map((x) => x.id)).toEqual(['m6', 'm10']);
+  });
+
+  it('drops a proposal once nothing it rests on is left', () => {
+    const s = planSprint(initialScrumState('mission'), 'g', ['m1', 'm2']);
+    expect(poProposals(s).map((p) => p.goal)).not.toContain('Kestrel can climb under its own control');
+  });
+});
+
+describe('showing them', () => {
+  it('shows three, and the rest a press away', () => {
+    show(initialScrumState('mission'));
+    expect(document.querySelectorAll('[data-proposal]')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: /^Show 5 more proposals$/ }));
+    expect(document.querySelectorAll('[data-proposal]')).toHaveLength(8);
   });
 });
 

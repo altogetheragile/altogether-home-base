@@ -227,6 +227,10 @@ export const bookingTheme: ThemeConfig = {
     { goal: 'Customers pay when they book and get it confirmed by email', itemIds: ['s7', 's3'] },
     { goal: 'Anyone can book, whatever their needs', itemIds: ['s10', 's1'] },
     { goal: 'The studio sees every booking and who is waiting for a slot', itemIds: ['s11', 's9'] },
+    // Every item is in at least one proposal (Al, 7 December 2026: "There are not enough suggested
+    // Sprint goals for all the PBL items"). Manage my bookings and the dashboard had none.
+    { goal: 'Customers see and manage all their bookings in one place', itemIds: ['s8', 's5'] },
+    { goal: 'The studio knows how busy it is and can plan for it', itemIds: ['s12', 's11'] },
   ],
   tagOutcomes: {
     discovery: 'customers can find the right slot quickly',
@@ -373,6 +377,9 @@ export const missionTheme: ThemeConfig = {
     { goal: 'The crew comes home safely, and Mission Control sees it happen', itemIds: ['m8', 'm6'] },
     { goal: 'Kestrel docks with the station, with power for the week and the ground on the line', itemIds: ['m5', 'm9', 'm3'] },
     { goal: 'The mission returns real science, with power to run it', itemIds: ['m11', 'm9'] },
+    // Every item is in at least one proposal (7 December 2026): fuel and life support had none.
+    { goal: 'Kestrel has the engine and the fuel to reach orbit', itemIds: ['m2', 'm12'] },
+    { goal: 'A crew of three can live aboard for a week, with power to do it', itemIds: ['m4', 'm9'] },
   ],
   tagOutcomes: {
     avionics: 'the vehicle can fly itself accurately',

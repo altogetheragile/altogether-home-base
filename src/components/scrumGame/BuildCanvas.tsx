@@ -18,16 +18,15 @@ interface BuildCanvasProps {
 // Al, 4 December 2026: "Where are the images of the increment being built? I thought I asked for
 // screen images or a rocket image showing the evolving increment?" It had been a list of icon tiles.
 //
-// Now it is a picture. Nothing is drawn until an item is Done: the Increment is what exists, not
-// what is planned, so it is never an outline being filled in. Each Done item adds its piece, and the
-// newest one arrives with a little movement.
+// Now it is a picture. Only what is Done is drawn in colour: the Increment is what exists, not what
+// is planned. Each Done item adds its piece, and the newest one arrives with a little movement.
 //
 // Al, 4 December 2026, on seeing two engines stacked: "Where can I see the full rocket for
-// comparison?" So the whole Kestrel sits beside the Increment: small, grey, faint and headed "What
-// we're aiming for", in its own box, so nobody reads it as progress.
+// comparison?" The whole Kestrel then sat beside the Increment in its own box. Al, 7 December 2026,
+// on the two not matching: "Can we add new increments to an outline of the whole rocket?" So there
+// is one picture: the whole Kestrel in faint grey, and each Done part drawn in colour in its place.
 //  - Mission: Orbit draws a rocket. Each part has its place on a rocket (engine at the bottom, abort
-//    tower on top), and the Done parts stack in that order with no gaps, so it is always a rocket,
-//    just a shorter one with fewer things working.
+//    tower on top), so the Increment always reads against the finished thing.
 //  - Booking Platform draws phone screens, one per Done item, in the order a customer meets them.
 
 const C = {
@@ -233,6 +232,15 @@ const WING = 49;
 const PAD_TOP = 24; // room for the escape tower and aerials
 const PAD_BOTTOM = 34; // room for the fins and the flame
 
+/** The finished rocket's height, and where each part's top sits on it, bottom up from the flame. */
+const WHOLE_HEIGHT = ROCKET_ORDER.reduce((h, key) => h + ROCKET[key].h, 0) + PAD_TOP + PAD_BOTTOM;
+const WHOLE_TOPS: Record<string, number> = (() => {
+  const tops: Record<string, number> = {};
+  let foot = WHOLE_HEIGHT - PAD_BOTTOM;
+  for (const key of ROCKET_ORDER) { foot -= ROCKET[key].h; tops[key] = foot; }
+  return tops;
+})();
+
 /** One rocket part, however many pieces refinement split its item into. Al, 4 December 2026:
  *  splitting Main engine into (1) and (2) drew two whole engines, one on top of the other. */
 interface RocketPart { s: Story; key: string; doneN: number; totalN: number; latest: boolean; title: string }
@@ -257,25 +265,6 @@ const HullDefs = () => (
   </defs>
 );
 
-/** The finished Kestrel: every part, in order, unlabelled, grey and faint. It is the goal, not the Increment. */
-function WholeRocket({ width }: { width: number }) {
-  const parts = ROCKET_ORDER.map((key) => ({ key, ...ROCKET[key] }));
-  const height = parts.reduce((h, p) => h + p.h, 0) + PAD_TOP + PAD_BOTTOM;
-  const tops = parts.reduce<number[]>((acc, p, i) => [...acc, (i ? acc[i - 1] : height - PAD_BOTTOM) - p.h], []);
-  return (
-    <svg viewBox={`0 0 120 ${height}`} width={width} height={(width / 120) * height} role="img"
-      aria-label="The whole rocket, finished" className="mx-auto block opacity-50 grayscale" data-whole-rocket>
-      <HullDefs />
-      {parts.map((p, i) => (
-        <g key={p.key} transform={`translate(0 ${tops[i]})`} data-outline-part={p.key}>
-          <title>{LABEL[p.key] ?? p.key}</title>
-          {p.draw()}
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 function Rocket({ done, all, latestId, width }: { done: Story[]; all: Story[]; latestId?: string; width: number }) {
   const rank = (s: Story) => { const i = ROCKET_ORDER.indexOf(s.visualKey ?? ''); return i < 0 ? ROCKET_ORDER.length : i; };
   const groups = new Map<string, RocketPart>();
@@ -290,10 +279,14 @@ function Rocket({ done, all, latestId, width }: { done: Story[]; all: Story[]; l
     }
   }
   const parts = [...groups.values()].sort((a, b) => rank(a.s) - rank(b.s));
-  const total = parts.reduce((h, { s }) => h + (ROCKET[s.visualKey ?? ''] ?? genericPart).h, 0);
-  const height = total + PAD_TOP + PAD_BOTTOM;
-  // Bottom up: the first part's foot sits above the flame, each next part on top of the last.
-  const tops = parts.reduce<number[]>((acc, { s }, i) => [...acc, (i ? acc[i - 1] : height - PAD_BOTTOM) - (ROCKET[s.visualKey ?? ''] ?? genericPart).h], []);
+  // Every part sits where it sits on the finished Kestrel (Al, 7 December 2026: "when the rocket
+  // build it does not match the overall rocket picture. Can we add new increments to an outline of
+  // the whole rocket?"). The parts used to stack with no gaps, so a rocket of engine and computer
+  // looked nothing like the whole one beside it. Now the whole rocket is the outline, and each
+  // Done part is drawn in its own place, in full colour.
+  const height = WHOLE_HEIGHT;
+  const topOf = (key: string) => WHOLE_TOPS[key] ?? PAD_TOP;
+  const tops = parts.map(({ key }) => topOf(key));
   // Labels alternate sides, at each part's middle, nudged apart so none overlap.
   const labels = parts.map((p, i) => {
     const { s } = p;
@@ -313,8 +306,19 @@ function Rocket({ done, all, latestId, width }: { done: Story[]; all: Story[]; l
   const lowest = Math.max(height, ...labels.map((l) => l.y + 16));
   return (
     <svg viewBox={`${VB_LEFT} 0 ${VB_WIDTH} ${lowest}`} width={width} height={(width / VB_WIDTH) * lowest} role="img"
-      aria-label={`A rocket with ${parts.map((p) => p.title).join(', ')}`} className="mx-auto block h-auto max-w-full overflow-visible">
+      aria-label={parts.length ? `The whole rocket in outline, with ${parts.map((p) => p.title).join(', ')} built` : 'The whole rocket in outline, nothing built yet'}
+      className="mx-auto block h-auto max-w-full overflow-visible">
       <HullDefs />
+      <filter id="kestrel-ghost"><feColorMatrix type="saturate" values="0" /></filter>
+      {/* The outline: every part not yet Done, grey and faint, in its place on the finished rocket. */}
+      <g data-whole-rocket opacity={0.22} filter="url(#kestrel-ghost)">
+        {ROCKET_ORDER.filter((key) => !groups.has(key)).map((key) => (
+          <g key={key} transform={`translate(0 ${topOf(key)})`} data-outline-part={key}>
+            <title>{`${LABEL[key] ?? key}: not built yet`}</title>
+            {ROCKET[key].draw()}
+          </g>
+        ))}
+      </g>
       {parts.map(({ s, key, doneN, totalN, latest, title }, i) => {
         const part = ROCKET[s.visualKey ?? ''] ?? genericPart;
         const partial = doneN < totalN;
@@ -509,19 +513,24 @@ export function BuildCanvas({ state, compact }: BuildCanvasProps) {
   const stack = theme.picture === 'stack';
   const rank = (s: Story) => { const i = JOURNEY_ORDER.indexOf(s.visualKey ?? ''); return i < 0 ? JOURNEY_ORDER.length : i; };
   const screens = [...done].sort((a, b) => rank(a) - rank(b));
-  // Al, 7 December 2026: "Can this pop up if I click it to a larger image?" Either picture opens
-  // both, large and side by side, so the Increment can be compared with the whole Kestrel.
+  // Al, 7 December 2026: "Can this pop up if I click it to a larger image?" The picture opens large.
+  // The rocket is drawn on the outline of the whole Kestrel, so it needs no second picture beside it.
   const [big, setBig] = useState(false);
   const title = stack ? 'The rocket so far' : 'The booking journey so far';
-  const increment = (size: 'small' | 'large') => done.length === 0 ? (
-    <p className="text-xs text-muted-foreground">
-      Nothing yet. {stack ? 'The rocket starts' : 'The first screen appears'} the moment an item meets the Definition of Done.
-    </p>
-  ) : stack ? (
+  const increment = (size: 'small' | 'large') => stack ? (
     <>
-      <Rocket done={done} all={state.productBacklog} latestId={size === 'large' ? undefined : latestId} width={size === 'large' ? 520 : compact ? 250 : 340} />
+      {done.length === 0 && (
+        <p className="text-xs text-muted-foreground">
+          Nothing Done yet. The outline is the whole {theme.pitch.name}: each item that meets the Definition of Done fills in its part.
+        </p>
+      )}
+      <Rocket done={done} all={state.productBacklog} latestId={size === 'large' ? undefined : latestId} width={size === 'large' ? 560 : compact ? 250 : 340} />
       <div className="mt-1 h-1 rounded-full bg-[hsl(var(--aa-deep-teal-hsl)/0.25)]" aria-hidden />
     </>
+  ) : done.length === 0 ? (
+    <p className="text-xs text-muted-foreground">
+      Nothing yet. The first screen appears the moment an item meets the Definition of Done.
+    </p>
   ) : (
     <div className="flex flex-wrap items-start justify-center gap-2">
       {screens.map((s) => <Phone key={s.id} story={s} latest={size === 'small' && s.id === latestId} size={size === 'large' ? 120 : compact ? 62 : 72} />)}
@@ -536,7 +545,7 @@ export function BuildCanvas({ state, compact }: BuildCanvasProps) {
         </h2>
         <span className="flex items-center gap-2">
           <span className="font-mono text-[11px] text-muted-foreground">{done.length} Done</span>
-          <button type="button" onClick={() => setBig(true)} aria-label="Show the pictures larger"
+          <button type="button" onClick={() => setBig(true)} aria-label="Show the picture larger"
             className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"><Maximize2 className="h-3.5 w-3.5" /></button>
         </span>
       </div>
@@ -544,36 +553,17 @@ export function BuildCanvas({ state, compact }: BuildCanvasProps) {
         <summary className="cursor-pointer select-none font-medium text-[hsl(var(--aa-deep-teal-hsl))]">What is {theme.pitch.name}? <span className="font-normal text-muted-foreground">The Elevator Pitch</span></summary>
         <ElevatorPitch pitch={theme.pitch} className="mt-1.5 text-xs" />
       </details>
-      <div className="flex items-stretch gap-2">
       <div onClick={() => setBig(true)} title="Click to see it larger"
-        className="min-w-0 flex-1 cursor-zoom-in rounded-lg border border-border bg-[hsl(var(--aa-pale-teal-hsl)/0.4)] p-3">
+        className="min-w-0 cursor-zoom-in rounded-lg border border-border bg-[hsl(var(--aa-pale-teal-hsl)/0.4)] p-3">
         {increment('small')}
-      </div>
-      {stack && (
-        <aside aria-label="What we're aiming for" onClick={() => setBig(true)} title="Click to see it larger"
-          className="flex shrink-0 cursor-zoom-in flex-col items-center gap-1 rounded-lg border border-dashed border-border p-2">
-          <p className="text-center text-[10px] font-medium uppercase leading-tight tracking-wide text-muted-foreground">What we're<br />aiming for</p>
-          <WholeRocket width={compact ? 56 : 72} />
-          <p className="text-center text-[10px] leading-tight text-muted-foreground">The whole<br />{theme.pitch.name}</p>
-        </aside>
-      )}
       </div>
       <Dialog open={big} onOpenChange={setBig}>
         <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{done.length} Done. {stack ? `Beside it, the whole ${theme.pitch.name} we are aiming for.` : 'One screen for each Done item, in the order a customer meets them.'}</DialogDescription>
+            <DialogDescription>{done.length} Done. {stack ? `Drawn on the outline of the whole ${theme.pitch.name}: the grey parts are still to build.` : 'One screen for each Done item, in the order a customer meets them.'}</DialogDescription>
           </DialogHeader>
-          <div className="flex min-w-0 items-stretch gap-4" data-enlarged>
-            <div className={cn('flex min-w-0 flex-1 flex-col rounded-lg border border-border bg-[hsl(var(--aa-pale-teal-hsl)/0.4)] p-4', stack && 'justify-end')}>{increment('large')}</div>
-            {stack && (
-              <div className="flex shrink-0 flex-col items-center gap-2 rounded-lg border border-dashed border-border p-3">
-                <p className="text-center text-xs font-medium uppercase tracking-wide text-muted-foreground">What we're aiming for</p>
-                <WholeRocket width={130} />
-                <p className="text-center text-xs text-muted-foreground">The whole {theme.pitch.name}</p>
-              </div>
-            )}
-          </div>
+          <div className="rounded-lg border border-border bg-[hsl(var(--aa-pale-teal-hsl)/0.4)] p-4" data-enlarged>{increment('large')}</div>
         </DialogContent>
       </Dialog>
     </section>

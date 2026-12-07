@@ -1035,15 +1035,17 @@ export function endGame(state: ScrumState): ScrumState {
 /** The Sprint Goals the Product Owner proposes in Topic One of Sprint Planning: up to `max` of
  *  the theme's proposals that can still be worked toward, nearest the top of the Product Backlog
  *  first, since the Product Owner orders it toward the Product Goal. A proposal stays on offer
- *  while every item it rests on has something left to plan (the whole item or one of its halves);
- *  once one is Done or already in a Sprint, it drops out. `stories` are what is left of its items,
- *  in Product Backlog order, and `points` counts only those already sized. */
-export function poProposals(state: ScrumState, max = 3): { goal: string; stories: Story[]; points: number; unsized: number }[] {
+ *  while ANY item it rests on has something left to plan (the whole item or one of its halves):
+ *  its Goal is not met until the rest is Done. It used to drop out once one item was Done, which
+ *  left little to offer after a Sprint or two (Al, 7 December 2026: "There are not enough suggested
+ *  Sprint goals for all the PBL items"). `stories` are what is left of its items, in Product Backlog
+ *  order, and `points` counts only those already sized. */
+export function poProposals(state: ScrumState, max = Infinity): { goal: string; stories: Story[]; points: number; unsized: number }[] {
   const available = availableStories(state);
   const of = (id: string) => available.filter((s) => new RegExp(`^${id}[ab]*$`).test(s.id));
   return (themeOf(state).goalProposals ?? [])
     .map((p) => ({ goal: p.goal, parts: p.itemIds.map(of) }))
-    .filter((p) => p.parts.every((x) => x.length > 0))
+    .filter((p) => p.parts.some((x) => x.length > 0))
     .map((p) => {
       const stories = available.filter((s) => p.parts.some((x) => x.includes(s)));
       const sized = stories.filter((s) => s.estimated);

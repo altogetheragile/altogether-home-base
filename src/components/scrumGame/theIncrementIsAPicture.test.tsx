@@ -15,34 +15,44 @@ const withDone = (themeId: string, ids: string[]): ScrumState => {
 };
 
 describe('the Increment is drawn, piece by Done piece', () => {
-  it('draws nothing before anything is Done', () => {
+  it('draws only the outline before anything is Done', () => {
     const { container } = render(<BuildCanvas state={withDone('mission', [])} />);
     expect(container.querySelector('[data-part]')).toBeNull();
-    expect(screen.queryByRole('img', { name: /A rocket with/ })).toBeNull();
-    expect(screen.getByText(/The rocket starts the moment/)).toBeInTheDocument();
+    expect(container.querySelectorAll('[data-outline-part]')).toHaveLength(13);
+    expect(screen.getByRole('img', { name: /nothing built yet/ })).toBeInTheDocument();
+    expect(screen.getByText(/The outline is the whole Kestrel/)).toBeInTheDocument();
   });
 
-  // Al, 4 December 2026: "Where can I see the full rocket for comparison?"
-  it('shows the whole rocket beside the Increment, set apart as the aim, from the very start', () => {
+  // Al, 4 December 2026: "Where can I see the full rocket for comparison?" Then, 7 December 2026:
+  // "when the rocket build it does not match the overall rocket picture. Can we add new increments
+  // to an outline of the whole rocket?"
+  it('draws each Done part on the outline of the whole rocket, in the place it has on it', () => {
     const { container } = render(<BuildCanvas state={withDone('mission', ['m2'])} />);
-    const aim = screen.getByRole('complementary', { name: "What we're aiming for" });
-    expect(aim).toHaveTextContent(/The whole\s*Kestrel/);
     const outline = [...container.querySelectorAll('[data-outline-part]')].map((g) => g.getAttribute('data-outline-part'));
-    expect(outline[0]).toBe('engine');
+    expect(outline[0]).toBe('fuel'); // the engine is built, so the outline starts above it
     expect(outline[outline.length - 1]).toBe('abort');
-    expect(outline.filter((k) => k === 'engine')).toHaveLength(1); // one engine on the finished rocket
+    expect(outline).not.toContain('engine');
     expect(outline).toEqual(expect.arrayContaining(['heatShield', 'parachutes', 'docking']));
-    expect(container.querySelectorAll('[data-part]')).toHaveLength(1); // the Increment is still only what is Done
+    expect(container.querySelectorAll('[data-part]')).toHaveLength(1); // only what is Done is in colour
+    expect(screen.queryByRole('complementary', { name: "What we're aiming for" })).toBeNull(); // one picture, not two
+  });
+
+  it('puts a part where it sits on the finished rocket, not stacked on the last one', () => {
+    const y = (container: HTMLElement, key: string) =>
+      Number(/translate\(0 ([\d.]+)\)/.exec(container.querySelector(`[data-part="${key}"],[data-outline-part="${key}"]`)!.getAttribute('transform')!)![1]);
+    const outlineOnly = render(<BuildCanvas state={withDone('mission', [])} />).container;
+    const computerOnly = render(<BuildCanvas state={withDone('mission', ['m1'])} />).container;
+    expect(y(computerOnly, 'flightComputer')).toBe(y(outlineOnly, 'flightComputer'));
   });
 
   it('does not show a rocket outline for the booking app', () => {
-    render(<BuildCanvas state={withDone('booking', [])} />);
-    expect(screen.queryByRole('complementary', { name: "What we're aiming for" })).toBeNull();
+    const { container } = render(<BuildCanvas state={withDone('booking', [])} />);
+    expect(container.querySelector('[data-whole-rocket]')).toBeNull();
   });
 
-  it('stacks rocket parts where they belong on a rocket, whatever order they were finished in', () => {
+  it('orders rocket parts where they belong on a rocket, whatever order they were finished in', () => {
     const { container } = render(<BuildCanvas state={withDone('mission', ['m1', 'm2', 'm12'])} />); // computer, engine, fuel
-    expect(screen.getByRole('img', { name: /A rocket with/ })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /built/ })).toBeInTheDocument();
     expect([...container.querySelectorAll('[data-part]')].map((g) => g.getAttribute('data-part'))).toEqual(['engine', 'fuel', 'flightComputer']);
   });
 
@@ -112,20 +122,20 @@ describe('each product comes with a brief: Moore’s elevator pitch', () => {
 });
 
 // Al, 7 December 2026: "Can this pop up if I click it to a larger image?"
-describe('the pictures open larger', () => {
-  it('opens the Increment and the whole rocket side by side, from either picture', () => {
+describe('the picture opens larger', () => {
+  it('opens the rocket, on its outline, when the picture is clicked', () => {
     render(<BuildCanvas state={withDone('mission', ['m1', 'm2'])} />);
     expect(document.querySelector('[data-enlarged]')).toBeNull();
-    fireEvent.click(screen.getByRole('complementary', { name: "What we're aiming for" }));
+    fireEvent.click(screen.getByTitle('Click to see it larger'));
     const big = screen.getByRole('dialog');
     expect(within(big).getByText('The rocket so far')).toBeInTheDocument();
     expect(big.querySelector('[data-whole-rocket]')).not.toBeNull();
-    expect(big.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
+    expect(big.querySelectorAll('[data-part]')).toHaveLength(2);
   });
 
   it('has a button for it too, and works for the booking journey', () => {
     render(<BuildCanvas state={withDone('booking', ['s1', 's2'])} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Show the pictures larger' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show the picture larger' }));
     const big = screen.getByRole('dialog');
     expect(big.querySelectorAll('[data-screen]')).toHaveLength(2);
     expect(big.querySelector('[data-whole-rocket]')).toBeNull();
