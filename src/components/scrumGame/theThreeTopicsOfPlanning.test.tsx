@@ -22,7 +22,7 @@ const show = (onCommit = vi.fn(), onSplitStory = vi.fn()) => {
 const goalBox = () => screen.getByLabelText(/Sprint Goal, in your words/) as HTMLTextAreaElement;
 
 describe('topic one: the team’s own Sprint Goal', () => {
-  it('offers no ready-made Goals, and moves on once the team has written one', () => {
+  it('fills in no Goal by itself, and moves on once the team has written one', () => {
     show();
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
     expect(screen.queryByRole('button', { name: /Word it for me/ })).toBeNull();

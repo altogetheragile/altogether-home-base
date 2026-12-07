@@ -110,6 +110,18 @@ export interface ThemeConfig {
    *  of a suggested Sprint Goal ("...so that customers can book with confidence").
    *  The player refines it - it is a scaffold, not the finished Goal. */
   tagOutcomes: Record<string, string>;
+  /** Sprint Goals the Product Owner can propose in Topic One, each with the items it rests on.
+   *  The Scrum Guide: "The Product Owner proposes how the product could increase its value and
+   *  utility in the current Sprint. The whole Scrum Team then collaborates to define a Sprint
+   *  Goal." So a proposal is a draft the team can take, change or ignore, never the Goal itself.
+   *  Each one is sized near one Sprint's capacity, so no proposal is a trap. */
+  goalProposals?: GoalProposal[];
+}
+
+export interface GoalProposal {
+  goal: string;
+  /** Theme item ids. A split item is matched by its halves. */
+  itemIds: string[];
 }
 
 /** THEME 1 - the booking platform the sim shipped with, now expressed as data. */
@@ -205,6 +217,14 @@ export const bookingTheme: ThemeConfig = {
           lesson: 'Not every day has drama - steady, boring delivery is exactly what good Sprints look like.' },
       ],
     },
+  ],
+  goalProposals: [
+    { goal: 'Customers can find a free slot and book it', itemIds: ['s1', 's2'] },
+    { goal: 'Customers know where they stand: a confirmation, a reminder and a way to cancel', itemIds: ['s3', 's6', 's5'] },
+    { goal: 'Customers can change their plans without phoning us', itemIds: ['s4', 's5'] },
+    { goal: 'Customers pay when they book and get it confirmed by email', itemIds: ['s7', 's3'] },
+    { goal: 'Anyone can book, whatever their needs', itemIds: ['s10', 's1'] },
+    { goal: 'The studio sees every booking and who is waiting for a slot', itemIds: ['s11', 's9'] },
   ],
   tagOutcomes: {
     discovery: 'customers can find the right slot quickly',
@@ -342,6 +362,14 @@ export const missionTheme: ThemeConfig = {
           lesson: 'Not every day has drama - steady, boring delivery is exactly what good Sprints look like.' },
       ],
     },
+  ],
+  goalProposals: [
+    { goal: 'Kestrel can climb under its own control', itemIds: ['m2', 'm1'] },
+    { goal: 'The crew is safe on the way up: in touch with the ground, watched live and able to escape', itemIds: ['m3', 'm6', 'm10'] },
+    { goal: 'Kestrel proves it can fly on a test hop, with the crew in touch throughout', itemIds: ['m7', 'm3'] },
+    { goal: 'The crew comes home safely, and Mission Control sees it happen', itemIds: ['m8', 'm6'] },
+    { goal: 'Kestrel docks with the station, with power for the week and the ground on the line', itemIds: ['m5', 'm9', 'm3'] },
+    { goal: 'The mission returns real science, with power to run it', itemIds: ['m11', 'm9'] },
   ],
   tagOutcomes: {
     avionics: 'the vehicle can fly itself accurately',

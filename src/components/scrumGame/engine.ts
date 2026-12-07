@@ -1031,3 +1031,24 @@ export function endGame(state: ScrumState): ScrumState {
     currentSprint: null,
   };
 }
+
+/** The Sprint Goals the Product Owner proposes in Topic One of Sprint Planning: up to `max` of
+ *  the theme's proposals that can still be worked toward, nearest the top of the Product Backlog
+ *  first, since the Product Owner orders it toward the Product Goal. A proposal stays on offer
+ *  while every item it rests on has something left to plan (the whole item or one of its halves);
+ *  once one is Done or already in a Sprint, it drops out. `stories` are what is left of its items,
+ *  in Product Backlog order, and `points` counts only those already sized. */
+export function poProposals(state: ScrumState, max = 3): { goal: string; stories: Story[]; points: number; unsized: number }[] {
+  const available = availableStories(state);
+  const of = (id: string) => available.filter((s) => new RegExp(`^${id}[ab]*$`).test(s.id));
+  return (themeOf(state).goalProposals ?? [])
+    .map((p) => ({ goal: p.goal, parts: p.itemIds.map(of) }))
+    .filter((p) => p.parts.every((x) => x.length > 0))
+    .map((p) => {
+      const stories = available.filter((s) => p.parts.some((x) => x.includes(s)));
+      const sized = stories.filter((s) => s.estimated);
+      return { goal: p.goal, stories, points: sized.reduce((n, s) => n + s.points, 0), unsized: stories.length - sized.length };
+    })
+    .sort((a, b) => available.indexOf(a.stories[0]) - available.indexOf(b.stories[0]))
+    .slice(0, max);
+}
