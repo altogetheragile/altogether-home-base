@@ -122,6 +122,61 @@
       "label": "Matching row position",
       "hint": "After 'Question' on a matching question, as the APMG screen shows it. {part} is like 1A, {n} the row, {total} how many rows"
     },
+    "exam.play.onlineExam": {
+      "value": "Online Examination",
+      "label": "Exam band title",
+      "hint": "Top left of a scenario paper being sat in exam mode"
+    },
+    "exam.play.timeRemaining": {
+      "value": "Time Remaining (H:MM:SS):",
+      "label": "Timer label",
+      "hint": "Above the countdown on a scenario paper in exam mode"
+    },
+    "exam.play.bannerExam": {
+      "value": "You are sitting a practice paper",
+      "label": "Exam banner",
+      "hint": "Centre of the band on a scenario paper in exam mode"
+    },
+    "exam.play.bannerPractice": {
+      "value": "Practice mode: each answer is explained",
+      "label": "Practice banner",
+      "hint": "Centre of the band on a scenario paper in practice mode"
+    },
+    "exam.play.textSize": {
+      "value": "Text Size:",
+      "label": "Text size label",
+      "hint": "Before the three A buttons that enlarge the question"
+    },
+    "exam.play.currentQuestion": {
+      "value": "Current Question",
+      "label": "Question tab",
+      "hint": "Tab above the question on a scenario paper"
+    },
+    "exam.play.partPill": {
+      "value": "Q{q} Part {part}",
+      "label": "Part label",
+      "hint": "Above the question on a scenario paper. {q} is the question number, {part} its letter"
+    },
+    "exam.play.ofN": {
+      "value": "- {n} of {total}",
+      "label": "Position in part",
+      "hint": "After the part label. {n} is the item, {total} how many in the part"
+    },
+    "exam.nav.nextUnanswered": {
+      "value": "Next Unanswered",
+      "label": "Next unanswered button",
+      "hint": "Bottom bar of a scenario paper"
+    },
+    "exam.nav.nextFlag": {
+      "value": "Next Flag",
+      "label": "Next flagged button",
+      "hint": "Bottom bar of a scenario paper"
+    },
+    "exam.nav.finishExam": {
+      "value": "Finish the Exam",
+      "label": "Finish button",
+      "hint": "Bottom bar of a scenario paper"
+    },
     "exam.play.options": {
       "value": "Column 2",
       "label": "Matching options heading",

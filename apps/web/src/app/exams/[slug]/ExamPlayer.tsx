@@ -133,6 +133,7 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
   const [currentIdx, setCurrentIdx] = useState(0);
   const [practiceRevealed, setPracticeRevealed] = useState(false);
   const [scenarioTab, setScenarioTab] = useState<'question' | 'scenario'>('question');
+  const [textZoom, setTextZoom] = useState(1);
   const [loading, setLoading] = useState(false);
   /** How many questions this paper has to choose from. */
   const [bank, setBank] = useState<number | null>(null);
@@ -425,6 +426,123 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
     return { background: c.white, borderColor: '#E5E7EB', color: c.body };
   };
 
+  const questionBody = (
+      isMatch && currentPart ? (
+                <MatchingPart w={w} items={currentPart.items} answers={answers} mode={mode} currentIdx={currentIdx} onSelect={selectMatchRow} onFocusRow={goTo} />
+              ) : (
+                <>
+                  <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: c.body, whiteSpace: 'pre-line' }}>{q.question_text}</p>
+                  {isMulti && <p style={{ margin: '4px 0 0', fontSize: 12, color: c.muted }}>{fill(w['play.selectN'], { n: corr.length })}</p>}
+                  <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {opts.map((o) => (
+                      // Which option is held was said in colour and nowhere else, so a screen
+                      // reader could not tell you what you had answered.
+                      <button key={o.letter} onClick={() => select(o.letter)} aria-pressed={!!answer?.selected.includes(o.letter)} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', width: '100%', textAlign: 'left', padding: 12, borderRadius: 10, border: '1px solid', cursor: 'pointer', fontSize: 14, fontFamily: 'inherit', ...optStyle(o.letter) }}>
+                        <span style={{ fontWeight: 700 }}>{o.letter}</span><span>{o.text}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {revealed && q.reference && <div style={{ marginTop: 14, padding: '10px 14px', background: '#F8FAFC', borderRadius: 8, fontSize: 13, color: c.muted, whiteSpace: 'pre-line' }}>{q.reference}</div>}
+                  {isMulti && mode === 'practice' && !practiceRevealed && answer?.selected.length === corr.length && (
+                    <button onClick={() => setPracticeRevealed(true)} style={{ marginTop: 12, padding: '8px 20px', borderRadius: 8, border: 'none', background: c.deepTeal, color: c.white, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>{w['play.confirm']}</button>
+                  )}
+                </>
+              )
+  );
+
+  // A scenario paper is laid out as the APMG online exam is (Al, 8 December 2026, with screenshots:
+  // "as close as possible but in my branding"): a timer band, the parts of every question across
+  // the top, Current Question and Scenario tabs, the part and row, a flag box, and the buttons in a
+  // bar along the bottom. People sit the real paper on that screen, so practising on it is part of
+  // the practice. The Foundation papers keep the simpler layout below.
+  if (grouped) {
+    const hh = Math.floor(remaining / 3600), mins = Math.floor((remaining % 3600) / 60);
+    const pos = currentPart ? currentPart.items.findIndex((it) => it.globalIndex === currentIdx) + 1 : 1;
+    const byQ = new Map<number, PartGroup[]>();
+    parts.forEach((pt) => { if (!byQ.has(pt.qnum)) byQ.set(pt.qnum, []); byQ.get(pt.qnum)!.push(pt); });
+    const barBtn: CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, padding: '10px 18px', borderRadius: 6, border: 'none', background: c.deepTeal, color: c.white, fontSize: 15, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' };
+    return (
+      <div data-apmg-screen>
+        <div style={{ background: c.deepTeal, color: c.white, borderRadius: 10, padding: '14px 20px', display: 'grid', gap: 14, alignItems: 'center' }} className="aa-exam-band">
+          <div>
+            <div style={{ fontSize: 15 }}>{mode === 'exam' ? w['play.onlineExam'] : w['start.practiceMode']}</div>
+            {mode === 'exam' ? (
+              <>
+                <div style={{ fontSize: 14, display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}><Clock size={15} /> {w['play.timeRemaining']}</div>
+                <div data-timer style={{ display: 'inline-block', marginTop: 6, padding: '4px 12px', borderRadius: 6, background: urgent ? c.danger : c.orange, color: urgent ? c.white : c.deepTeal, fontWeight: 800, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{String(hh).padStart(2, '0')}:{String(mins).padStart(2, '0')}:{String(ss).padStart(2, '0')}</div>
+              </>
+            ) : <div style={{ fontSize: 13, opacity: .85, marginTop: 2 }}>{fill(w['play.answered'], { n: answeredCount })}</div>}
+          </div>
+          <div style={{ background: c.paleTeal, color: c.deepTeal, borderRadius: 8, padding: '12px 16px', textAlign: 'center', fontWeight: 800, fontSize: 16, letterSpacing: '.02em', textTransform: 'uppercase' }}>{mode === 'exam' ? w['play.bannerExam'] : w['play.bannerPractice']}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'flex-end', fontSize: 14 }}>
+            <span>{w['play.textSize']}</span>
+            {[1, 1.15, 1.3].map((z, k) => (
+              <button key={z} onClick={() => setTextZoom(z)} aria-pressed={textZoom === z} aria-label={`${w['play.textSize']} ${k + 1}`} style={{ background: 'transparent', border: 'none', color: c.white, cursor: 'pointer', fontSize: 14 + k * 5, fontWeight: textZoom === z ? 800 : 400, textDecoration: textZoom === z ? 'underline' : 'none', padding: '0 2px' }}>A</button>
+            ))}
+          </div>
+        </div>
+
+        <nav aria-label={w['nav.progress']} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px 28px', margin: '18px 0' }}>
+          {Array.from(byQ.entries()).map(([qnum, qParts]) => (
+            <div key={qnum} style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: c.deepTeal, marginBottom: 6 }}>Q{qnum}</div>
+              <div style={{ display: 'flex', gap: 4 }}>
+                {qParts.map((pt) => {
+                  const isCur = pt === currentPart;
+                  const done = pt.items.every((it) => answers[it.globalIndex]?.selected.length);
+                  const flagged = pt.items.some((it) => answers[it.globalIndex]?.flagged);
+                  return <button key={pt.key} data-part-nav={`${pt.qnum}${pt.part}`} aria-current={isCur || undefined} onClick={() => goTo(pt.items[0].globalIndex)} title={flagged ? w['nav.legendFlagged'] : undefined} style={{ width: 42, height: 42, borderRadius: 6, border: flagged ? `2px solid ${c.orange}` : '2px solid transparent', background: isCur ? c.deepTeal : done ? c.paleTeal : '#EEF0F4', color: isCur ? c.white : c.deepTeal, fontSize: 17, fontWeight: 600, cursor: 'pointer' }}>{pt.part}</button>;
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <button onClick={() => setScenarioTab('question')} aria-pressed={scenarioTab === 'question'} style={{ padding: '14px 36px', borderRadius: '8px 8px 0 0', border: 'none', background: scenarioTab === 'question' ? c.deepTeal : '#EEF0F4', color: scenarioTab === 'question' ? c.white : c.deepTeal, fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>{w['play.currentQuestion']}</button>
+          <button onClick={() => setScenarioTab('scenario')} aria-pressed={scenarioTab === 'scenario'} style={{ padding: '14px 36px', borderRadius: '8px 8px 0 0', border: 'none', background: scenarioTab === 'scenario' ? c.deepTeal : c.orange, color: scenarioTab === 'scenario' ? c.white : c.deepTeal, fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>{w['play.scenario']}</button>
+        </div>
+        <div style={{ border: `1px solid ${c.deepTeal}`, borderRadius: '0 0 10px 10px', padding: 14, background: c.white }}>
+          <div style={{ border: '1px solid #D1D5DB', borderRadius: 8, padding: '20px 22px', zoom: textZoom } as CSSProperties}>
+            {scenarioTab === 'scenario' ? (
+              <div className="aa-scenario-body" dangerouslySetInnerHTML={{ __html: scenarioHtml }} />
+            ) : (
+              <>
+                <div data-item-label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+                  <span style={{ background: c.deepTeal, color: c.white, padding: '5px 14px', borderRadius: 6, fontSize: 18 }}>{fill(w['play.partPill'], { q: currentPart?.qnum ?? '', part: currentPart?.part ?? '' })}</span>
+                  <span style={{ color: c.deepTeal, fontWeight: 800, fontSize: 18 }}>{fill(w['play.ofN'], { n: pos, total: currentPart?.items.length ?? 1 })}</span>
+                </div>
+                {q.part_instruction && <div style={{ borderLeft: `4px solid ${c.body}`, padding: '2px 0 2px 18px', color: c.body, fontSize: 16, lineHeight: 1.6, whiteSpace: 'pre-line', marginBottom: 16 }}>{q.part_instruction}</div>}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16, fontSize: 15, color: c.body }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}><input type="checkbox" checked={!!answer?.flagged} onChange={toggleFlag} style={{ width: 18, height: 18 }} /> {w['nav.flag']}</label>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Flag size={16} /> ({flaggedCount})</span>
+                </div>
+                {questionBody}
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="aa-exam-bar" style={{ position: 'sticky', bottom: 0, zIndex: 5, marginTop: 16, background: c.white, borderTop: '1px solid #E5E7EB', padding: '12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <button onClick={() => goTo(Math.max(0, currentIdx - 1))} disabled={currentIdx === 0} style={{ ...barBtn, opacity: currentIdx === 0 ? .45 : 1 }}><ChevronLeft size={16} /> {w['nav.prev']}</button>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+            <button onClick={goNextUnanswered} aria-label={w['nav.nextUnanswered']} style={barBtn}><SkipForward size={15} /> <span className="aa-bar-label">{w['nav.nextUnanswered']}</span></button>
+            <button onClick={goNextFlagged} aria-label={w['nav.nextFlag']} disabled={flaggedCount === 0} style={{ ...barBtn, opacity: flaggedCount === 0 ? .45 : 1 }}><Flag size={15} /> <span className="aa-bar-label">{w['nav.nextFlag']}</span></button>
+            <button onClick={finish} style={{ ...barBtn, background: c.orange, color: c.deepTeal, fontWeight: 700 }}>{w['nav.finishExam']}</button>
+          </div>
+          <button onClick={() => goTo(Math.min(questions.length - 1, currentIdx + 1))} disabled={currentIdx === questions.length - 1} style={{ ...barBtn, opacity: currentIdx === questions.length - 1 ? .45 : 1 }}>{w['nav.next']} <ChevronRight size={16} /></button>
+        </div>
+        <style>{`
+          @media(max-width:640px){.aa-exam-bar .aa-bar-label{display:none}.aa-exam-bar button{padding:9px 10px !important;font-size:13px !important}}
+          .aa-exam-band{grid-template-columns:1fr}@media(min-width:900px){.aa-exam-band{grid-template-columns:auto 1fr auto}}
+          .aa-scenario-body{font-size:15px;line-height:1.6;color:${c.body}}.aa-scenario-body h1,.aa-scenario-body h2,.aa-scenario-body h3{color:${c.deepTeal};font-weight:700;margin:14px 0 6px}.aa-scenario-body p{margin:0 0 10px}.aa-scenario-body ul,.aa-scenario-body ol{margin:0 0 10px;padding-left:22px}
+          .aa-scenario-body ul{list-style:disc}.aa-scenario-body ol{list-style:decimal}.aa-scenario-body li{margin:0 0 4px}.aa-scenario-body table{border-collapse:collapse;width:100%;margin:0 0 10px}.aa-scenario-body th,.aa-scenario-body td{border:1px solid #E5E7EB;padding:6px 8px;text-align:left;font-size:14px}
+          .aa-match-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}@media(min-width:760px){.aa-match-cols{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
+        `}</style>
+      </div>
+    );
+  }
+
   return (
     <div>
       {/* Top bar */}
@@ -467,27 +585,7 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
               </div>
               {grouped && q.part_instruction && <p style={{ color: c.body, fontSize: 14, lineHeight: 1.55, margin: '0 0 16px', whiteSpace: 'pre-line' }}>{q.part_instruction}</p>}
 
-              {isMatch && currentPart ? (
-                <MatchingPart w={w} items={currentPart.items} answers={answers} mode={mode} currentIdx={currentIdx} onSelect={selectMatchRow} onFocusRow={goTo} />
-              ) : (
-                <>
-                  <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: c.body, whiteSpace: 'pre-line' }}>{q.question_text}</p>
-                  {isMulti && <p style={{ margin: '4px 0 0', fontSize: 12, color: c.muted }}>{fill(w['play.selectN'], { n: corr.length })}</p>}
-                  <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {opts.map((o) => (
-                      // Which option is held was said in colour and nowhere else, so a screen
-                      // reader could not tell you what you had answered.
-                      <button key={o.letter} onClick={() => select(o.letter)} aria-pressed={!!answer?.selected.includes(o.letter)} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', width: '100%', textAlign: 'left', padding: 12, borderRadius: 10, border: '1px solid', cursor: 'pointer', fontSize: 14, fontFamily: 'inherit', ...optStyle(o.letter) }}>
-                        <span style={{ fontWeight: 700 }}>{o.letter}</span><span>{o.text}</span>
-                      </button>
-                    ))}
-                  </div>
-                  {revealed && q.reference && <div style={{ marginTop: 14, padding: '10px 14px', background: '#F8FAFC', borderRadius: 8, fontSize: 13, color: c.muted, whiteSpace: 'pre-line' }}>{q.reference}</div>}
-                  {isMulti && mode === 'practice' && !practiceRevealed && answer?.selected.length === corr.length && (
-                    <button onClick={() => setPracticeRevealed(true)} style={{ marginTop: 12, padding: '8px 20px', borderRadius: 8, border: 'none', background: c.deepTeal, color: c.white, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>{w['play.confirm']}</button>
-                  )}
-                </>
-              )}
+              {questionBody}
 
               {/* Nav buttons */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 18, flexWrap: 'wrap', gap: 8 }}>
