@@ -461,7 +461,7 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
           <div className="pane-question" data-active={scenarioTab === 'question'} style={{ flex: 1, minWidth: 0 }}>
             <div style={{ ...card, padding: 24 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-                {grouped && itemLabel.get(currentIdx) && <span data-item-label style={{ fontSize: 14, fontWeight: 800, color: c.deepTeal }}>{w['play.question']} {isMatch ? itemLabel.get(currentIdx)!.part : itemLabel.get(currentIdx)!.item}</span>}
+                {grouped && itemLabel.get(currentIdx) && <span data-item-label style={{ fontSize: 14, fontWeight: 800, color: c.deepTeal }}>{w['play.question']} {isMatch && currentPart ? fill(w['play.matchRow'], { part: itemLabel.get(currentIdx)!.part, n: currentPart.items.findIndex((it) => it.globalIndex === currentIdx) + 1, total: currentPart.items.length }) : itemLabel.get(currentIdx)!.item}</span>}
                 {q.area && <span style={{ background: c.skyTeal, color: c.deepTeal, fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 20, textTransform: 'uppercase', letterSpacing: '.05em' }}>{q.area}</span>}
                 {isMatch && currentPart && <span style={{ fontSize: 12, color: c.muted, fontWeight: 600 }}>{fill(w['play.matching'], { n: currentPart.items.length })}</span>}
               </div>
@@ -541,7 +541,7 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
         /* The app's reset clears list markers, so a scenario's scope and deliverables read as
            loose indented lines rather than a list. Padding alone does not put the bullets back. */
         .aa-scenario-body ul{list-style:disc}.aa-scenario-body ol{list-style:decimal}.aa-scenario-body li{margin:0 0 4px}.aa-scenario-body table{border-collapse:collapse;width:100%;margin:0 0 10px}.aa-scenario-body th,.aa-scenario-body td{border:1px solid #E5E7EB;padding:6px 8px;text-align:left;font-size:13px}
-        .aa-match-table td,.aa-match-table th{border:none}
+        .aa-match-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}@media(min-width:760px){.aa-match-cols{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
       `}</style>
     </div>
   );
@@ -552,53 +552,64 @@ function MatchingPart({ w, items, answers, mode, currentIdx, onSelect, onFocusRo
   items: PartItem[]; answers: Record<number, Answer>; mode: Mode; currentIdx: number;
   onSelect: (gi: number, letter: string) => void; onFocusRow: (gi: number) => void;
 }) {
+  // Laid out as the APMG screen is (Al, 8 December 2026, with a screenshot of it): Column 1 and
+  // Column 2 as two tables side by side, one row current at a time, answered below them. The grid
+  // of eight dots per row put the options in a box above and the letters in a header, so reading a
+  // row's answer meant looking in three places.
   const options = optionsOf(items[0].q);
+  const cur = items.find((it) => it.globalIndex === currentIdx) ?? items[0];
+  const curRow = items.indexOf(cur) + 1;
+  const curSel = answers[cur.globalIndex]?.selected[0];
+  const revealCur = mode === 'practice' && !!curSel;
+  const th: CSSProperties = { textAlign: 'left', fontSize: 15, fontWeight: 700, color: c.body, background: '#EEF0F4', padding: '10px 12px', border: '1px solid #E5E7EB' };
+  const td: CSSProperties = { padding: '10px 12px', fontSize: 14, color: c.body, lineHeight: 1.45, border: '1px solid #E5E7EB', verticalAlign: 'top' };
   return (
     <div>
-      <div style={{ border: '1px solid #E5E7EB', borderRadius: 10, padding: '12px 14px', marginBottom: 16, background: '#F8FAFC' }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: c.deepTeal, textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 8 }}>{w['play.options']}</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px,1fr))', gap: '5px 16px' }}>
-          {options.map((o) => <div key={o.letter} style={{ fontSize: 13, color: c.body, lineHeight: 1.4 }}><strong style={{ color: c.deepTeal }}>{o.letter}.</strong> {o.text}</div>)}
-        </div>
-      </div>
-      <div style={{ overflowX: 'auto' }}>
-        <table className="aa-match-table" style={{ borderCollapse: 'collapse', width: '100%' }}>
-          <thead><tr><th style={{ width: 26 }} /><th data-column-1 style={{ textAlign: 'left', fontSize: 11, fontWeight: 700, color: c.deepTeal, textTransform: 'uppercase', letterSpacing: '.05em', padding: '0 12px 6px 2px' }}>{w['play.column1']}</th>{options.map((o) => <th key={o.letter} style={{ width: 34, fontSize: 12, fontWeight: 700, color: c.deepTeal, paddingBottom: 6 }}>{o.letter}</th>)}</tr></thead>
+      <div className="aa-match-cols">
+        <table data-column-1-table style={{ borderCollapse: 'collapse', width: '100%' }}>
+          <thead><tr><th style={{ ...th, width: 40 }}>#</th><th data-column-1 style={th}>{w['play.column1']}</th><th style={{ ...th, width: 44 }} aria-label={w['play.answer']} /></tr></thead>
           <tbody>
             {items.map((it, ri) => {
-              const sel = answers[it.globalIndex]?.selected[0]; const correct = it.q.correct_answer; const reveal = mode === 'practice' && !!sel; const isCur = it.globalIndex === currentIdx;
+              const sel = answers[it.globalIndex]?.selected[0]; const isCur = it.globalIndex === currentIdx;
+              const reveal = mode === 'practice' && !!sel; const right = reveal && sel === it.q.correct_answer;
+              const chip = !sel ? null : reveal ? (right ? { bg: '#10B981', fg: '#fff' } : { bg: '#EF4444', fg: '#fff' }) : { bg: c.skyTeal, fg: c.deepTeal };
               return (
-                <Fragment key={it.globalIndex}>
-                <tr style={{ background: isCur ? c.skyTeal : 'transparent', borderTop: '1px solid #EEF2F6' }}>
-                  <td style={{ fontWeight: 700, color: c.muted, fontSize: 13, padding: '10px 6px', verticalAlign: 'top' }}>{ri + 1}</td>
-                  <td onClick={() => onFocusRow(it.globalIndex)} style={{ padding: '10px 12px 10px 2px', fontSize: 14, color: c.body, lineHeight: 1.45, cursor: 'pointer', verticalAlign: 'top' }}>{it.q.question_text}</td>
-                  {options.map((o) => {
-                    const chosen = sel === o.letter; const isC = reveal && correct === o.letter; const isW = reveal && chosen && correct !== o.letter;
-                    let bg = '#fff', bd = '#CBD5E1';
-                    if (isC) { bg = '#10B981'; bd = '#10B981'; } else if (isW) { bg = '#EF4444'; bd = '#EF4444'; } else if (chosen) { bg = c.deepTeal; bd = c.deepTeal; }
-                    return <td key={o.letter} style={{ textAlign: 'center', padding: '8px 4px', verticalAlign: 'top' }}><button onClick={() => { onFocusRow(it.globalIndex); onSelect(it.globalIndex, o.letter); }} aria-label={`Row ${ri + 1}, option ${o.letter}`} style={{ width: 22, height: 22, borderRadius: '50%', border: `2px solid ${bd}`, background: bg, cursor: 'pointer', padding: 0 }} /></td>;
-                  })}
+                <tr key={it.globalIndex} data-row={ri + 1} data-current={isCur || undefined} onClick={() => onFocusRow(it.globalIndex)} style={{ cursor: 'pointer' }}>
+                  <td style={{ ...td, fontWeight: 700, background: isCur ? c.deepTeal : undefined, color: isCur ? c.white : c.body }}>{ri + 1}.</td>
+                  <td style={{ ...td, background: isCur ? c.skyTeal : undefined }}>{it.q.question_text}</td>
+                  <td style={{ ...td, textAlign: 'center', background: isCur ? c.skyTeal : undefined }}>
+                    {chip && <span data-row-answer style={{ display: 'inline-block', minWidth: 24, padding: '2px 6px', borderRadius: 6, fontWeight: 700, fontSize: 13, background: chip.bg, color: chip.fg }}>{sel}</span>}
+                  </td>
                 </tr>
-                {/* Practice mode explains the answer for every other kind of question and explained
-                    nothing at all for a matching one: the dot turned green and that was the whole of
-                    the teaching. Each answered row gets its reason under itself, because a matching
-                    part is several questions sharing one screen. */}
-                {reveal && it.q.reference && (
-                  <tr>
-                    <td />
-                    <td colSpan={options.length + 1} style={{ padding: '0 12px 10px 2px' }}>
-                      <div style={{ padding: '8px 12px', background: '#F8FAFC', borderLeft: `3px solid ${c.lightTeal}`, borderRadius: 6, fontSize: 12.5, color: c.muted, lineHeight: 1.5, whiteSpace: 'pre-line' }}>
-                        {it.q.reference}
-                      </div>
-                    </td>
-                  </tr>
-                )}
-                </Fragment>
               );
             })}
           </tbody>
         </table>
+        <table data-column-2-table style={{ borderCollapse: 'collapse', width: '100%', alignSelf: 'start' }}>
+          <thead><tr><th colSpan={2} style={th}>{w['play.options']}</th></tr></thead>
+          <tbody>
+            {options.map((o) => (
+              <tr key={o.letter}><td style={{ ...td, fontWeight: 700, width: 40 }}>{o.letter}.</td><td style={td}>{o.text}</td></tr>
+            ))}
+          </tbody>
+        </table>
       </div>
+
+      <div data-row-answering style={{ marginTop: 16, padding: '12px 14px', border: '1px solid #E5E7EB', borderRadius: 10 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: c.deepTeal, marginBottom: 8 }}>{fill(w['play.answerRow'], { n: curRow })}</div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {options.map((o) => {
+            const chosen = curSel === o.letter; const isC = revealCur && cur.q.correct_answer === o.letter; const isW = revealCur && chosen && !isC;
+            let bg: string = c.white, bd = '#CBD5E1', fg: string = c.body;
+            if (isC) { bg = '#ECFDF5'; bd = '#10B981'; fg = '#065F46'; } else if (isW) { bg = '#FEF2F2'; bd = '#EF4444'; fg = '#991B1B'; } else if (chosen) { bg = c.skyTeal; bd = c.deepTeal; fg = c.deepTeal; }
+            return <button key={o.letter} onClick={() => onSelect(cur.globalIndex, o.letter)} aria-pressed={chosen} aria-label={`Row ${curRow}, option ${o.letter}`} title={o.text} style={{ minWidth: 44, padding: '8px 12px', borderRadius: 8, border: `2px solid ${bd}`, background: bg, color: fg, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>{o.letter}</button>;
+          })}
+        </div>
+        {revealCur && cur.q.reference && (
+          <div style={{ marginTop: 12, padding: '8px 12px', background: '#F8FAFC', borderLeft: `3px solid ${c.lightTeal}`, borderRadius: 6, fontSize: 12.5, color: c.muted, lineHeight: 1.5, whiteSpace: 'pre-line' }}>{cur.q.reference}</div>
+        )}
+      </div>
+
       {/* Each row explains its own answer. Vic asked for "a full set of rationale": somebody who
           chose G wants to know why not G. Explaining all eight options under every row would bury
           the row's own reason, so Column 2 is explained once, when the whole part is answered. */}

@@ -107,6 +107,21 @@
       "label": "Matching options explained heading",
       "hint": "In practice mode, under a matching question once every row is answered, above a reason for each option"
     },
+    "exam.play.answer": {
+      "value": "Answer",
+      "label": "Matching answer column",
+      "hint": "Screen-reader name of the column in Column 1 that shows each row's chosen letter"
+    },
+    "exam.play.answerRow": {
+      "value": "Your answer for row {n}",
+      "label": "Matching answer prompt",
+      "hint": "Above the letter buttons of a matching question. {n} is the row being answered"
+    },
+    "exam.play.matchRow": {
+      "value": "{part} - {n} of {total}",
+      "label": "Matching row position",
+      "hint": "After 'Question' on a matching question, as the APMG screen shows it. {part} is like 1A, {n} the row, {total} how many rows"
+    },
     "exam.play.options": {
       "value": "Column 2",
       "label": "Matching options heading",
