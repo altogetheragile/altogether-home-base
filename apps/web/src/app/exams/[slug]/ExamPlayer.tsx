@@ -184,6 +184,15 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
     return Array.from(map.values());
   }, [questions]);
 
+  // A reviewer quoting "Question 1B3" could only find it by counting dots in the progress panel:
+  // the question itself carried no number (Vic, December 2026). The live paper numbers each item
+  // by question, part and row, so the screen and the results list now say the same.
+  const itemLabel = useMemo(() => {
+    const labels = new Map<number, { part: string; item: string }>();
+    parts.forEach((pt) => pt.items.forEach((it, i) => labels.set(it.globalIndex, { part: `${pt.qnum}${pt.part}`, item: `${pt.qnum}${pt.part}${i + 1}` })));
+    return labels;
+  }, [parts]);
+
   useEffect(() => {
     if (phase !== 'playing' || mode !== 'exam') return;
     const id = setInterval(() => {
@@ -383,7 +392,7 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
               <li key={qq.id} style={{ ...card, padding: 16 }}>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                   {ok ? <CheckCircle2 size={18} color="#059669" style={{ marginTop: 2, flexShrink: 0 }} /> : <XCircle size={18} color={c.danger} style={{ marginTop: 2, flexShrink: 0 }} />}
-                  <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: c.body }}>{i + 1}. {qq.question_text}</p>
+                  <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: c.body }}>{grouped ? itemLabel.get(i)?.item ?? i + 1 : i + 1}. {qq.question_text}</p>
                 </div>
                 <ul style={{ listStyle: 'none', padding: '0 0 0 26px', margin: '8px 0 0', display: 'flex', flexDirection: 'column', gap: 3 }}>
                   {optionsOf(qq).map((o) => { const sel = a?.selected.includes(o.letter); const isC = corr.includes(o.letter);
@@ -451,6 +460,7 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
           <div className="pane-question" data-active={scenarioTab === 'question'} style={{ flex: 1, minWidth: 0 }}>
             <div style={{ ...card, padding: 24 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+                {grouped && itemLabel.get(currentIdx) && <span data-item-label style={{ fontSize: 14, fontWeight: 800, color: c.deepTeal }}>{w['play.question']} {isMatch ? itemLabel.get(currentIdx)!.part : itemLabel.get(currentIdx)!.item}</span>}
                 {q.area && <span style={{ background: c.skyTeal, color: c.deepTeal, fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 20, textTransform: 'uppercase', letterSpacing: '.05em' }}>{q.area}</span>}
                 {isMatch && currentPart && <span style={{ fontSize: 12, color: c.muted, fontWeight: 600 }}>{fill(w['play.matching'], { n: currentPart.items.length })}</span>}
               </div>
@@ -552,7 +562,7 @@ function MatchingPart({ w, items, answers, mode, currentIdx, onSelect, onFocusRo
       </div>
       <div style={{ overflowX: 'auto' }}>
         <table className="aa-match-table" style={{ borderCollapse: 'collapse', width: '100%' }}>
-          <thead><tr><th style={{ width: 26 }} /><th />{options.map((o) => <th key={o.letter} style={{ width: 34, fontSize: 12, fontWeight: 700, color: c.deepTeal, paddingBottom: 6 }}>{o.letter}</th>)}</tr></thead>
+          <thead><tr><th style={{ width: 26 }} /><th data-column-1 style={{ textAlign: 'left', fontSize: 11, fontWeight: 700, color: c.deepTeal, textTransform: 'uppercase', letterSpacing: '.05em', padding: '0 12px 6px 2px' }}>{w['play.column1']}</th>{options.map((o) => <th key={o.letter} style={{ width: 34, fontSize: 12, fontWeight: 700, color: c.deepTeal, paddingBottom: 6 }}>{o.letter}</th>)}</tr></thead>
           <tbody>
             {items.map((it, ri) => {
               const sel = answers[it.globalIndex]?.selected[0]; const correct = it.q.correct_answer; const reveal = mode === 'practice' && !!sel; const isCur = it.globalIndex === currentIdx;

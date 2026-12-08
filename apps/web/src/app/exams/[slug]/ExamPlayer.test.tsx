@@ -241,3 +241,19 @@ describe('a scenario paper keeps its order', () => {
     }
   });
 });
+
+describe('a scenario paper says which question you are on', () => {
+  it('numbers the part and names both columns of a matching question', async () => {
+    // Vic, reviewing both Practitioner papers (December 2026): "where are the question numbers.
+    // They are only shown in progress", and "where is Column 1". The instruction told people to
+    // match Column 1 to Column 2, and the screen labelled neither.
+    cleanup(); bankSize.current = 3;
+    render(<ExamPlayer exam={exam({ id: MATCH_EXAM, total_questions: 3, scenario: 'A scenario.' })} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /exam mode/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /exam mode/i }));
+    await screen.findByText('Action 1');
+    expect(document.querySelector('[data-item-label]')?.textContent, 'the question carried no number').toBe('Question 1A');
+    expect(screen.getByText('Column 1'), 'Column 1 was not labelled').toBeTruthy();
+    expect(screen.getByText('Column 2'), 'Column 2 was not labelled').toBeTruthy();
+  });
+});
