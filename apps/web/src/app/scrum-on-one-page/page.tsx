@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { buildMetadata, JsonLd, breadcrumbJsonLd, siteName } from '@/lib/seo';
-import { requireModule } from '@/lib/module-gate';
 import { isOurSite } from '@/lib/ourSite';
 import { boardContent } from '@/lib/scrumBoard/content';
 import { Board } from './Board';
@@ -31,7 +30,9 @@ export default async function ScrumOnOnePage() {
   // Ours, and only ours. The board is this practice's icons and course material; a flag says
   // what a site wants, and this says what the content is. See lib/ourSite.ts.
   if (!isOurSite()) notFound();
-  await requireModule('zoo_game');
+  // Not behind the zoo game's switch (Al, 8 December 2026: "The Scrum on one page gives a 404 to
+  // users who are not logged in"). It was, so hiding the game hid this page from visitors while
+  // the menu still offered it. isOurSite() above is what keeps it off other sites.
   const content = await boardContent();
   return (
     <main style={{ maxWidth: 1240, margin: '0 auto', padding: '2rem 1rem 3rem' }}>
