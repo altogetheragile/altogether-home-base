@@ -52,6 +52,7 @@ type Question = {
   part: string | null;
   item_type: string | null;
   part_instruction: string | null;
+  part_rationale?: string | null;
   question_text: string;
   option_a: string; option_b: string; option_c: string; option_d: string;
   option_e: string; option_f: string; option_g: string; option_h: string;
@@ -208,7 +209,7 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
     setLoading(true);
     const { data } = await supabase
       .from('questions')
-      .select('id, area, question_number, part, item_type, part_instruction, question_text, option_a, option_b, option_c, option_d, option_e, option_f, option_g, option_h, correct_answer, reference, sort_order')
+      .select('id, area, question_number, part, item_type, part_instruction, part_rationale, question_text, option_a, option_b, option_c, option_d, option_e, option_f, option_g, option_h, correct_answer, reference, sort_order')
       .eq('exam_id', exam.id)
       .eq('status', 'published')
       .order('sort_order', { ascending: true, nullsFirst: false });
@@ -598,6 +599,15 @@ function MatchingPart({ w, items, answers, mode, currentIdx, onSelect, onFocusRo
           </tbody>
         </table>
       </div>
+      {/* Each row explains its own answer. Vic asked for "a full set of rationale": somebody who
+          chose G wants to know why not G. Explaining all eight options under every row would bury
+          the row's own reason, so Column 2 is explained once, when the whole part is answered. */}
+      {mode === 'practice' && items[0].q.part_rationale && items.every((it) => answers[it.globalIndex]?.selected.length) && (
+        <div data-column-2-explained style={{ marginTop: 16, border: '1px solid #E5E7EB', borderRadius: 10, padding: '12px 14px', background: '#F8FAFC' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: c.deepTeal, textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 8 }}>{w['play.column2Explained']}</div>
+          <div style={{ fontSize: 12.5, color: c.muted, lineHeight: 1.55, whiteSpace: 'pre-line' }}>{items[0].q.part_rationale}</div>
+        </div>
+      )}
     </div>
   );
 }
