@@ -113,7 +113,7 @@ export default async function ExamDetailPage({
     'play.loading': t('exam.play.loading'), 'play.question': t('exam.play.question'),
     'play.answered': t('exam.play.answered'), 'play.flagged': t('exam.play.flagged'),
     'play.scenario': t('exam.play.scenario'), 'play.matching': t('exam.play.matching'),
-    'play.options': t('exam.play.options'), 'play.selectN': t('exam.play.selectN'), 'play.confirm': t('exam.play.confirm'),
+    'play.options': t('exam.play.options'), 'play.column1': t('exam.play.column1'), 'play.selectN': t('exam.play.selectN'), 'play.confirm': t('exam.play.confirm'),
     'nav.prev': t('exam.nav.prev'), 'nav.next': t('exam.nav.next'), 'nav.unanswered': t('exam.nav.unanswered'),
     'nav.flagged': t('exam.nav.flagged'), 'nav.flag': t('exam.nav.flag'), 'nav.unflag': t('exam.nav.unflag'),
     'nav.finish': t('exam.nav.finish'), 'nav.progress': t('exam.nav.progress'),

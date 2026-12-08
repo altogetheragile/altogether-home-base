@@ -97,8 +97,13 @@
       "label": "Matching label",
       "hint": "Above a matching question. {n} is how many rows it has"
     },
+    "exam.play.column1": {
+      "value": "Column 1",
+      "label": "Matching statements heading",
+      "hint": "Above the statements of a matching question, which the instruction calls Column 1"
+    },
     "exam.play.options": {
-      "value": "Options (Column 2)",
+      "value": "Column 2",
       "label": "Matching options heading",
       "hint": "Above the options of a matching question"
     },
