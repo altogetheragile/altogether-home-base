@@ -102,6 +102,11 @@
       "label": "Matching statements heading",
       "hint": "Above the statements of a matching question, which the instruction calls Column 1"
     },
+    "exam.play.column2Explained": {
+      "value": "Column 2 explained",
+      "label": "Matching options explained heading",
+      "hint": "In practice mode, under a matching question once every row is answered, above a reason for each option"
+    },
     "exam.play.options": {
       "value": "Column 2",
       "label": "Matching options heading",

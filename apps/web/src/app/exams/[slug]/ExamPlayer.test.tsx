@@ -12,6 +12,7 @@ const MATCH = Array.from({ length: 3 }, (_, i) => ({
   option_c: 'Collaborate', option_d: 'Never Compromise Quality',
   option_e: '', option_f: '', option_g: '', option_h: '',
   correct_answer: 'ABCD'[i], reference: `Row ${i + 1} reason. Ref 4.3.${i + 1}, A Principle.`,
+  part_rationale: 'A Focus on the Business Need: the vision explained.\nD Never Compromise Quality: quality explained.',
   sort_order: i + 1,
 }));
 
@@ -255,5 +256,24 @@ describe('a scenario paper says which question you are on', () => {
     expect(document.querySelector('[data-item-label]')?.textContent, 'the question carried no number').toBe('Question 1A');
     expect(screen.getByText('Column 1'), 'Column 1 was not labelled').toBeTruthy();
     expect(screen.getByText('Column 2'), 'Column 2 was not labelled').toBeTruthy();
+  });
+});
+
+describe('practice mode explains every option in Column 2', () => {
+  it('once the whole matching part is answered, and not before', async () => {
+    // Vic asked for "a full set of rationale": each row explained its answer and one wrong option,
+    // so somebody who chose another option never learned why not. Column 2 is explained once,
+    // after the last row, so it cannot be read as a key while the part is still being answered.
+    cleanup(); bankSize.current = 3;
+    render(<ExamPlayer exam={exam({ id: MATCH_EXAM, total_questions: 3, scenario: 'A scenario.' })} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /practice mode/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /practice mode/i }));
+    await screen.findByText('Action 1');
+    fireEvent.click(screen.getByLabelText('Row 1, option A'));
+    fireEvent.click(screen.getByLabelText('Row 2, option B'));
+    await screen.findByText(/Row 2 reason/);
+    expect(document.querySelector('[data-column-2-explained]'), 'Column 2 was explained before the part was answered').toBeNull();
+    fireEvent.click(screen.getByLabelText('Row 3, option D'));
+    expect((await screen.findByText(/quality explained/)).closest('[data-column-2-explained]'), 'Column 2 was never explained').toBeTruthy();
   });
 });
