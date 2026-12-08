@@ -253,7 +253,7 @@ describe('a scenario paper says which question you are on', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /exam mode/i })).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /exam mode/i }));
     await screen.findByText('Action 1');
-    expect(document.querySelector('[data-item-label]')?.textContent, 'the question carried no number').toBe('Question 1A - 1 of 3');
+    expect(document.querySelector('[data-item-label]')?.textContent?.replace(/\s+/g, ' '), 'the question carried no number').toBe('Q1 Part A- 1 of 3');
     expect(screen.getByText('Column 1'), 'Column 1 was not labelled').toBeTruthy();
     expect(screen.getByText('Column 2'), 'Column 2 was not labelled').toBeTruthy();
   });
@@ -297,5 +297,24 @@ describe('a matching question is laid out like the APMG screen', () => {
     fireEvent.click(screen.getByText('Action 2'));
     expect(document.querySelector('[data-current]')?.getAttribute('data-row'), 'clicking a row did not make it current').toBe('2');
     expect(screen.queryByLabelText('Row 1, option C'), 'the answer buttons did not follow the current row').toBeNull();
+  });
+});
+
+describe('a scenario paper is sat on a screen like the APMG one', () => {
+  it('has the parts across the top, Current Question and Scenario tabs, and the buttons in a bottom bar', async () => {
+    // Al: "make it as close as possible but in my branding", with the APMG exam screen.
+    cleanup(); bankSize.current = 3;
+    render(<ExamPlayer exam={exam({ id: MATCH_EXAM, total_questions: 3, scenario: 'The Harbour Scenario.' })} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /exam mode/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /exam mode/i }));
+    await screen.findByText('Action 1');
+    expect(document.querySelector('[data-part-nav="1A"]')?.getAttribute('aria-current'), 'the current part was not marked').toBe('true');
+    expect(document.querySelector('[data-timer]')?.textContent).toMatch(/^\d\d:\d\d:\d\d$/);
+    expect(screen.getByRole('button', { name: /finish the exam/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^project scenario$/i }));
+    expect(await screen.findByText('The Harbour Scenario.')).toBeTruthy();
+    expect(screen.queryByText('Action 1'), 'the scenario tab still showed the question').toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /current question/i }));
+    expect(await screen.findByText('Action 1')).toBeTruthy();
   });
 });
