@@ -25,10 +25,8 @@ import { MODULE_DEFAULTS } from '@altogether/ui/modules';
 export type GatedModule =
   | 'about' | 'coaching' | 'contact' | 'testimonials'
   | 'events' | 'blog' | 'exams'
-  // Scrum on one page: the public board. The same flag as the game, because they are one teaching
-  // asset - the board is the reference layer the course moves to and from, and a site that does
-  // not run the game has no use for a page of this practice's icons. Off by default, which is why
-  // the second site does not inherit it.
+  // The zoo game. Scrum on One Page used to sit behind this too, which hid it from visitors whenever
+  // the game was hidden (8 December 2026); it is gated on isOurSite() instead.
   | 'zoo_game'
   // The recommended books at /resources/reading-list. Off by default: a new site has no books.
   | 'reading_list';

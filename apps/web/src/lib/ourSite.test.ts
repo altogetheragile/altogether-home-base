@@ -56,6 +56,14 @@ describe('the pages that are ours alone', () => {
     }
   });
 
+  // Al, 8 December 2026: "The Scrum on one page gives a 404 to users who are not logged in". It was
+  // behind the zoo game's switch, so hiding the game hid the board from visitors while the menu,
+  // which shows it whenever Resources is shown, still offered it.
+  it('are not behind the zoo game\'s switch', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const f of sources) expect(readFileSync(f, 'utf8'), f).not.toMatch(/requireModule\(/);
+  });
+
   it('ask before naming themselves, too', async () => {
     // The title is written by `generateMetadata`, which runs whatever the gate below it is about to
     // decide. On this Site that is the rule rather than the exception - /exams on a site with

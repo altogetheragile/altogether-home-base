@@ -67,6 +67,11 @@ const UNGATED = new Set([
   '/setup',
   // The same: admin only, 404 to everybody else, so there is nothing for a switch to hide.
   '/sites',
+  // Scrum on One Page. It was behind the zoo game's switch, so hiding the game hid the board from
+  // visitors while the menu still offered it (Al, 8 December 2026). It is gated on whose site this
+  // is instead (isOurSite, held by ourSite.test.ts), which is what kept it off other sites.
+  '/scrum-on-one-page',
+  '/scrum-on-one-page/[slug]',
 ]);
 
 describe('every page the Site serves', () => {
