@@ -253,7 +253,7 @@ describe('a scenario paper says which question you are on', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /exam mode/i })).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /exam mode/i }));
     await screen.findByText('Action 1');
-    expect(document.querySelector('[data-item-label]')?.textContent, 'the question carried no number').toBe('Question 1A');
+    expect(document.querySelector('[data-item-label]')?.textContent, 'the question carried no number').toBe('Question 1A - 1 of 3');
     expect(screen.getByText('Column 1'), 'Column 1 was not labelled').toBeTruthy();
     expect(screen.getByText('Column 2'), 'Column 2 was not labelled').toBeTruthy();
   });
@@ -270,10 +270,32 @@ describe('practice mode explains every option in Column 2', () => {
     fireEvent.click(screen.getByRole('button', { name: /practice mode/i }));
     await screen.findByText('Action 1');
     fireEvent.click(screen.getByLabelText('Row 1, option A'));
+    fireEvent.click(screen.getByText('Action 2'));
     fireEvent.click(screen.getByLabelText('Row 2, option B'));
     await screen.findByText(/Row 2 reason/);
     expect(document.querySelector('[data-column-2-explained]'), 'Column 2 was explained before the part was answered').toBeNull();
+    fireEvent.click(screen.getByText('Action 3'));
     fireEvent.click(screen.getByLabelText('Row 3, option D'));
     expect((await screen.findByText(/quality explained/)).closest('[data-column-2-explained]'), 'Column 2 was never explained').toBeTruthy();
+  });
+});
+
+describe('a matching question is laid out like the APMG screen', () => {
+  it('shows Column 1 and Column 2 as two tables, and answers one row at a time', async () => {
+    // Al, with a screenshot of the live APMG exam: "Can we make the matching question layout like
+    // the APMG screen?" Two tables side by side, the current row marked, answered below them.
+    cleanup(); bankSize.current = 3;
+    render(<ExamPlayer exam={exam({ id: MATCH_EXAM, total_questions: 3, scenario: 'A scenario.' })} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /exam mode/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /exam mode/i }));
+    await screen.findByText('Action 1');
+    expect(document.querySelector('[data-column-1-table]')).toBeTruthy();
+    expect(document.querySelector('[data-column-2-table]')?.textContent).toContain('Deliver on Time');
+    expect(document.querySelector('[data-current]')?.getAttribute('data-row')).toBe('1');
+    fireEvent.click(screen.getByLabelText('Row 1, option C'));
+    expect(document.querySelector('[data-row="1"] [data-row-answer]')?.textContent, 'the row did not show its answer').toBe('C');
+    fireEvent.click(screen.getByText('Action 2'));
+    expect(document.querySelector('[data-current]')?.getAttribute('data-row'), 'clicking a row did not make it current').toBe('2');
+    expect(screen.queryByLabelText('Row 1, option C'), 'the answer buttons did not follow the current row').toBeNull();
   });
 });
