@@ -151,11 +151,9 @@ describe('an answer can be changed', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: mode })).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: mode }));
     await waitFor(() => expect(screen.getByText('Question 1')).toBeTruthy());
-    // An option's accessible name is its letter run together with its text - "BTwo" - because the
-    // two live in adjacent spans. Match on the option's own words rather than on that seam.
-    const TEXT: Record<string, string> = { A: 'One', B: 'Two', C: 'Three', D: 'Four' };
-    const opt = (letter: string) => screen.getByRole('button',
-      { name: (n) => n.replace(/\s+/g, '') === letter + TEXT[letter] });
+    // The answer is given in a row of ovals under the question, as on the APMG screen, each named
+    // for its letter.
+    const opt = (letter: string) => screen.getByRole('button', { name: `Answer ${letter}` });
     return { opt, chosen: () => 'ABCD'.split('').filter((l) => opt(l).getAttribute('aria-pressed') === 'true') };
   }
 
@@ -316,5 +314,24 @@ describe('a scenario paper is sat on a screen like the APMG one', () => {
     expect(screen.queryByText('Action 1'), 'the scenario tab still showed the question').toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /current question/i }));
     expect(await screen.findByText('Action 1')).toBeTruthy();
+  });
+});
+
+describe('a Foundation paper is sat on the APMG screen too', () => {
+  it('numbers every question across the top and answers in a row of ovals', async () => {
+    // Al, with screenshots of the APMG Foundation sample: "update the AgilePM foundation exams to
+    // look like the APMG screens".
+    cleanup(); bankSize.current = 12;
+    render(<ExamPlayer exam={exam()} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /exam mode/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /exam mode/i }));
+    await screen.findByText('Question 1');
+    expect(document.querySelectorAll('[data-q-nav]').length, 'every question was not numbered').toBe(12);
+    expect(document.querySelector('[data-item-label]')?.textContent).toBe('Q1 of 12');
+    expect(screen.queryByRole('button', { name: /project scenario/i }), 'a paper with no scenario offered one').toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Answer C' }));
+    expect(document.querySelector('[data-q-nav="1"]')?.getAttribute('aria-current')).toBe('true');
+    fireEvent.click(document.querySelector('[data-q-nav="5"]') as HTMLElement);
+    expect(document.querySelector('[data-item-label]')?.textContent, 'the number buttons did not move').toBe('Q5 of 12');
   });
 });
