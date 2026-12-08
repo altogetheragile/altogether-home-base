@@ -177,6 +177,16 @@
       "label": "Finish button",
       "hint": "Bottom bar of a scenario paper"
     },
+    "exam.play.qOfN": {
+      "value": "Q{n} of {total}",
+      "label": "Question position",
+      "hint": "Above the question on a paper without a scenario. {n} is the question, {total} how many"
+    },
+    "exam.play.answerLetter": {
+      "value": "Answer {letter}",
+      "label": "Answer oval",
+      "hint": "Screen-reader name of each oval under a question. {letter} is A, B, C..."
+    },
     "exam.play.options": {
       "value": "Column 2",
       "label": "Matching options heading",

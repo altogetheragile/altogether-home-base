@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useState, useEffect, useMemo, useCallback, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { renderMarkdown } from '@/lib/markdown';
@@ -431,16 +431,37 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
                 <MatchingPart w={w} items={currentPart.items} answers={answers} mode={mode} currentIdx={currentIdx} onSelect={selectMatchRow} onFocusRow={goTo} />
               ) : (
                 <>
-                  <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: c.body, whiteSpace: 'pre-line' }}>{q.question_text}</p>
-                  {isMulti && <p style={{ margin: '4px 0 0', fontSize: 12, color: c.muted }}>{fill(w['play.selectN'], { n: corr.length })}</p>}
-                  <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {opts.map((o) => (
-                      // Which option is held was said in colour and nowhere else, so a screen
-                      // reader could not tell you what you had answered.
-                      <button key={o.letter} onClick={() => select(o.letter)} aria-pressed={!!answer?.selected.includes(o.letter)} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', width: '100%', textAlign: 'left', padding: 12, borderRadius: 10, border: '1px solid', cursor: 'pointer', fontSize: 14, fontFamily: 'inherit', ...optStyle(o.letter) }}>
-                        <span style={{ fontWeight: 700 }}>{o.letter}</span><span>{o.text}</span>
-                      </button>
-                    ))}
+                  {/* As the APMG screen sets a question out: the stem in a shaded header, the options as
+                      lettered rows of one table, and the answer given in a row of ovals under it. */}
+                  <table data-question-table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 860 }}>
+                    <thead><tr><th colSpan={2} style={{ textAlign: 'left', fontWeight: 400, fontSize: 16, lineHeight: 1.6, color: c.body, background: '#EEF0F4', padding: '12px 14px', border: '1px solid #E5E7EB' }}><StemText text={q.question_text} />{isMulti && <span style={{ display: 'block', marginTop: 8, fontSize: 14, fontWeight: 600 }}>{fill(w['play.selectN'], { n: corr.length })}</span>}</th></tr></thead>
+                    <tbody>
+                      {opts.map((o) => {
+                        const st = optStyle(o.letter);
+                        return (
+                          <tr key={o.letter} onClick={() => select(o.letter)} style={{ cursor: 'pointer', background: st.background as string, color: st.color as string }}>
+                            <td style={{ width: 44, padding: '12px 14px', fontWeight: 700, border: '1px solid #E5E7EB', verticalAlign: 'top' }}>{o.letter}.</td>
+                            <td style={{ padding: '12px 14px', fontSize: 15, lineHeight: 1.5, border: '1px solid #E5E7EB' }}>{o.text}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                  <div data-answer-ovals style={{ marginTop: 22, display: 'inline-grid', gridTemplateColumns: `22px repeat(${opts.length}, 52px)` }}>
+                    <span />
+                    {opts.map((o) => <span key={o.letter} style={{ textAlign: 'center', fontWeight: 700, color: c.body, paddingBottom: 6 }}>{o.letter}</span>)}
+                    <span style={{ background: c.deepTeal, borderRadius: '4px 0 0 4px' }} />
+                    {opts.map((o) => {
+                      const sel = !!answer?.selected.includes(o.letter); const isC = revealed && corr.includes(o.letter); const isW = revealed && sel && !isC;
+                      const fillC = isC ? '#10B981' : isW ? '#EF4444' : sel ? c.deepTeal : c.white;
+                      return (
+                        // Which option is held was said in colour and nowhere else, so a screen
+                        // reader could not tell you what you had answered.
+                        <button key={o.letter} onClick={() => select(o.letter)} aria-pressed={sel} aria-label={fill(w['play.answerLetter'], { letter: o.letter })} style={{ height: 44, border: `1px solid ${c.deepTeal}`, borderLeft: 'none', background: c.white, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
+                          <span style={{ width: 30, height: 18, borderRadius: '50%', border: `2.5px solid ${isC ? '#10B981' : isW ? '#EF4444' : c.body}`, background: fillC }} />
+                        </button>
+                      );
+                    })}
                   </div>
                   {revealed && q.reference && <div style={{ marginTop: 14, padding: '10px 14px', background: '#F8FAFC', borderRadius: 8, fontSize: 13, color: c.muted, whiteSpace: 'pre-line' }}>{q.reference}</div>}
                   {isMulti && mode === 'practice' && !practiceRevealed && answer?.selected.length === corr.length && (
@@ -454,34 +475,35 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
   // "as close as possible but in my branding"): a timer band, the parts of every question across
   // the top, Current Question and Scenario tabs, the part and row, a flag box, and the buttons in a
   // bar along the bottom. People sit the real paper on that screen, so practising on it is part of
-  // the practice. The Foundation papers keep the simpler layout below.
-  if (grouped) {
-    const hh = Math.floor(remaining / 3600), mins = Math.floor((remaining % 3600) / 60);
-    const pos = currentPart ? currentPart.items.findIndex((it) => it.globalIndex === currentIdx) + 1 : 1;
-    const byQ = new Map<number, PartGroup[]>();
-    parts.forEach((pt) => { if (!byQ.has(pt.qnum)) byQ.set(pt.qnum, []); byQ.get(pt.qnum)!.push(pt); });
-    const barBtn: CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, padding: '10px 18px', borderRadius: 6, border: 'none', background: c.deepTeal, color: c.white, fontSize: 15, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' };
-    return (
-      <div data-apmg-screen>
-        <div style={{ background: c.deepTeal, color: c.white, borderRadius: 10, padding: '14px 20px', display: 'grid', gap: 14, alignItems: 'center' }} className="aa-exam-band">
-          <div>
-            <div style={{ fontSize: 15 }}>{mode === 'exam' ? w['play.onlineExam'] : w['start.practiceMode']}</div>
-            {mode === 'exam' ? (
-              <>
-                <div style={{ fontSize: 14, display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}><Clock size={15} /> {w['play.timeRemaining']}</div>
-                <div data-timer style={{ display: 'inline-block', marginTop: 6, padding: '4px 12px', borderRadius: 6, background: urgent ? c.danger : c.orange, color: urgent ? c.white : c.deepTeal, fontWeight: 800, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{String(hh).padStart(2, '0')}:{String(mins).padStart(2, '0')}:{String(ss).padStart(2, '0')}</div>
-              </>
-            ) : <div style={{ fontSize: 13, opacity: .85, marginTop: 2 }}>{fill(w['play.answered'], { n: answeredCount })}</div>}
-          </div>
-          <div style={{ background: c.paleTeal, color: c.deepTeal, borderRadius: 8, padding: '12px 16px', textAlign: 'center', fontWeight: 800, fontSize: 16, letterSpacing: '.02em', textTransform: 'uppercase' }}>{mode === 'exam' ? w['play.bannerExam'] : w['play.bannerPractice']}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'flex-end', fontSize: 14 }}>
-            <span>{w['play.textSize']}</span>
-            {[1, 1.15, 1.3].map((z, k) => (
-              <button key={z} onClick={() => setTextZoom(z)} aria-pressed={textZoom === z} aria-label={`${w['play.textSize']} ${k + 1}`} style={{ background: 'transparent', border: 'none', color: c.white, cursor: 'pointer', fontSize: 14 + k * 5, fontWeight: textZoom === z ? 800 : 400, textDecoration: textZoom === z ? 'underline' : 'none', padding: '0 2px' }}>A</button>
-            ))}
-          </div>
+  // the practice. The Foundation papers use it too (Al, the same evening): numbered questions
+  // across the top in place of parts, and no Scenario tab.
+  const hh = Math.floor(remaining / 3600), mins = Math.floor((remaining % 3600) / 60);
+  const pos = currentPart ? currentPart.items.findIndex((it) => it.globalIndex === currentIdx) + 1 : 1;
+  const byQ = new Map<number, PartGroup[]>();
+  parts.forEach((pt) => { if (!byQ.has(pt.qnum)) byQ.set(pt.qnum, []); byQ.get(pt.qnum)!.push(pt); });
+  const barBtn: CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, padding: '10px 18px', borderRadius: 6, border: 'none', background: c.deepTeal, color: c.white, fontSize: 15, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' };
+  return (
+    <div data-apmg-screen>
+      <div style={{ background: c.deepTeal, color: c.white, borderRadius: 10, padding: '14px 20px', display: 'grid', gap: 14, alignItems: 'center' }} className="aa-exam-band">
+        <div>
+          <div style={{ fontSize: 15 }}>{mode === 'exam' ? w['play.onlineExam'] : w['start.practiceMode']}</div>
+          {mode === 'exam' ? (
+            <>
+              <div style={{ fontSize: 14, display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}><Clock size={15} /> {w['play.timeRemaining']}</div>
+              <div data-timer style={{ display: 'inline-block', marginTop: 6, padding: '4px 12px', borderRadius: 6, background: urgent ? c.danger : c.orange, color: urgent ? c.white : c.deepTeal, fontWeight: 800, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{String(hh).padStart(2, '0')}:{String(mins).padStart(2, '0')}:{String(ss).padStart(2, '0')}</div>
+            </>
+          ) : <div style={{ fontSize: 13, opacity: .85, marginTop: 2 }}>{fill(w['play.answered'], { n: answeredCount })}</div>}
         </div>
+        <div style={{ background: c.paleTeal, color: c.deepTeal, borderRadius: 8, padding: '12px 16px', textAlign: 'center', fontWeight: 800, fontSize: 16, letterSpacing: '.02em', textTransform: 'uppercase' }}>{mode === 'exam' ? w['play.bannerExam'] : w['play.bannerPractice']}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'flex-end', fontSize: 14 }}>
+          <span>{w['play.textSize']}</span>
+          {[1, 1.15, 1.3].map((z, k) => (
+            <button key={z} onClick={() => setTextZoom(z)} aria-pressed={textZoom === z} aria-label={`${w['play.textSize']} ${k + 1}`} style={{ background: 'transparent', border: 'none', color: c.white, cursor: 'pointer', fontSize: 14 + k * 5, fontWeight: textZoom === z ? 800 : 400, textDecoration: textZoom === z ? 'underline' : 'none', padding: '0 2px' }}>A</button>
+          ))}
+        </div>
+      </div>
 
+      {grouped ? (
         <nav aria-label={w['nav.progress']} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px 28px', margin: '18px 0' }}>
           {Array.from(byQ.entries()).map(([qnum, qParts]) => (
             <div key={qnum} style={{ textAlign: 'center' }}>
@@ -497,151 +519,70 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
             </div>
           ))}
         </nav>
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-          <button onClick={() => setScenarioTab('question')} aria-pressed={scenarioTab === 'question'} style={{ padding: '14px 36px', borderRadius: '8px 8px 0 0', border: 'none', background: scenarioTab === 'question' ? c.deepTeal : '#EEF0F4', color: scenarioTab === 'question' ? c.white : c.deepTeal, fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>{w['play.currentQuestion']}</button>
-          <button onClick={() => setScenarioTab('scenario')} aria-pressed={scenarioTab === 'scenario'} style={{ padding: '14px 36px', borderRadius: '8px 8px 0 0', border: 'none', background: scenarioTab === 'scenario' ? c.deepTeal : c.orange, color: scenarioTab === 'scenario' ? c.white : c.deepTeal, fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>{w['play.scenario']}</button>
-        </div>
-        <div style={{ border: `1px solid ${c.deepTeal}`, borderRadius: '0 0 10px 10px', padding: 14, background: c.white }}>
-          <div style={{ border: '1px solid #D1D5DB', borderRadius: 8, padding: '20px 22px', zoom: textZoom } as CSSProperties}>
-            {scenarioTab === 'scenario' ? (
-              <div className="aa-scenario-body" dangerouslySetInnerHTML={{ __html: scenarioHtml }} />
-            ) : (
-              <>
-                <div data-item-label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                  <span style={{ background: c.deepTeal, color: c.white, padding: '5px 14px', borderRadius: 6, fontSize: 18 }}>{fill(w['play.partPill'], { q: currentPart?.qnum ?? '', part: currentPart?.part ?? '' })}</span>
-                  <span style={{ color: c.deepTeal, fontWeight: 800, fontSize: 18 }}>{fill(w['play.ofN'], { n: pos, total: currentPart?.items.length ?? 1 })}</span>
-                </div>
-                {q.part_instruction && <div style={{ borderLeft: `4px solid ${c.body}`, padding: '2px 0 2px 18px', color: c.body, fontSize: 16, lineHeight: 1.6, whiteSpace: 'pre-line', marginBottom: 16 }}>{q.part_instruction}</div>}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16, fontSize: 15, color: c.body }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}><input type="checkbox" checked={!!answer?.flagged} onChange={toggleFlag} style={{ width: 18, height: 18 }} /> {w['nav.flag']}</label>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Flag size={16} /> ({flaggedCount})</span>
-                </div>
-                {questionBody}
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="aa-exam-bar" style={{ position: 'sticky', bottom: 0, zIndex: 5, marginTop: 16, background: c.white, borderTop: '1px solid #E5E7EB', padding: '12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => goTo(Math.max(0, currentIdx - 1))} disabled={currentIdx === 0} style={{ ...barBtn, opacity: currentIdx === 0 ? .45 : 1 }}><ChevronLeft size={16} /> {w['nav.prev']}</button>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-            <button onClick={goNextUnanswered} aria-label={w['nav.nextUnanswered']} style={barBtn}><SkipForward size={15} /> <span className="aa-bar-label">{w['nav.nextUnanswered']}</span></button>
-            <button onClick={goNextFlagged} aria-label={w['nav.nextFlag']} disabled={flaggedCount === 0} style={{ ...barBtn, opacity: flaggedCount === 0 ? .45 : 1 }}><Flag size={15} /> <span className="aa-bar-label">{w['nav.nextFlag']}</span></button>
-            <button onClick={finish} style={{ ...barBtn, background: c.orange, color: c.deepTeal, fontWeight: 700 }}>{w['nav.finishExam']}</button>
-          </div>
-          <button onClick={() => goTo(Math.min(questions.length - 1, currentIdx + 1))} disabled={currentIdx === questions.length - 1} style={{ ...barBtn, opacity: currentIdx === questions.length - 1 ? .45 : 1 }}>{w['nav.next']} <ChevronRight size={16} /></button>
-        </div>
-        <style>{`
-          @media(max-width:640px){.aa-exam-bar .aa-bar-label{display:none}.aa-exam-bar button{padding:9px 10px !important;font-size:13px !important}}
-          .aa-exam-band{grid-template-columns:1fr}@media(min-width:900px){.aa-exam-band{grid-template-columns:auto 1fr auto}}
-          .aa-scenario-body{font-size:15px;line-height:1.6;color:${c.body}}.aa-scenario-body h1,.aa-scenario-body h2,.aa-scenario-body h3{color:${c.deepTeal};font-weight:700;margin:14px 0 6px}.aa-scenario-body p{margin:0 0 10px}.aa-scenario-body ul,.aa-scenario-body ol{margin:0 0 10px;padding-left:22px}
-          .aa-scenario-body ul{list-style:disc}.aa-scenario-body ol{list-style:decimal}.aa-scenario-body li{margin:0 0 4px}.aa-scenario-body table{border-collapse:collapse;width:100%;margin:0 0 10px}.aa-scenario-body th,.aa-scenario-body td{border:1px solid #E5E7EB;padding:6px 8px;text-align:left;font-size:14px}
-          .aa-match-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}@media(min-width:760px){.aa-match-cols{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
-        `}</style>
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      {/* Top bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <span style={{ fontSize: 14, color: c.muted }}>{w['play.question']} <strong style={{ color: c.deepTeal }}>{currentIdx + 1}</strong> / {questions.length}</span>
-          <span style={{ fontSize: 13, color: c.muted }}>{fill(w['play.answered'], { n: answeredCount })}</span>
-          {flaggedCount > 0 && <span style={{ fontSize: 13, color: '#F59E0B', display: 'flex', alignItems: 'center', gap: 3 }}><Flag size={12} /> {fill(w['play.flagged'], { n: flaggedCount })}</span>}
-        </div>
-        {mode === 'exam' ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: urgent ? '#FEF2F2' : c.skyTeal, padding: '6px 14px', borderRadius: 8, color: urgent ? c.danger : c.deepTeal, fontWeight: 700, fontSize: 16, fontVariantNumeric: 'tabular-nums' }}><Clock size={16} /> {mm}:{ss.toString().padStart(2, '0')}</div>
-        ) : <span style={{ fontSize: 13, color: c.midTeal, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}><BookOpen size={14} /> {w['start.practiceMode']}</span>}
-      </div>
-
-      {/* Scenario tabs (Practitioner) */}
-      {grouped && (
-        <div style={{ display: 'flex', gap: 8, marginBottom: 12 }} className="aa-tabs">
-          <ScenarioTabBtn active={scenarioTab === 'question'} onClick={() => setScenarioTab('question')}>{w['play.question']}</ScenarioTabBtn>
-          <ScenarioTabBtn active={scenarioTab === 'scenario'} onClick={() => setScenarioTab('scenario')}>{w['play.scenario']}</ScenarioTabBtn>
-        </div>
+      ) : (
+        <nav aria-label={w['nav.progress']} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 6, margin: '18px 0' }}>
+          {questions.map((qq, i) => {
+            const isCur = i === currentIdx; const a = answers[i];
+            return <button key={qq.id} data-q-nav={i + 1} aria-current={isCur || undefined} onClick={() => goTo(i)} title={a?.flagged ? w['nav.legendFlagged'] : undefined} style={{ width: 40, height: 40, borderRadius: 6, border: a?.flagged ? `2px solid ${c.orange}` : '2px solid transparent', background: isCur ? c.deepTeal : a?.selected.length ? c.paleTeal : '#EEF0F4', color: isCur ? c.white : c.deepTeal, fontSize: 15, fontWeight: isCur ? 800 : 600, cursor: 'pointer', padding: 0 }}>{i + 1}</button>;
+          })}
+        </nav>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 16 }} className="exam-grid">
-        <div className={grouped ? 'aa-prac' : undefined} style={grouped ? { display: 'flex', flexDirection: 'column', gap: 16 } : undefined}>
-          {/* Scenario pane */}
-          {grouped && (
-            <div className="pane-scenario" data-active={scenarioTab === 'scenario'} style={{ ...card, padding: 20 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: c.deepTeal, marginBottom: 10, textTransform: 'uppercase', letterSpacing: '.05em' }}>{w['play.scenario']}</div>
-              <div className="aa-scenario-body" dangerouslySetInnerHTML={{ __html: scenarioHtml }} />
-            </div>
-          )}
-
-          {/* Question pane */}
-          <div className="pane-question" data-active={scenarioTab === 'question'} style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ ...card, padding: 24 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-                {grouped && itemLabel.get(currentIdx) && <span data-item-label style={{ fontSize: 14, fontWeight: 800, color: c.deepTeal }}>{w['play.question']} {isMatch && currentPart ? fill(w['play.matchRow'], { part: itemLabel.get(currentIdx)!.part, n: currentPart.items.findIndex((it) => it.globalIndex === currentIdx) + 1, total: currentPart.items.length }) : itemLabel.get(currentIdx)!.item}</span>}
-                {q.area && <span style={{ background: c.skyTeal, color: c.deepTeal, fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 20, textTransform: 'uppercase', letterSpacing: '.05em' }}>{q.area}</span>}
-                {isMatch && currentPart && <span style={{ fontSize: 12, color: c.muted, fontWeight: 600 }}>{fill(w['play.matching'], { n: currentPart.items.length })}</span>}
-              </div>
-              {grouped && q.part_instruction && <p style={{ color: c.body, fontSize: 14, lineHeight: 1.55, margin: '0 0 16px', whiteSpace: 'pre-line' }}>{q.part_instruction}</p>}
-
-              {questionBody}
-
-              {/* Nav buttons */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 18, flexWrap: 'wrap', gap: 8 }}>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <NavBtn onClick={() => goTo(Math.max(0, currentIdx - 1))} disabled={currentIdx === 0}><ChevronLeft size={16} /> {w['nav.prev']}</NavBtn>
-                  <NavBtn onClick={() => goTo(Math.min(questions.length - 1, currentIdx + 1))} disabled={currentIdx === questions.length - 1}>{w['nav.next']} <ChevronRight size={16} /></NavBtn>
-                  <NavBtn onClick={goNextUnanswered}><SkipForward size={14} /> {w['nav.unanswered']}</NavBtn>
-                  {flaggedCount > 0 && <NavBtn onClick={goNextFlagged}><Flag size={14} /> {w['nav.flagged']}</NavBtn>}
-                </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button onClick={toggleFlag} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '8px 14px', borderRadius: 8, border: `1px solid ${answer?.flagged ? '#F59E0B' : '#D1D5DB'}`, background: answer?.flagged ? '#FFFBEB' : c.white, color: answer?.flagged ? '#B45309' : c.muted, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}><Flag size={14} /> {answer?.flagged ? w['nav.unflag'] : w['nav.flag']}</button>
-                  <button onClick={finish} style={{ padding: '8px 18px', borderRadius: 8, border: 'none', background: c.deepTeal, color: c.white, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>{w['nav.finish']}</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Sidebar */}
-        <div style={{ ...card, padding: 16 }} className="exam-sidebar">
-          {grouped ? (
-            <GroupedProgress w={w} parts={parts} answers={answers} currentIdx={currentIdx} onGoTo={goTo} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <button onClick={() => setScenarioTab('question')} aria-pressed={scenarioTab === 'question'} style={{ padding: '14px 36px', borderRadius: '8px 8px 0 0', border: 'none', background: scenarioTab === 'question' ? c.deepTeal : '#EEF0F4', color: scenarioTab === 'question' ? c.white : c.deepTeal, fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>{w['play.currentQuestion']}</button>
+        {grouped && <button onClick={() => setScenarioTab('scenario')} aria-pressed={scenarioTab === 'scenario'} style={{ padding: '14px 36px', borderRadius: '8px 8px 0 0', border: 'none', background: scenarioTab === 'scenario' ? c.deepTeal : c.orange, color: scenarioTab === 'scenario' ? c.white : c.deepTeal, fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>{w['play.scenario']}</button>}
+      </div>
+      <div style={{ border: `1px solid ${c.deepTeal}`, borderRadius: '0 0 10px 10px', padding: 14, background: c.white }}>
+        <div style={{ border: '1px solid #D1D5DB', borderRadius: 8, padding: '20px 22px', zoom: textZoom } as CSSProperties}>
+          {scenarioTab === 'scenario' ? (
+            <div className="aa-scenario-body" dangerouslySetInnerHTML={{ __html: scenarioHtml }} />
           ) : (
             <>
-              <div style={{ fontSize: 13, fontWeight: 700, color: c.deepTeal, marginBottom: 10 }}>{w['nav.progress']}</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 4 }}>
-                {questions.map((_, i) => {
-                  const a = answers[i]; const isCur = i === currentIdx;
-                  let bg = '#F3F4F6', color: string = c.muted, border = 'transparent';
-                  if (a?.flagged && a?.selected.length) { bg = '#FEF3C7'; color = '#92400E'; }
-                  else if (a?.flagged) { bg = '#FFFBEB'; color = '#B45309'; }
-                  else if (a?.selected.length) { bg = c.paleTeal; color = c.deepTeal; }
-                  if (isCur) border = c.deepTeal;
-                  return <button key={i} onClick={() => goTo(i)} style={{ aspectRatio: '1', borderRadius: 6, border: `2px solid ${border}`, background: bg, color, fontSize: 11, fontWeight: 700, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{i + 1}</button>;
-                })}
+              <div data-item-label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+                <span style={{ background: c.deepTeal, color: c.white, padding: '5px 14px', borderRadius: 6, fontSize: 18 }}>{grouped ? fill(w['play.partPill'], { q: currentPart?.qnum ?? '', part: currentPart?.part ?? '' }) : fill(w['play.qOfN'], { n: currentIdx + 1, total: questions.length })}</span>
+                {grouped && <span style={{ color: c.deepTeal, fontWeight: 800, fontSize: 18 }}>{fill(w['play.ofN'], { n: pos, total: currentPart?.items.length ?? 1 })}</span>}
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 12, fontSize: 11, color: c.muted }}>
-                <Legend bg={c.paleTeal} border={c.lightTeal} label={w['nav.legendAnswered']} /><Legend bg="#FFFBEB" border="#FDE68A" label={w['nav.legendFlagged']} /><Legend bg="#F3F4F6" border={c.deepTeal} label={w['nav.legendCurrent']} />
+              {grouped && q.part_instruction && <div style={{ borderLeft: `4px solid ${c.body}`, padding: '2px 0 2px 18px', color: c.body, fontSize: 16, lineHeight: 1.6, whiteSpace: 'pre-line', marginBottom: 16 }}>{q.part_instruction}</div>}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16, fontSize: 15, color: c.body }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}><input type="checkbox" checked={!!answer?.flagged} onChange={toggleFlag} style={{ width: 18, height: 18 }} /> {w['nav.flag']}</label>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Flag size={16} /> ({flaggedCount})</span>
+                <span style={{ marginLeft: 'auto', fontSize: 13, color: c.muted }}>{fill(w['play.answered'], { n: answeredCount })}</span>
               </div>
+              {questionBody}
             </>
           )}
         </div>
       </div>
 
+      <div className="aa-exam-bar" style={{ position: 'sticky', bottom: 0, zIndex: 5, marginTop: 16, background: c.white, borderTop: '1px solid #E5E7EB', padding: '12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <button onClick={() => goTo(Math.max(0, currentIdx - 1))} disabled={currentIdx === 0} style={{ ...barBtn, opacity: currentIdx === 0 ? .45 : 1 }}><ChevronLeft size={16} /> {w['nav.prev']}</button>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+          <button onClick={goNextUnanswered} aria-label={w['nav.nextUnanswered']} style={barBtn}><SkipForward size={15} /> <span className="aa-bar-label">{w['nav.nextUnanswered']}</span></button>
+          <button onClick={goNextFlagged} aria-label={w['nav.nextFlag']} disabled={flaggedCount === 0} style={{ ...barBtn, opacity: flaggedCount === 0 ? .45 : 1 }}><Flag size={15} /> <span className="aa-bar-label">{w['nav.nextFlag']}</span></button>
+          <button onClick={finish} style={{ ...barBtn, background: c.orange, color: c.deepTeal, fontWeight: 700 }}>{w['nav.finishExam']}</button>
+        </div>
+        <button onClick={() => goTo(Math.min(questions.length - 1, currentIdx + 1))} disabled={currentIdx === questions.length - 1} style={{ ...barBtn, opacity: currentIdx === questions.length - 1 ? .45 : 1 }}>{w['nav.next']} <ChevronRight size={16} /></button>
+      </div>
       <style>{`
-        @media(min-width:900px){.exam-grid{grid-template-columns:minmax(0,1fr) 240px !important}.exam-sidebar{align-self:start;position:sticky;top:84px}}
-        /* Tabbed at every screen size (like the live page): only the active pane
-           shows, so the scenario gets full width and is easy to read. */
-        .pane-scenario[data-active=false],.pane-question[data-active=false]{display:none}
-        .aa-scenario-body{font-size:14px;line-height:1.6;color:${c.body}}.aa-scenario-body h1,.aa-scenario-body h2,.aa-scenario-body h3{color:${c.deepTeal};font-weight:700;margin:14px 0 6px}.aa-scenario-body p{margin:0 0 10px}.aa-scenario-body ul,.aa-scenario-body ol{margin:0 0 10px;padding-left:22px}
-        /* The app's reset clears list markers, so a scenario's scope and deliverables read as
-           loose indented lines rather than a list. Padding alone does not put the bullets back. */
-        .aa-scenario-body ul{list-style:disc}.aa-scenario-body ol{list-style:decimal}.aa-scenario-body li{margin:0 0 4px}.aa-scenario-body table{border-collapse:collapse;width:100%;margin:0 0 10px}.aa-scenario-body th,.aa-scenario-body td{border:1px solid #E5E7EB;padding:6px 8px;text-align:left;font-size:13px}
+        @media(max-width:640px){.aa-exam-bar .aa-bar-label{display:none}.aa-exam-bar button{padding:9px 10px !important;font-size:13px !important}}
+        .aa-exam-band{grid-template-columns:1fr}@media(min-width:900px){.aa-exam-band{grid-template-columns:auto 1fr auto}}
+        .aa-scenario-body{font-size:15px;line-height:1.6;color:${c.body}}.aa-scenario-body h1,.aa-scenario-body h2,.aa-scenario-body h3{color:${c.deepTeal};font-weight:700;margin:14px 0 6px}.aa-scenario-body p{margin:0 0 10px}.aa-scenario-body ul,.aa-scenario-body ol{margin:0 0 10px;padding-left:22px}
+        .aa-scenario-body ul{list-style:disc}.aa-scenario-body ol{list-style:decimal}.aa-scenario-body li{margin:0 0 4px}.aa-scenario-body table{border-collapse:collapse;width:100%;margin:0 0 10px}.aa-scenario-body th,.aa-scenario-body td{border:1px solid #E5E7EB;padding:6px 8px;text-align:left;font-size:14px}
         .aa-match-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}@media(min-width:760px){.aa-match-cols{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
       `}</style>
     </div>
+  );
+}
+
+/** A stem, with its numbered statements indented under it as the APMG screen sets them out. */
+function StemText({ text }: { text: string }) {
+  const lines = text.replace(/\r/g, '').split('\n');
+  return (
+    <>
+      {lines.map((line, i) => line.trim() === ''
+        ? <span key={i} style={{ display: 'block', height: '0.8em' }} />
+        : <span key={i} data-stem-line style={{ display: 'block', paddingLeft: /^\s*\d+[.)]\s/.test(line) ? 26 : 0 }}>{line}</span>)}
+    </>
   );
 }
 
@@ -721,45 +662,4 @@ function MatchingPart({ w, items, answers, mode, currentIdx, onSelect, onFocusRo
   );
 }
 
-function GroupedProgress({ w, parts, answers, currentIdx, onGoTo }: { w: ExamWords; parts: PartGroup[]; answers: Record<number, Answer>; currentIdx: number; onGoTo: (i: number) => void }) {
-  const byQ = new Map<number, PartGroup[]>();
-  parts.forEach((pt) => { if (!byQ.has(pt.qnum)) byQ.set(pt.qnum, []); byQ.get(pt.qnum)!.push(pt); });
-  return (
-    <div>
-      <div style={{ fontSize: 13, fontWeight: 700, color: c.deepTeal, marginBottom: 12 }}>{w['nav.progress']}</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {Array.from(byQ.entries()).map(([qnum, qParts]) => (
-          <div key={qnum}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: c.muted, textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 6 }}>{w['play.question']} {qnum}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-              {qParts.map((pt) => (
-                <div key={pt.key} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: c.deepTeal, width: 12, flexShrink: 0 }}>{pt.part}</span>
-                  <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-                    {pt.items.map((it, idx) => {
-                      const a = answers[it.globalIndex]; const isCur = it.globalIndex === currentIdx;
-                      let bg = '#F3F4F6', col: string = c.muted, bd = 'transparent';
-                      if (a?.flagged) { bg = '#FFFBEB'; col = '#B45309'; } else if (a?.selected.length) { bg = c.paleTeal; col = c.deepTeal; }
-                      if (isCur) bd = c.deepTeal;
-                      return <button key={it.globalIndex} onClick={() => onGoTo(it.globalIndex)} style={{ width: 22, height: 22, borderRadius: 5, border: `2px solid ${bd}`, background: bg, color: col, fontSize: 10, fontWeight: 700, cursor: 'pointer', padding: 0 }}>{idx + 1}</button>;
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
-function NavBtn({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) {
-  return <button onClick={onClick} disabled={disabled} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '8px 12px', borderRadius: 8, border: '1px solid #D1D5DB', background: c.white, color: disabled ? '#D1D5DB' : c.body, fontSize: 13, fontWeight: 600, cursor: disabled ? 'default' : 'pointer' }}>{children}</button>;
-}
-function Legend({ bg, border, label }: { bg: string; border: string; label: string }) {
-  return <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><span style={{ width: 10, height: 10, borderRadius: 2, background: bg, border: `1px solid ${border}` }} /> {label}</span>;
-}
-function ScenarioTabBtn({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return <button onClick={onClick} style={{ padding: '8px 16px', borderRadius: 8, border: `1px solid ${active ? c.deepTeal : '#D1D5DB'}`, background: active ? c.deepTeal : c.white, color: active ? c.white : c.body, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>{children}</button>;
-}
