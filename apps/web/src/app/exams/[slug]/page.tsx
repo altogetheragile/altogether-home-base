@@ -122,6 +122,10 @@ export default async function ExamDetailPage({
     'results.passed': t('exam.results.passed'), 'results.notPassed': t('exam.results.notPassed'),
     'results.summary': t('exam.results.summary'), 'results.retake': t('exam.results.retake'),
     'results.reference': t('exam.results.reference'),
+    'results.downloadPdf': t('exam.results.downloadPdf'), 'results.pdfFile': t('exam.results.pdfFile'),
+    'results.pdfSat': t('exam.results.pdfSat'), 'results.pdfScore': t('exam.results.pdfScore'),
+    'results.pdfYourAnswer': t('exam.results.pdfYourAnswer'), 'results.pdfCorrectAnswer': t('exam.results.pdfCorrectAnswer'),
+    'results.pdfNotAnswered': t('exam.results.pdfNotAnswered'), 'results.pdfPage': t('exam.results.pdfPage'),
   };
   // Read from the real session on the server. A visitor never receives the editor's code, and
   // saving re-checks this anyway (see actions.ts).
