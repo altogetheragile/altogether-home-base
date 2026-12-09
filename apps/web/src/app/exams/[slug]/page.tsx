@@ -143,7 +143,7 @@ export default async function ExamDetailPage({
           { name: exam.title, path: `/exams/${slug}` },
         ])}
       />
-      <ExamPlayer exam={exam} siblings={siblings} words={words} />
+      <ExamPlayer exam={exam} siblings={siblings} words={words} siteName={await siteName()} />
       {canEdit && <GuideEditor examId={exam.id} initial={exam.guide ?? ''} />}
     </main>
   );
