@@ -334,4 +334,32 @@ describe('a Foundation paper is sat on the APMG screen too', () => {
     fireEvent.click(document.querySelector('[data-q-nav="5"]') as HTMLElement);
     expect(document.querySelector('[data-item-label]')?.textContent, 'the number buttons did not move').toBe('Q5 of 12');
   });
+
+  it('shows a flag in place of the number once a question is flagged, and Next Flag jumps between them', async () => {
+    // Al, with the APMG screen: "when a user flags a question the number in the top series of
+    // question numbers shows a flag. The user can then use the next flag button to jump between
+    // flagged questions."
+    cleanup(); bankSize.current = 12;
+    render(<ExamPlayer exam={exam()} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /exam mode/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /exam mode/i }));
+    await screen.findByText('Question 1');
+    const nav = (n: number) => document.querySelector(`[data-q-nav="${n}"]`) as HTMLElement;
+    fireEvent.click(nav(2));
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(nav(7));
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(nav(1));
+    expect(nav(2).getAttribute('data-flagged'), 'a flagged question kept its plain number').toBe('true');
+    expect(nav(2).textContent, 'the number still showed instead of a flag').toBe('');
+    expect(nav(2).querySelector('svg'), 'no flag was drawn').toBeTruthy();
+    expect(nav(3).textContent).toBe('3');
+    const nextFlag = screen.getByRole('button', { name: /next flag/i });
+    fireEvent.click(nextFlag);
+    expect(document.querySelector('[data-item-label]')?.textContent).toBe('Q2 of 12');
+    fireEvent.click(nextFlag);
+    expect(document.querySelector('[data-item-label]')?.textContent).toBe('Q7 of 12');
+    fireEvent.click(nextFlag);
+    expect(document.querySelector('[data-item-label]')?.textContent, 'Next Flag did not wrap round').toBe('Q2 of 12');
+  });
 });

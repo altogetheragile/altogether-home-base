@@ -513,7 +513,7 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
                   const isCur = pt === currentPart;
                   const done = pt.items.every((it) => answers[it.globalIndex]?.selected.length);
                   const flagged = pt.items.some((it) => answers[it.globalIndex]?.flagged);
-                  return <button key={pt.key} data-part-nav={`${pt.qnum}${pt.part}`} aria-current={isCur || undefined} onClick={() => goTo(pt.items[0].globalIndex)} title={flagged ? w['nav.legendFlagged'] : undefined} style={{ width: 42, height: 42, borderRadius: 6, border: flagged ? `2px solid ${c.orange}` : '2px solid transparent', background: isCur ? c.deepTeal : done ? c.paleTeal : '#EEF0F4', color: isCur ? c.white : c.deepTeal, fontSize: 17, fontWeight: 600, cursor: 'pointer' }}>{pt.part}</button>;
+                  return <button key={pt.key} data-part-nav={`${pt.qnum}${pt.part}`} aria-current={isCur || undefined} onClick={() => goTo(pt.items[0].globalIndex)} data-flagged={flagged || undefined} aria-label={flagged ? `${pt.qnum}${pt.part}, ${w['nav.legendFlagged']}` : undefined} title={flagged ? w['nav.legendFlagged'] : undefined} style={{ width: 42, height: 42, borderRadius: 6, border: '2px solid transparent', background: isCur ? c.deepTeal : flagged ? c.orange : done ? c.paleTeal : '#EEF0F4', color: isCur || flagged ? c.white : c.deepTeal, fontSize: 17, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{flagged ? <Flag size={18} fill="currentColor" aria-hidden /> : pt.part}</button>;
                 })}
               </div>
             </div>
@@ -523,7 +523,7 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
         <nav aria-label={w['nav.progress']} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 6, margin: '18px 0' }}>
           {questions.map((qq, i) => {
             const isCur = i === currentIdx; const a = answers[i];
-            return <button key={qq.id} data-q-nav={i + 1} aria-current={isCur || undefined} onClick={() => goTo(i)} title={a?.flagged ? w['nav.legendFlagged'] : undefined} style={{ width: 40, height: 40, borderRadius: 6, border: a?.flagged ? `2px solid ${c.orange}` : '2px solid transparent', background: isCur ? c.deepTeal : a?.selected.length ? c.paleTeal : '#EEF0F4', color: isCur ? c.white : c.deepTeal, fontSize: 15, fontWeight: isCur ? 800 : 600, cursor: 'pointer', padding: 0 }}>{i + 1}</button>;
+            return <button key={qq.id} data-q-nav={i + 1} aria-current={isCur || undefined} onClick={() => goTo(i)} data-flagged={a?.flagged || undefined} aria-label={a?.flagged ? `${i + 1}, ${w['nav.legendFlagged']}` : undefined} title={a?.flagged ? w['nav.legendFlagged'] : undefined} style={{ width: 40, height: 40, borderRadius: 6, border: '2px solid transparent', background: isCur ? c.deepTeal : a?.flagged ? c.orange : a?.selected.length ? c.paleTeal : '#EEF0F4', color: isCur || a?.flagged ? c.white : c.deepTeal, fontSize: 15, fontWeight: isCur ? 800 : 600, cursor: 'pointer', padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{a?.flagged ? <Flag size={17} fill="currentColor" aria-hidden /> : i + 1}</button>;
           })}
         </nav>
       )}
