@@ -6,9 +6,10 @@ import { createClient } from '@/lib/supabase/client';
 import { renderMarkdown } from '@/lib/markdown';
 import {
   Clock, Timer, BookOpen, Flag, ChevronLeft, ChevronRight, SkipForward,
-  CheckCircle2, XCircle, RotateCcw, ArrowLeft,
+  CheckCircle2, XCircle, RotateCcw, ArrowLeft, Download,
 } from 'lucide-react';
 import { colors as c } from '@/lib/brand';
+import { buildResultsPdf, resultsFileName, type PdfColours } from './resultsPdf';
 import registry from '@/lib/copy/exam.json';
 
 // The player's words, which the page reads from this site's copy and passes in. Falling back to
@@ -295,6 +296,38 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
     } catch { /* anonymous / save failed */ }
   }, [supabase, exam.id, questions, answers]);
 
+  // The marked paper as a PDF. Colours are read from the page, so the PDF follows this site's brand.
+  const reviewRef = useRef<HTMLDivElement>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const downloadPdf = async () => {
+    setPdfBusy(true);
+    try {
+      const rgb = (colour: string, fallback: [number, number, number]): [number, number, number] => {
+        const host = reviewRef.current; if (!host) return fallback;
+        const probe = document.createElement('span'); probe.style.color = colour; host.appendChild(probe);
+        const m = getComputedStyle(probe).color.match(/\d+(\.\d+)?/g); probe.remove();
+        return m && m.length >= 3 ? [Number(m[0]), Number(m[1]), Number(m[2])] : fallback;
+      };
+      const colours: PdfColours = { heading: rgb(c.deepTeal, [0, 0, 0]), accent: rgb(c.orange, [120, 120, 120]), body: rgb(c.body, [40, 40, 40]), muted: rgb(c.muted, [110, 110, 110]) };
+      const now = new Date();
+      const doc = await buildResultsPdf({
+        title: exam.title,
+        date: now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+        correct: results.correct, total: questions.length,
+        percent: questions.length ? Math.round((results.correct / questions.length) * 100) : 0,
+        passMark: exam.pass_mark, unanswered: results.unanswered, passed: results.passed,
+        items: questions.map((qq, i) => ({
+          label: String(grouped ? itemLabel.get(i)?.item ?? i + 1 : i + 1), question: qq.question_text,
+          options: optionsOf(qq), selected: answers[i]?.selected ?? [], correct: correctLetters(qq), reference: qq.reference,
+        })),
+      }, {
+        passed: w['results.passed'], notPassed: w['results.notPassed'], score: w['results.pdfScore'], sat: w['results.pdfSat'],
+        yourAnswer: w['results.pdfYourAnswer'], correctAnswer: w['results.pdfCorrectAnswer'], notAnswered: w['results.pdfNotAnswered'], page: w['results.pdfPage'],
+      }, colours);
+      doc.save(resultsFileName(exam.title, now.toISOString().slice(0, 10), w['results.pdfFile']));
+    } finally { setPdfBusy(false); }
+  };
+
   const finish = () => { setPhase('review'); saveAttempt(results.correct, results.passed); };
   const retake = () => { setPhase('choose'); setQuestions([]); setAnswers({}); setCurrentIdx(0); setPracticeRevealed(false); expiredRef.current = false; };
 
@@ -375,13 +408,14 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
   if (phase === 'review') {
     const pct = questions.length ? Math.round((results.correct / questions.length) * 100) : 0;
     return (
-      <div>
+      <div ref={reviewRef}>
         <div style={{ background: c.skyTeal, border: `1px solid ${c.lightTeal}`, borderRadius: 16, padding: 28, textAlign: 'center', marginBottom: 24, overflow: 'hidden', position: 'relative' }}>
           <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 6, background: results.passed ? `linear-gradient(90deg, ${c.deepTeal}, ${c.midTeal})` : `linear-gradient(90deg, ${c.orange}, #E07B00)` }} />
           <span style={{ display: 'inline-block', marginTop: 6, padding: '4px 14px', borderRadius: 20, fontSize: 12, fontWeight: 800, letterSpacing: '.05em', textTransform: 'uppercase', background: results.passed ? c.midTeal : c.orange, color: results.passed ? c.white : c.deepTeal }}>{results.passed ? w['results.passed'] : w['results.notPassed']}</span>
           <p style={{ margin: '12px 0 0', fontSize: 44, fontWeight: 800, color: c.deepTeal }}>{results.correct} <span style={{ color: c.muted, fontWeight: 700 }}>/ {questions.length}</span></p>
           <p style={{ margin: '4px 0 0', fontSize: 14, color: c.body }}>{fill(w['results.summary'], { percent: pct, passMark: exam.pass_mark, unanswered: results.unanswered })}</p>
           <button onClick={retake} style={{ marginTop: 18, padding: '10px 22px', borderRadius: 8, border: 'none', background: c.orange, color: c.deepTeal, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}><RotateCcw size={14} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }} /> {w['results.retake']}</button>
+          <button onClick={downloadPdf} disabled={pdfBusy} data-download-pdf style={{ marginTop: 18, marginLeft: 10, padding: '10px 22px', borderRadius: 8, border: `2px solid ${c.deepTeal}`, background: c.white, color: c.deepTeal, fontWeight: 700, fontSize: 14, cursor: pdfBusy ? 'wait' : 'pointer', opacity: pdfBusy ? .6 : 1 }}><Download size={14} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }} /> {w['results.downloadPdf']}</button>
         </div>
         {/* Directly under the score, where "what now" is actually being asked. Retaking the paper
             you have just been marked on teaches you its answers; the other paper teaches the

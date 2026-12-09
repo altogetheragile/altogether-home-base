@@ -1,0 +1,30 @@
+import { describe, it, expect } from 'vitest';
+import { buildResultsPdf, pdfSafe, resultsFileName, type PdfItem } from './resultsPdf';
+
+const words = { passed: 'Passed', notPassed: 'Not passed', score: 'Score {correct} / {total} ({percent}%)', sat: 'Sat on {date}',
+  yourAnswer: 'your answer', correctAnswer: 'correct answer', notAnswered: 'Not answered', page: 'Page {page} of {pages}' };
+const colours = { heading: [0, 0, 0], accent: [0, 0, 0], body: [0, 0, 0], muted: [0, 0, 0] } as const;
+const item = (n: number, selected: string[]): PdfItem => ({ label: String(n), question: `Which phase comes first in question ${n}?`,
+  options: [{ letter: 'A', text: 'Pre-Project' }, { letter: 'B', text: 'Feasibility' }, { letter: 'C', text: 'Foundations' }, { letter: 'D', text: 'Delivery' }],
+  selected, correct: ['A'], reference: 'Ref 7.3, Pre-Project Phase.' });
+
+describe('the marked paper as a PDF', () => {
+  it('holds the score, every question, the answers given and the right ones, over as many pages as it needs', async () => {
+    // Al: "Can we add the ability to export the results as a PDF?"
+    const items = Array.from({ length: 50 }, (_, i) => item(i + 1, i % 3 === 0 ? ['A'] : i % 3 === 1 ? ['C'] : []));
+    const doc = await buildResultsPdf({ title: 'AgilePM Foundation Paper 1', date: '9 December 2026', correct: 17, total: 50, percent: 34,
+      passMark: 25, unanswered: 16, passed: false, items }, words, { ...colours } as never);
+    expect(doc.getNumberOfPages(), 'fifty questions did not run past one page').toBeGreaterThan(1);
+    const out = doc.output().replace(/\\([()])/g, '$1'); // PDF strings escape their brackets
+    for (const s of ['AgilePM Foundation Paper 1', 'Not passed', 'Score 17 / 50 (34%)', 'question 50', '(your answer, correct answer)', '(your answer)', 'Not answered', 'Ref 7.3', `Page 1 of ${doc.getNumberOfPages()}`])
+      expect(out, `the PDF did not contain "${s}"`).toContain(s);
+  });
+
+  it('keeps typographic punctuation readable in the built-in font', () => {
+    expect(pdfSafe('It’s “done” – nearly… ✓')).toBe('It\'s "done" - nearly... ');
+  });
+
+  it('names the file after the paper and the date', () => {
+    expect(resultsFileName('AgilePM Foundation Paper 1', '2026-12-09', 'results')).toBe('agilepm-foundation-paper-1-results-2026-12-09.pdf');
+  });
+});

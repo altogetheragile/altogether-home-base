@@ -282,6 +282,46 @@
       "label": "Reference",
       "hint": "Under each marked answer that has one. {reference} is the rationale, which names its own sections, so nothing goes in front of it"
     },
+    "exam.results.downloadPdf": {
+      "value": "Download PDF",
+      "label": "Download PDF button",
+      "hint": "Beside Retake, under the score"
+    },
+    "exam.results.pdfFile": {
+      "value": "results",
+      "label": "PDF file name ending",
+      "hint": "Goes between the paper's name and the date in the downloaded file's name"
+    },
+    "exam.results.pdfSat": {
+      "value": "Sat on {date}",
+      "label": "PDF: date line",
+      "hint": "Under the paper's name in the PDF. {date} is filled in"
+    },
+    "exam.results.pdfScore": {
+      "value": "Score {correct} / {total} ({percent}%) · pass mark {passMark} · {unanswered} unanswered",
+      "label": "PDF: score line",
+      "hint": "Under Passed or Not passed in the PDF. {correct}, {total}, {percent}, {passMark} and {unanswered} are filled in"
+    },
+    "exam.results.pdfYourAnswer": {
+      "value": "your answer",
+      "label": "PDF: your answer tag",
+      "hint": "After the option the person chose"
+    },
+    "exam.results.pdfCorrectAnswer": {
+      "value": "correct answer",
+      "label": "PDF: correct answer tag",
+      "hint": "After the right option"
+    },
+    "exam.results.pdfNotAnswered": {
+      "value": "Not answered",
+      "label": "PDF: not answered",
+      "hint": "Under a question left blank"
+    },
+    "exam.results.pdfPage": {
+      "value": "Page {page} of {pages}",
+      "label": "PDF: page number",
+      "hint": "At the foot of each page. {page} and {pages} are filled in"
+    },
     "exam.meta.description": {
       "value": "Free {subject} practice exam with answers and explanations.",
       "label": "Search description, when a paper has none",
