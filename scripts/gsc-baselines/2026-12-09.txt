@@ -1,0 +1,134 @@
+
+=== Google Search Console Report: altogetheragile.com ===
+
+Period: 2026-11-11 to 2026-12-08
+
+--- Sitemaps ---
+
+  https://altogetheragile.com/sitemap.xml
+    Last submitted: 2026-09-21T14:55:28.164Z
+    Last downloaded: 2026-12-08T12:48:31.007Z
+    Errors: 0, Warnings: 0
+    web: 41 submitted, 0 indexed
+
+--- Index Status (key pages) ---
+
+  URL                                      Verdict      Coverage                       Last Crawl   Crawled As
+  ---------------------------------------- ------------ ------------------------------ ------------ ----------
+  /                                        PASS         Submitted and indexed          2026-12-06   MOBILE
+  /blog                                    PASS         Submitted and indexed          2026-11-23   MOBILE
+  /events                                  PASS         Submitted and indexed          2026-12-03   MOBILE
+  /coaching                                PASS         Submitted and indexed          2026-11-03   MOBILE
+  /exams                                   PASS         Submitted and indexed          2026-11-25   MOBILE
+  /courses                                 NEUTRAL      URL is unknown to Google       N/A          N/A
+  /about                                   PASS         Submitted and indexed          2026-11-20   MOBILE
+  /exams/agilepm-foundation-paper-2        NEUTRAL      Duplicate, Google chose different canonical than user 2026-09-23   MOBILE
+  /exams/agilepm-foundation-paper-1        NEUTRAL      Crawled - currently not indexed 2026-09-27   MOBILE
+  /exams/professional-scrum-master         PASS         Submitted and indexed          2026-10-24   MOBILE
+  /exams/agilepm-practitioner-paper-1      NEUTRAL      Crawled - currently not indexed 2026-09-27   MOBILE
+  /exams/agilepm-practitioner-paper-2      PASS         Submitted and indexed          2026-09-28   MOBILE
+  /courses/0a8cc86f-9e9a-4f30-9d46-42bf49d8c464 NEUTRAL      Page with redirect             2026-10-05   MOBILE
+  /courses/8dd37f68-3f39-4828-8040-cb3a6795ae8f NEUTRAL      URL is unknown to Google       N/A          N/A
+  /courses/07dfb544-7e96-4a23-9406-06a2eee920ea NEUTRAL      Crawled - currently not indexed 2026-06-28   MOBILE
+  /courses/d34a6eaa-6eaa-4e1c-aafc-edef6cf8b80b NEUTRAL      Page with redirect             2026-09-27   MOBILE
+  /courses/44ad3b52-64d5-410e-8d61-e5139ebc912f NEUTRAL      URL is unknown to Google       N/A          N/A
+  /courses/80903e81-5136-4a42-9a2d-8e1571e7e76d NEUTRAL      URL is unknown to Google       N/A          N/A
+  /courses/0659b96b-e7f3-4b07-a336-fa7fefaaf994 NEUTRAL      Page with redirect             2026-09-28   MOBILE
+  /courses/d4df7836-09d5-4f9a-a57f-26a87c31b9f3 NEUTRAL      URL is unknown to Google       N/A          N/A
+  /courses/757ccb59-1f34-4338-9582-756cfdc5a17a NEUTRAL      Page with redirect             2026-10-07   MOBILE
+  /courses/3941ffb1-cffa-43bd-9663-571da6b2911a NEUTRAL      Page with redirect             2026-09-30   MOBILE
+
+--- Top 25 Queries ---
+
+  Query                                               Clicks    Impr     CTR    Pos
+  -------------------------------------------------- ------- ------- ------- ------
+  test papers                                              1       1  100.0%    2.0
+  4 pdca                                                   0       1    0.0%   22.0
+  5s pdca                                                  0       8    0.0%   28.8
+  adoption hurdles                                         0       1    0.0%    4.0
+  agile ba                                                 0       1    0.0%   86.0
+  agile ba training                                        0       3    0.0%   68.7
+  agile business process modeling                          0       3    0.0%    2.0
+  agile courses london                                     0       2    0.0%   44.0
+  agile foundation exam questions and answers              0       3    0.0%    7.7
+  agile fundamentals training                              0       1    0.0%   60.0
+  agile innovation workshops                               0       1    0.0%   78.0
+  agile messenger                                          0       5    0.0%   57.6
+  agile methodology books                                  0       1    0.0%   44.0
+  agile pm exam                                            0      14    0.0%   51.8
+  agile professional scrum master                          0       1    0.0%   84.0
+  agile project management certification questions         0       1    0.0%   33.0
+  agile project management exam                            0       1    0.0%   50.0
+  agile project management exam questions and answers       0       3    0.0%   27.0
+  agile project management foundation exam                 0       4    0.0%   50.5
+  agile project management foundation exam questions       0      10    0.0%   14.4
+  agile project management sample exam papers              0       5    0.0%   17.2
+  agile project management test                            0       1    0.0%   39.0
+  agile scrum foundation exam                              0       1    0.0%   69.0
+  agile thinking course                                    0       1    0.0%   47.0
+  agile thinking courses london                            0      41    0.0%   29.5
+
+--- Top 25 Pages ---
+
+  Page                                                          Clicks    Impr     CTR    Pos
+  ------------------------------------------------------------ ------- ------- ------- ------
+  /exams                                                            14     183    7.7%   18.1
+  /                                                                  6      27   22.2%   15.7
+  /about                                                             1      20    5.0%    3.7
+  /blog/pdca-cycle-explained                                         1    1.8k    0.1%   32.8
+  http://altogetheragile.com/                                        0      11    0.0%   13.7
+  /blog                                                              0       8    0.0%    3.5
+  /blog/ai-adoption-strategy-200-years-old                           0       8    0.0%    7.9
+  /blog/humans-in-the-loop-cynefin-ai-agents                         0       1    0.0%    6.0
+  /blog/top-agile-failures                                           0       1    0.0%   14.0
+  /blog/why-coaching-works-and-when-it-doesnt                        0       1    0.0%   10.0
+  /book/chemistry-session                                            0       2    0.0%    5.0
+  /coaching                                                          0      10    0.0%    3.6
+  /contact                                                           0       8    0.0%    2.8
+  /cookies                                                           0       1    0.0%    9.0
+  /courses/scrum-in-a-day                                            0       3    0.0%    4.3
+  /events                                                            0     336    0.0%   41.2
+  /exams/agilepm-practitioner-paper-2                                0       1    0.0%    9.0
+  /exams/professional-scrum-master                                   0       1    0.0%    8.0
+  /privacy                                                           0       2    0.0%    4.5
+  /resources/reading-list                                            0       7    0.0%   14.0
+  /testimonials                                                      0       1    0.0%    1.0
+  /training/agile-fundamentals-workshop                              0       8    0.0%   69.5
+  /training/agileba-foundation                                       0      22    0.0%   34.1
+  /training/kanban-practitioner-flow-metrics-and-leadership          0       8    0.0%   67.8
+  /training/professional-scrum-master                                0       2    0.0%   88.5
+
+--- Daily Performance (last 28 days) ---
+
+  Date          Clicks    Impr     CTR    Pos
+  ------------ ------- ------- ------- ------
+  2026-11-11         0      38    0.0%   47.3
+  2026-11-12         2      47    4.3%   33.2
+  2026-11-13         3      92    3.3%   26.6
+  2026-11-14         0     109    0.0%   35.2
+  2026-11-15         0      64    0.0%   38.8
+  2026-11-16         0      67    0.0%   38.3
+  2026-11-17         1      82    1.2%   29.6
+  2026-11-18         2     111    1.8%   26.8
+  2026-11-19         2      98    2.0%   28.8
+  2026-11-20         3     126    2.4%   26.4
+  2026-11-21         1     134    0.7%   22.0
+  2026-11-22         1     123    0.8%   29.5
+  2026-11-23         1      84    1.2%   29.4
+  2026-11-24         1     115    0.9%   26.4
+  2026-11-25         1      86    1.2%   31.2
+  2026-11-26         1     109    0.9%   40.7
+  2026-11-27         1     106    0.9%   35.3
+  2026-11-28         0      89    0.0%   38.1
+  2026-11-29         0      61    0.0%   33.3
+  2026-11-30         0      94    0.0%   31.5
+  2026-12-01         0      72    0.0%   35.3
+  2026-12-02         0      73    0.0%   29.5
+  2026-12-03         1     183    0.5%   43.5
+  2026-12-04         0      69    0.0%   42.1
+  2026-12-05         0      57    0.0%   34.8
+  2026-12-06         0      65    0.0%   33.6
+  2026-12-07         1      60    1.7%   33.2
+  ──────────── ------- -------
+  TOTAL             22    2.4k
+

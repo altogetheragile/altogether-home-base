@@ -17,3 +17,9 @@ a new snapshot, then diff against an earlier one.
   flipped to **indexed**; on the 21st it was "crawled, currently not indexed" and had been recrawled
   and declined that same day. `professional-scrum-master` also has a guide but has not been
   recrawled since 20 June, so Google has not yet seen it: no verdict on that one.
+- **2026-12-09.txt** - 22 clicks / 2.4k impressions over 28 days (up from ~5 / ~2,000 in
+  September); `/exams` is the earner (14 clicks, position 18). Practitioner Paper 1 has dropped back to
+  "crawled, currently not indexed" (last crawl 27 Sept). Foundation Paper 2 is "duplicate": Google
+  still holds the old `agilepm-foundation---paper-2` slug as canonical (it 301s; last crawl 23 Sept)
+  and the page has no guide (169 words). The PDCA post has 2.8k impressions over 90 days at
+  position ~45 with no clicks.
