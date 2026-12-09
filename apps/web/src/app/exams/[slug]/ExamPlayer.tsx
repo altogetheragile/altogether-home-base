@@ -124,7 +124,7 @@ function OtherPapers({ siblings, tight = false, w }: { siblings: Sibling[]; tigh
   );
 }
 
-export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer; siblings?: Sibling[]; words?: ExamWords }) {
+export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam: ExamForPlayer; siblings?: Sibling[]; words?: ExamWords; siteName?: string }) {
   const w: ExamWords = { ...shipped, ...words };
   const supabase = useMemo(() => createClient(), []);
   const [phase, setPhase] = useState<Phase>('choose');
@@ -311,7 +311,7 @@ export function ExamPlayer({ exam, siblings = [], words }: { exam: ExamForPlayer
       const colours: PdfColours = { heading: rgb(c.deepTeal, [0, 0, 0]), accent: rgb(c.orange, [120, 120, 120]), body: rgb(c.body, [40, 40, 40]), muted: rgb(c.muted, [110, 110, 110]) };
       const now = new Date();
       const doc = await buildResultsPdf({
-        title: exam.title,
+        siteName, title: exam.title,
         date: now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
         correct: results.correct, total: questions.length,
         percent: questions.length ? Math.round((results.correct / questions.length) * 100) : 0,

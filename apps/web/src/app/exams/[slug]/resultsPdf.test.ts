@@ -12,11 +12,11 @@ describe('the marked paper as a PDF', () => {
   it('holds the score, every question, the answers given and the right ones, over as many pages as it needs', async () => {
     // Al: "Can we add the ability to export the results as a PDF?"
     const items = Array.from({ length: 50 }, (_, i) => item(i + 1, i % 3 === 0 ? ['A'] : i % 3 === 1 ? ['C'] : []));
-    const doc = await buildResultsPdf({ title: 'AgilePM Foundation Paper 1', date: '9 December 2026', correct: 17, total: 50, percent: 34,
+    const doc = await buildResultsPdf({ siteName: 'Altogether Agile', title: 'AgilePM Foundation Paper 1', date: '9 December 2026', correct: 17, total: 50, percent: 34,
       passMark: 25, unanswered: 16, passed: false, items }, words, { ...colours } as never);
     expect(doc.getNumberOfPages(), 'fifty questions did not run past one page').toBeGreaterThan(1);
     const out = doc.output().replace(/\\([()])/g, '$1'); // PDF strings escape their brackets
-    for (const s of ['AgilePM Foundation Paper 1', 'Not passed', 'Score 17 / 50 (34%)', 'question 50', '(your answer, correct answer)', '(your answer)', 'Not answered', 'Ref 7.3', `Page 1 of ${doc.getNumberOfPages()}`])
+    for (const s of ['Altogether Agile', 'AgilePM Foundation Paper 1', 'Not passed', 'Score 17 / 50 (34%)', 'question 50', '(your answer, correct answer)', '(your answer)', 'Not answered', 'Ref 7.3', `Page 1 of ${doc.getNumberOfPages()}`])
       expect(out, `the PDF did not contain "${s}"`).toContain(s);
   });
 

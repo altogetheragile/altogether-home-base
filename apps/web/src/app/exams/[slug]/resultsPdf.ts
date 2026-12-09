@@ -16,6 +16,8 @@ export type PdfItem = {
   reference: string | null;
 };
 export type PdfResults = {
+  /** What this site calls itself, from its settings, so a second site's PDF carries its own name. */
+  siteName: string;
   title: string;
   date: string;
   correct: number;
@@ -75,7 +77,8 @@ export async function buildResultsPdf(r: PdfResults, w: PdfWords, colours: PdfCo
     for (const l of ls) { room(lh(size)); doc.text(l, x, y + lh(size) * 0.8); y += lh(size); }
   };
 
-  // The heading block: paper, date, score and the verdict.
+  // The heading block: whose paper it is, the paper, date, score and the verdict.
+  if (r.siteName) { write(r.siteName, 11, { bold: true, colour: colours.accent }); y += 1.5; }
   write(r.title, 18, { bold: true, colour: colours.heading });
   y += 1;
   write(fill(w.sat, { date: r.date }), 10, { colour: colours.muted });
@@ -104,7 +107,7 @@ export async function buildResultsPdf(r: PdfResults, w: PdfWords, colours: PdfCo
   const pages = doc.getNumberOfPages();
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...colours.muted);
-    doc.text(pdfSafe(r.title), M, H - 10);
+    doc.text(pdfSafe(r.siteName ? `${r.siteName} · ${r.title}` : r.title), M, H - 10);
     doc.text(fill(w.page, { page: p, pages }), W - M, H - 10, { align: 'right' });
   }
   return doc;
