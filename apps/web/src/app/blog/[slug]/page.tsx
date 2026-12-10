@@ -92,8 +92,15 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         .blog-html-body code { background:${c.skyTeal}; padding:2px 6px; border-radius:4px; font-size:14px; }
         .blog-html-body img { max-width:100%; border-radius:10px; margin:16px 0; }
         .blog-html-body hr { border:none; border-top:1px solid ${c.paleTeal}; margin:2.5rem 0; }
-        .blog-html-body table { border-collapse:collapse; width:100%; margin:1.5rem 0; }
-        .blog-html-body table td, .blog-html-body table th { padding:8px 0; vertical-align:top; }
+        .blog-html-body table { border-collapse:collapse; width:100%; margin:1.75rem 0; font-size:15px; line-height:1.55; }
+        .blog-html-body table td, .blog-html-body table th { padding:10px 12px; vertical-align:top; text-align:left; color:${c.body}; border-bottom:1px solid ${c.paleTeal}; }
+        .blog-html-body table th { background:${c.deepTeal}; color:${c.white}; font-weight:700; border-bottom:none; }
+        .blog-html-body table tbody tr:nth-child(even) td { background:${c.skyTeal}; }
+        @media (max-width: 600px) {
+          /* A wide table scrolls inside itself rather than pushing the whole page sideways. */
+          .blog-html-body table { font-size:14px; display:block; overflow-x:auto; }
+          .blog-html-body table td, .blog-html-body table th { padding:8px 8px; }
+        }
       `}</style>
     </main>
   );
