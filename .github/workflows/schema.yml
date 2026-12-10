@@ -26,9 +26,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Pinned, not "latest": resolving "latest" asks the GitHub API anonymously, and on 10 Dec 2026
+      # that was refused ("rate limit exceeded") three times in half an hour, failing the check before
+      # it tested anything. 2.108.0 is the CLI that applies our migrations to production.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.108.0
 
       # Only the database and what it needs. The rest of the stack is not under test here and
       # doubles the run time.
