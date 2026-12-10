@@ -19,6 +19,8 @@ export type PdfResults = {
   /** What this site calls itself, from its settings, so a second site's PDF carries its own name. */
   siteName: string;
   title: string;
+  /** "Version 1.2 · 10 December 2026", or empty for a paper without a version. */
+  version?: string;
   date: string;
   correct: number;
   total: number;
@@ -107,7 +109,7 @@ export async function buildResultsPdf(r: PdfResults, w: PdfWords, colours: PdfCo
   const pages = doc.getNumberOfPages();
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...colours.muted);
-    doc.text(pdfSafe(r.siteName ? `${r.siteName} · ${r.title}` : r.title), M, H - 10);
+    doc.text(pdfSafe([r.siteName, r.title, r.version].filter(Boolean).join(' · ')), M, H - 10);
     doc.text(fill(w.page, { page: p, pages }), W - M, H - 10, { align: 'right' });
   }
   return doc;

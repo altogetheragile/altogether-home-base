@@ -20,6 +20,12 @@ describe('the marked paper as a PDF', () => {
       expect(out, `the PDF did not contain "${s}"`).toContain(s);
   });
 
+  it('puts the paper\'s version in the footer when it has one', async () => {
+    const doc = await buildResultsPdf({ siteName: 'Altogether Agile', title: 'Paper 3', version: 'Version 1.2 · 10 December 2026', date: '10 December 2026',
+      correct: 1, total: 1, percent: 100, passMark: 1, unanswered: 0, passed: true, items: [item(1, ['A'])] }, words, { ...colours } as never);
+    expect(doc.output()).toContain('Altogether Agile · Paper 3 · Version 1.2 · 10 December 2026'.replace(/·/g, '\xb7'));
+  });
+
   it('keeps typographic punctuation readable in the built-in font', () => {
     expect(pdfSafe('It’s “done” – nearly… ✓')).toBe('It\'s "done" - nearly... ');
   });

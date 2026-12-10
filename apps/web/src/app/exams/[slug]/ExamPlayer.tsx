@@ -44,6 +44,9 @@ export type ExamForPlayer = {
   duration_minutes: number;
   pass_mark: number;
   total_questions: number;
+  /** Which version of the paper this is, and when it was made. Both set by hand; null shows nothing. */
+  version?: string | null;
+  version_date?: string | null;
 };
 
 type Question = {
@@ -126,6 +129,16 @@ function OtherPapers({ siblings, tight = false, w }: { siblings: Sibling[]; tigh
 
 export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam: ExamForPlayer; siblings?: Sibling[]; words?: ExamWords; siteName?: string }) {
   const w: ExamWords = { ...shipped, ...words };
+  // "Version 1.2 · 10 December 2026", or nothing for a paper not yet given a version. The date is
+  // read as a calendar date in UTC so the server and the browser print the same day.
+  const versionLine = exam.version
+    ? fill(w['start.version'], {
+        version: exam.version,
+        date: exam.version_date
+          ? new Date(`${exam.version_date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+          : '',
+      }).replace(/\s*·\s*$/, '')
+    : '';
   const supabase = useMemo(() => createClient(), []);
   const [phase, setPhase] = useState<Phase>('choose');
   const [mode, setMode] = useState<Mode>('exam');
@@ -311,7 +324,7 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
       const colours: PdfColours = { heading: rgb(c.deepTeal, [0, 0, 0]), accent: rgb(c.orange, [120, 120, 120]), body: rgb(c.body, [40, 40, 40]), muted: rgb(c.muted, [110, 110, 110]) };
       const now = new Date();
       const doc = await buildResultsPdf({
-        siteName, title: exam.title,
+        siteName, title: exam.title, version: versionLine,
         date: now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
         correct: results.correct, total: questions.length,
         percent: questions.length ? Math.round((results.correct / questions.length) * 100) : 0,
@@ -372,6 +385,7 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
             <button onClick={() => start('practice')} disabled={loading} style={{ flex: 1, padding: '14px 20px', borderRadius: 10, border: `2px solid ${c.deepTeal}`, background: c.white, color: c.deepTeal, fontWeight: 700, fontSize: 15, cursor: 'pointer' }}><BookOpen size={16} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 6 }} /> {w['start.practiceMode']}</button>
           </div>
           <p style={{ fontSize: 12, color: c.muted, textAlign: 'center', marginTop: 14, lineHeight: 1.5 }}>{w['start.modesHint']}</p>
+          {versionLine && <p data-exam-version style={{ fontSize: 11, color: c.muted, opacity: 0.75, textAlign: 'right', margin: '18px 0 -14px' }}>{versionLine}</p>}
         </div>
       </div>
       <OtherPapers siblings={siblings} w={w} />
