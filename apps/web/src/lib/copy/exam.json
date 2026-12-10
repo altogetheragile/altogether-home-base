@@ -52,6 +52,11 @@
       "label": "Modes explanation",
       "hint": "Under the two buttons"
     },
+    "exam.start.version": {
+      "value": "Version {version} · {date}",
+      "label": "Paper version",
+      "hint": "Small print at the foot of the start card, and in the results PDF footer. {version} and {date} come from the paper"
+    },
     "exam.others.one": {
       "value": "The other paper in this set",
       "label": "Heading, one other paper",

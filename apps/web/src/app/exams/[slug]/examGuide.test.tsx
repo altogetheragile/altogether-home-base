@@ -73,6 +73,17 @@ describe('an exam guide', () => {
     expect(screen.getByText('A short line.')).toBeTruthy();
   });
 
+  it('names its version and date in small print, and says nothing when it has none', async () => {
+    // Al: "Can we add an id to exams giving the version and date? Subtly"
+    render(<ExamPlayer exam={exam({ version: '1.2', version_date: '2026-12-10' })} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /exam mode/i })).toBeTruthy());
+    expect(document.querySelector('[data-exam-version]')?.textContent).toBe('Version 1.2 · 10 December 2026');
+    cleanup();
+    render(<ExamPlayer exam={exam()} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /exam mode/i })).toBeTruthy());
+    expect(document.querySelector('[data-exam-version]')).toBeNull();
+  });
+
   it('goes away once the paper starts', async () => {
     render(<ExamPlayer exam={exam({ guide: GUIDE })} />);
     await waitFor(() => expect(screen.getByRole('button', { name: /exam mode/i })).toBeTruthy());

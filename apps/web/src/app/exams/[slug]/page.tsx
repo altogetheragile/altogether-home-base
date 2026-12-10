@@ -38,7 +38,7 @@ async function getExam(slug: string): Promise<ExamRow | null> {
     const { data } = await supabase
       .from('exams')
       .select(
-        'id, title, description, guide, scenario, shuffle, duration_minutes, pass_mark, total_questions, seo_title, seo_description',
+        'id, title, description, guide, scenario, shuffle, duration_minutes, pass_mark, total_questions, seo_title, seo_description, version, version_date',
       )
       .eq('slug', slug)
       .eq('status', 'published')
@@ -109,6 +109,7 @@ export default async function ExamDetailPage({
     'start.minutes': t('exam.start.minutes'), 'start.shuffle': t('exam.start.shuffle'),
     'start.shuffleHint': t('exam.start.shuffleHint'), 'start.examMode': t('exam.start.examMode'),
     'start.practiceMode': t('exam.start.practiceMode'), 'start.modesHint': t('exam.start.modesHint'),
+    'start.version': t('exam.start.version'),
     'others.one': t('exam.others.one'), 'others.many': t('exam.others.many'), 'others.questions': t('exam.others.questions'),
     'play.loading': t('exam.play.loading'), 'play.question': t('exam.play.question'),
     'play.answered': t('exam.play.answered'), 'play.flagged': t('exam.play.flagged'),
