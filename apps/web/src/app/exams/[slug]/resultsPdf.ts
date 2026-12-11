@@ -28,11 +28,14 @@ export type PdfResults = {
   passMark: number;
   unanswered: number;
   passed: boolean;
+  /** Score by syllabus area; empty or missing prints nothing. */
+  areas?: { area: string; correct: number; total: number }[];
   items: PdfItem[];
 };
 export type PdfWords = {
   passed: string; notPassed: string; score: string; sat: string; yourAnswer: string;
   correctAnswer: string; notAnswered: string; page: string;
+  byArea?: string; weakArea?: string;
 };
 /** Colours as [r, g, b], resolved from the page's brand by the caller. */
 export type PdfColours = { heading: [number, number, number]; accent: [number, number, number]; body: [number, number, number]; muted: [number, number, number] };
@@ -87,6 +90,15 @@ export async function buildResultsPdf(r: PdfResults, w: PdfWords, colours: PdfCo
   y += 4;
   write(r.passed ? w.passed : w.notPassed, 12, { bold: true, colour: r.passed ? GREEN : RED });
   write(fill(w.score, { correct: r.correct, total: r.total, percent: r.percent, passMark: r.passMark, unanswered: r.unanswered }), 11);
+  if (r.areas?.length) {
+    y += 3;
+    write(w.byArea ?? '', 10.5, { bold: true, colour: colours.heading });
+    y += 0.5;
+    for (const a of r.areas) {
+      const weak = a.correct * 2 < a.total;
+      write(`${a.area}: ${a.correct} / ${a.total}${weak && w.weakArea ? ` (${w.weakArea})` : ''}`, 10, { colour: weak ? colours.accent : colours.body });
+    }
+  }
   y += 3;
   doc.setDrawColor(...colours.accent); doc.setLineWidth(0.8); doc.line(M, y, W - M, y);
   y += 6;

@@ -26,6 +26,17 @@ describe('the marked paper as a PDF', () => {
     expect(doc.output()).toContain('Altogether Agile · Paper 3 · Version 1.2 · 10 December 2026'.replace(/·/g, '\xb7'));
   });
 
+  it('lists the score for each syllabus area under the score, flagging the weak ones', async () => {
+    const doc = await buildResultsPdf({ siteName: 'Altogether Agile', title: 'Paper 3', date: '11 December 2026',
+      correct: 1, total: 2, percent: 50, passMark: 1, unanswered: 0, passed: true, items: [item(1, ['A']), item(2, ['B'])],
+      areas: [{ area: 'Key Concepts', correct: 1, total: 1 }, { area: 'Scrum Overview', correct: 0, total: 1 }] },
+      { ...words, byArea: 'Score By Syllabus Area', weakArea: 'Revise first' }, { ...colours } as never);
+    const out = doc.output().replace(/\\([()])/g, '$1');
+    for (const s of ['Score By Syllabus Area', 'Key Concepts: 1 / 1', 'Scrum Overview: 0 / 1 (Revise first)'])
+      expect(out, `the PDF did not contain "${s}"`).toContain(s);
+    expect(out).not.toContain('Key Concepts: 1 / 1 (Revise first)');
+  });
+
   it('keeps typographic punctuation readable in the built-in font', () => {
     expect(pdfSafe('It’s “done” – nearly… ✓')).toBe('It\'s "done" - nearly... ');
   });
