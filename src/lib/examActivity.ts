@@ -7,6 +7,8 @@ export type SittingRow = {
   mode: 'exam' | 'practice';
   total: number;
   answered: number;
+  /** Correct so far; the score once finished. */
+  correct: number;
   started_at: string;
   last_seen_at: string;
   finished_at: string | null;

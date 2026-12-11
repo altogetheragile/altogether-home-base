@@ -17,7 +17,7 @@ const AdminExamActivity = () => {
     queryKey: ['admin-exam-sittings'],
     queryFn: async () => {
       const { data, error } = await sittings()
-        .select('id, exam_id, mode, total, answered, started_at, last_seen_at, finished_at, score, passed, exams(title)')
+        .select('id, exam_id, mode, total, answered, correct, started_at, last_seen_at, finished_at, score, passed, exams(title)')
         .order('started_at', { ascending: false })
         .limit(5000);
       if (error) throw error;
@@ -62,7 +62,7 @@ const AdminExamActivity = () => {
                       <td className={td}>
                         <div className="flex items-center gap-2 min-w-[140px]">
                           <div className="h-2 flex-1 rounded bg-muted overflow-hidden"><div className="h-full bg-primary" style={{ width: `${(r.answered / r.total) * 100}%` }} /></div>
-                          <span className="whitespace-nowrap">{r.answered} / {r.total}</span>
+                          <span className="whitespace-nowrap">{r.answered} / {r.total} answered, {r.correct} correct</span>
                         </div>
                       </td>
                     </tr>
@@ -101,7 +101,7 @@ const AdminExamActivity = () => {
           {recent.length === 0 ? <p className="text-sm text-muted-foreground">No sittings yet.</p> : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr><th className={th}>Started</th><th className={th}>Paper</th><th className={th}>Mode</th><th className={th}>Answered</th><th className={th}>Result</th></tr></thead>
+                <thead><tr><th className={th}>Started</th><th className={th}>Paper</th><th className={th}>Mode</th><th className={th}>Answered</th><th className={th}>Correct</th><th className={th}>Result</th></tr></thead>
                 <tbody>
                   {recent.map((r) => (
                     <tr key={r.id} className="border-t">
@@ -109,6 +109,7 @@ const AdminExamActivity = () => {
                       <td className={td}>{r.exams?.title ?? 'Unknown paper'}</td>
                       <td className={td}>{r.mode === 'exam' ? 'Exam' : 'Practice'}</td>
                       <td className={td}>{r.answered} / {r.total}</td>
+                      <td className={td}>{r.correct}</td>
                       <td className={td}>{r.finished_at ? `${r.score ?? 0} / ${r.total}${r.mode === 'exam' ? (r.passed ? ', passed' : ', not passed') : ''}` : isLive(r, now) ? 'In progress' : 'Left unfinished'}</td>
                     </tr>
                   ))}

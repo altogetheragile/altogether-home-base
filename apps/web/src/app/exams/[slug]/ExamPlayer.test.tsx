@@ -446,7 +446,7 @@ describe('Admin can see who is sitting a paper', () => {
     await screen.findByText('Question 1');
     await waitFor(() => expect(rpc.calls.find(([n]) => n === 'exam_sitting_start')?.[1]).toEqual({ p_exam_id: 'e1', p_mode: 'exam', p_total: 12 }));
     fireEvent.click(screen.getByRole('button', { name: 'Answer A' }));
-    await waitFor(() => expect(rpc.calls.some(([n, a]) => n === 'exam_sitting_touch' && a.p_id === 'sit-1' && a.p_answered === 1)).toBe(true));
+    await waitFor(() => expect(rpc.calls.some(([n, a]) => n === 'exam_sitting_touch' && a.p_id === 'sit-1' && a.p_answered === 1 && a.p_correct === 1)).toBe(true));
     fireEvent.click(screen.getByRole('button', { name: /finish the exam/i }));
     await waitFor(() => expect(rpc.calls.find(([n]) => n === 'exam_sitting_finish')?.[1]).toEqual({ p_id: 'sit-1', p_answered: 1, p_score: 1, p_passed: false }));
     expect(rpc.calls.filter(([n]) => n === 'exam_sitting_finish'), 'the finish was recorded twice').toHaveLength(1);

@@ -314,16 +314,6 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
     return () => window.removeEventListener('beforeunload', warn);
   }, [phase]);
 
-  // Tells Admin the sitting is still going, and how far through: when the answered count changes
-  // and once a minute while the paper is open, so someone reading the scenario still shows.
-  const answeredNow = Object.values(answers).filter((a) => a.selected.length > 0).length;
-  useEffect(() => {
-    if (phase !== 'playing') return;
-    const touch = () => { if (sittingIdRef.current) supabase.rpc('exam_sitting_touch', { p_id: sittingIdRef.current, p_answered: answeredNow }).then(() => {}, () => {}); };
-    touch();
-    const id = setInterval(touch, 60_000);
-    return () => clearInterval(id);
-  }, [phase, answeredNow, supabase]);
 
 
   const q = questions[currentIdx];
@@ -371,6 +361,17 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
     return { correct, incorrect, unanswered, passed: correct >= exam.pass_mark };
   }, [questions, answers, exam.pass_mark]);
   const byArea = useMemo(() => areaScores(questions.map((qq, i) => ({ area: qq.area, question_number: qq.question_number, ok: isCorrect(qq, answers[i]) }))), [questions, answers]);
+  // Tells Admin the sitting is still going, how far through and how many are right so far: when the answered count changes
+  // and once a minute while the paper is open, so someone reading the scenario still shows.
+  const answeredNow = Object.values(answers).filter((a) => a.selected.length > 0).length;
+  const correctNow = results.correct;
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    const touch = () => { if (sittingIdRef.current) supabase.rpc('exam_sitting_touch', { p_id: sittingIdRef.current, p_answered: answeredNow, p_correct: correctNow }).then(() => {}, () => {}); };
+    touch();
+    const id = setInterval(touch, 60_000);
+    return () => clearInterval(id);
+  }, [phase, answeredNow, correctNow, supabase]);
   // Marked, by Finish or by the clock: the row records the score.
   useEffect(() => {
     if (phase !== 'review' || !sittingIdRef.current) return;
