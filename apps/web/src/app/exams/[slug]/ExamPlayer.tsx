@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { colors as c } from '@/lib/brand';
 import { buildResultsPdf, resultsFileName, type PdfColours } from './resultsPdf';
+import { areaScores, isWeak } from './areaScores';
 import registry from '@/lib/copy/exam.json';
 
 // The player's words, which the page reads from this site's copy and passes in. Falling back to
@@ -69,7 +70,7 @@ type Answer = { selected: string[]; flagged: boolean };
 type Phase = 'choose' | 'playing' | 'review';
 type Mode = 'exam' | 'practice';
 type PartItem = { globalIndex: number; q: Question };
-type PartGroup = { key: string; qnum: number; part: string; itemType: string; instruction: string; items: PartItem[] };
+type PartGroup = { key: string; qnum: number; part: string; itemType: string; instruction: string; area: string; items: PartItem[] };
 
 const LETTERS: [string, keyof Question][] = [
   ['A', 'option_a'], ['B', 'option_b'], ['C', 'option_c'], ['D', 'option_d'],
@@ -193,7 +194,7 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
     questions.forEach((q, idx) => {
       const key = `${q.question_number ?? 0}-${q.part ?? ''}`;
       if (!map.has(key)) {
-        map.set(key, { key, qnum: q.question_number ?? 0, part: q.part ?? '', itemType: q.item_type ?? 'single', instruction: q.part_instruction ?? '', items: [] });
+        map.set(key, { key, qnum: q.question_number ?? 0, part: q.part ?? '', itemType: q.item_type ?? 'single', instruction: q.part_instruction ?? '', area: q.area ?? '', items: [] });
       }
       map.get(key)!.items.push({ globalIndex: idx, q });
     });
@@ -299,6 +300,7 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
     questions.forEach((qq, i) => { const a = answers[i]; if (!a || a.selected.length === 0) unanswered++; else if (isCorrect(qq, a)) correct++; else incorrect++; });
     return { correct, incorrect, unanswered, passed: correct >= exam.pass_mark };
   }, [questions, answers, exam.pass_mark]);
+  const byArea = useMemo(() => areaScores(questions.map((qq, i) => ({ area: qq.area, question_number: qq.question_number, ok: isCorrect(qq, answers[i]) }))), [questions, answers]);
 
   const saveAttempt = useCallback(async (correct: number, passed: boolean) => {
     try {
@@ -328,14 +330,14 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
         date: now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
         correct: results.correct, total: questions.length,
         percent: questions.length ? Math.round((results.correct / questions.length) * 100) : 0,
-        passMark: exam.pass_mark, unanswered: results.unanswered, passed: results.passed,
+        passMark: exam.pass_mark, unanswered: results.unanswered, passed: results.passed, areas: byArea,
         items: questions.map((qq, i) => ({
           label: String(grouped ? itemLabel.get(i)?.item ?? i + 1 : i + 1), question: qq.question_text,
           options: optionsOf(qq), selected: answers[i]?.selected ?? [], correct: correctLetters(qq), reference: qq.reference,
         })),
       }, {
         passed: w['results.passed'], notPassed: w['results.notPassed'], score: w['results.pdfScore'], sat: w['results.pdfSat'],
-        yourAnswer: w['results.pdfYourAnswer'], correctAnswer: w['results.pdfCorrectAnswer'], notAnswered: w['results.pdfNotAnswered'], page: w['results.pdfPage'],
+        yourAnswer: w['results.pdfYourAnswer'], correctAnswer: w['results.pdfCorrectAnswer'], notAnswered: w['results.pdfNotAnswered'], page: w['results.pdfPage'], byArea: w['results.byArea'], weakArea: w['results.weakArea'],
       }, colours);
       doc.save(resultsFileName(exam.title, now.toISOString().slice(0, 10), w['results.pdfFile']));
     } finally { setPdfBusy(false); }
@@ -434,6 +436,27 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
         {/* Directly under the score, where "what now" is actually being asked. Retaking the paper
             you have just been marked on teaches you its answers; the other paper teaches the
             subject. */}
+        {byArea.length > 0 && (
+          <section data-area-scores style={{ border: `1px solid ${c.lightTeal}`, borderRadius: 12, padding: '18px 20px', marginBottom: 24 }}>
+            <h2 style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 800, color: c.deepTeal }}>{w['results.byArea']}</h2>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {byArea.map((s) => {
+                const weak = isWeak(s);
+                return (
+                  <li key={s.area} data-area={s.area} data-weak={weak || undefined}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14, color: c.body }}>
+                      <span>{s.area}{weak && <span style={{ marginLeft: 8, padding: '1px 8px', borderRadius: 10, background: c.orange, color: c.deepTeal, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>{w['results.weakArea']}</span>}</span>
+                      <span style={{ fontWeight: 700, color: c.deepTeal, whiteSpace: 'nowrap' }}>{s.correct} / {s.total}</span>
+                    </div>
+                    <div aria-hidden style={{ height: 6, borderRadius: 3, background: c.skyTeal, marginTop: 4, overflow: 'hidden' }}>
+                      <div style={{ width: `${s.total ? (s.correct / s.total) * 100 : 0}%`, height: '100%', background: weak ? c.orange : c.midTeal }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
         <OtherPapers siblings={siblings} tight w={w} />
         <ol style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
           {questions.map((qq, i) => {
@@ -590,6 +613,26 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
                 <span style={{ background: c.deepTeal, color: c.white, padding: '5px 14px', borderRadius: 6, fontSize: 18 }}>{grouped ? fill(w['play.partPill'], { q: currentPart?.qnum ?? '', part: currentPart?.part ?? '' }) : fill(w['play.qOfN'], { n: currentIdx + 1, total: questions.length })}</span>
                 {grouped && <span style={{ color: c.deepTeal, fontWeight: 800, fontSize: 18 }}>{fill(w['play.ofN'], { n: pos, total: currentPart?.items.length ?? 1 })}</span>}
               </div>
+              {grouped && currentPart?.area && (<>
+                {/* The real paper opens each part with this row: the syllabus area, question, part and
+                    marks (one mark an item), so a practice sitting shows the same. On a phone the
+                    question and part are already in the pill above, so the area gets the room. */}
+                <style>{`@media (max-width: 600px){.aa-part-area .aa-qp{display:none}}`}</style>
+                <table data-part-area className="aa-part-area" style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 16, fontSize: 14, color: c.body }}>
+                  <thead><tr style={{ background: c.skyTeal, color: c.deepTeal, fontSize: 12, fontWeight: 700 }}>
+                    <th style={{ textAlign: 'left', padding: '6px 10px' }}>{w['play.areaHeading']}</th>
+                    <th className="aa-qp" style={{ padding: '6px 10px' }}>{w['play.areaQuestion']}</th>
+                    <th className="aa-qp" style={{ padding: '6px 10px' }}>{w['play.areaPart']}</th>
+                    <th style={{ padding: '6px 10px' }}>{w['play.areaMarks']}</th>
+                  </tr></thead>
+                  <tbody><tr style={{ borderBottom: `1px solid ${c.lightTeal}` }}>
+                    <td style={{ padding: '6px 10px' }}>{currentPart.area}</td>
+                    <td className="aa-qp" style={{ padding: '6px 10px', textAlign: 'center' }}>{currentPart.qnum}</td>
+                    <td className="aa-qp" style={{ padding: '6px 10px', textAlign: 'center' }}>{currentPart.part}</td>
+                    <td style={{ padding: '6px 10px', textAlign: 'center' }}>{currentPart.items.length}</td>
+                  </tr></tbody>
+                </table>
+              </>)}
               {grouped && q.part_instruction && <div style={{ borderLeft: `4px solid ${c.body}`, padding: '2px 0 2px 18px', color: c.body, fontSize: 16, lineHeight: 1.6, whiteSpace: 'pre-line', marginBottom: 16 }}>{q.part_instruction}</div>}
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16, fontSize: 15, color: c.body }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}><input type="checkbox" checked={!!answer?.flagged} onChange={toggleFlag} style={{ width: 18, height: 18 }} /> {w['nav.flag']}</label>

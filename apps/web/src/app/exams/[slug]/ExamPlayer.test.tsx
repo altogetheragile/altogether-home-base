@@ -17,7 +17,7 @@ const MATCH = Array.from({ length: 3 }, (_, i) => ({
 }));
 
 const BANK = Array.from({ length: 12 }, (_, i) => ({
-  id: `q${i + 1}`, area: 'A', question_number: i + 1, part: null, item_type: null, part_instruction: null,
+  id: `q${i + 1}`, area: i < 8 ? 'Key Concepts' : 'Scrum Overview', question_number: i + 1, part: null, item_type: null, part_instruction: null,
   question_text: `Question ${i + 1}`, option_a: 'One', option_b: 'Two', option_c: 'Three', option_d: 'Four',
   option_e: '', option_f: '', option_g: '', option_h: '',
   correct_answer: 'A', reference: null, sort_order: i + 1,
@@ -361,5 +361,34 @@ describe('a Foundation paper is sat on the APMG screen too', () => {
     expect(document.querySelector('[data-item-label]')?.textContent).toBe('Q7 of 12');
     fireEvent.click(nextFlag);
     expect(document.querySelector('[data-item-label]')?.textContent, 'Next Flag did not wrap round').toBe('Q2 of 12');
+  });
+});
+
+describe('a paper says which syllabus area each question is from', () => {
+  // Al, December 2026: "Do we indicate the syllabus area on our papers?" We stored it and never
+  // showed it. The real Practitioner paper opens each part with the area, question, part and marks.
+  it('opens each part of a scenario paper with its area, question, part and marks', async () => {
+    cleanup(); bankSize.current = 3;
+    render(<ExamPlayer exam={exam({ id: MATCH_EXAM, total_questions: 3, scenario: 'A scenario.' })} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /exam mode/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /exam mode/i }));
+    await screen.findByText('Action 1');
+    const cells = Array.from(document.querySelectorAll('[data-part-area] td')).map((td) => td.textContent);
+    expect(cells, 'the part did not name its syllabus area').toEqual(['A', '1', 'A', '3']);
+  });
+
+  it('scores each area on the results, and marks the ones under half to revise first', async () => {
+    cleanup(); bankSize.current = 12;
+    render(<ExamPlayer exam={exam({ shuffle: false })} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /exam mode/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /exam mode/i }));
+    await screen.findByText('Question 1');
+    fireEvent.click(screen.getByRole('button', { name: /finish the exam/i }));
+    await waitFor(() => expect(document.querySelector('[data-area-scores]')).toBeTruthy());
+    const rows = Array.from(document.querySelectorAll('[data-area-scores] li'));
+    expect(rows.map((li) => li.getAttribute('data-area'))).toEqual(['Key Concepts', 'Scrum Overview']);
+    expect(rows[0].textContent).toContain('0 / 8');
+    expect(rows[1].textContent).toContain('0 / 4');
+    expect(rows.every((li) => li.hasAttribute('data-weak')), 'an unanswered area was not flagged to revise').toBe(true);
   });
 });

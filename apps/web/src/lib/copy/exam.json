@@ -167,6 +167,26 @@
       "label": "Position in part",
       "hint": "After the part label. {n} is the item, {total} how many in the part"
     },
+    "exam.play.areaHeading": {
+      "value": "Syllabus Area",
+      "label": "Part header: area",
+      "hint": "Heading over the syllabus area in the row that opens each part of a scenario paper"
+    },
+    "exam.play.areaQuestion": {
+      "value": "Question",
+      "label": "Part header: question",
+      "hint": "Heading over the question number in the row that opens each part"
+    },
+    "exam.play.areaPart": {
+      "value": "Part",
+      "label": "Part header: part",
+      "hint": "Heading over the part letter in the row that opens each part"
+    },
+    "exam.play.areaMarks": {
+      "value": "Marks",
+      "label": "Part header: marks",
+      "hint": "Heading over the marks for the part, one per item"
+    },
     "exam.nav.nextUnanswered": {
       "value": "Next Unanswered",
       "label": "Next unanswered button",
@@ -276,6 +296,16 @@
       "value": "{percent}% · pass mark {passMark} · {unanswered} unanswered",
       "label": "Score line",
       "hint": "Under the score. {percent}, {passMark} and {unanswered} are filled in"
+    },
+    "exam.results.byArea": {
+      "value": "Score By Syllabus Area",
+      "label": "Area scores heading",
+      "hint": "Over the score for each syllabus area, under the score. Also in the PDF"
+    },
+    "exam.results.weakArea": {
+      "value": "Revise first",
+      "label": "Weak area tag",
+      "hint": "Beside an area scored under half. Also in the PDF"
     },
     "exam.results.retake": {
       "value": "Retake",
