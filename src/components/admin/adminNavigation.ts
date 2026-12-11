@@ -1,7 +1,7 @@
 import {
   Settings, Calendar, Users, MapPin, BookOpen, Shield, Tag,
   FolderOpen, BarChart3, Upload, Layers, LayoutDashboard, MessageSquare, Database, FileText, ClipboardList, CalendarClock,
-  Search, Inbox, Flag, ListChecks, BookMarked,
+  Search, Inbox, Flag, ListChecks, BookMarked, Activity,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -74,6 +74,7 @@ export const navigation: NavGroup[] = [
       },
       { label: 'Bookings', icon: CalendarClock, href: '/admin/bookings' },
       { label: 'Exams', icon: ClipboardList, href: '/admin/exams' },
+      { label: 'Exam Activity', icon: Activity, href: '/admin/exam-activity' },
       { label: 'Self-paced Courses', icon: Layers, href: '/admin/self-paced-courses' },
     ],
   },

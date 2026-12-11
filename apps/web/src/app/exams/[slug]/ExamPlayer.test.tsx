@@ -28,7 +28,7 @@ const BANK = Array.from({ length: 12 }, (_, i) => ({
 // Which bank comes back is decided by the exam id in the query, not by a flag the tests share.
 // A shared flag made this file flaky: a request still in flight from a previous test could observe
 // the next test's setting, and the failure looked like a broken feature rather than a broken mock.
-const { bankSize } = vi.hoisted(() => ({ bankSize: { current: 12 } }));
+const { bankSize, rpc } = vi.hoisted(() => ({ bankSize: { current: 12 }, rpc: { calls: [] as [string, Record<string, unknown>][] } }));
 const MATCH_EXAM = 'exam-matching';
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
@@ -41,6 +41,7 @@ vi.mock('@/lib/supabase/client', () => ({
       insert: vi.fn(),
     }),
     auth: { getUser: () => Promise.resolve({ data: { user: null } }) },
+    rpc: (name: string, args: Record<string, unknown>) => { rpc.calls.push([name, args]); return Promise.resolve({ data: name === 'exam_sitting_start' ? 'sit-1' : null }); },
   }),
 }));
 
@@ -70,7 +71,7 @@ async function paperOrder(opts: { shuffled?: boolean; exam?: Record<string, unkn
 
 const WRITTEN = BANK.map((q) => q.question_text);
 
-beforeEach(() => { cleanup(); bankSize.current = 12; localStorage.clear(); });
+beforeEach(() => { cleanup(); bankSize.current = 12; localStorage.clear(); rpc.calls = []; });
 
 describe('the question order is a choice', () => {
   it('gives everybody the same paper unless somebody asks otherwise', async () => {
@@ -433,5 +434,21 @@ describe('a sitting survives a refresh', () => {
     fireEvent.click(screen.getByRole('button', { name: /start again/i }));
     expect(document.querySelector('[data-resume]')).toBeNull();
     expect(localStorage.getItem('aa-exam-sitting:e1')).toBeNull();
+  });
+});
+
+describe('Admin can see who is sitting a paper', () => {
+  // Al, December 2026: "can I be told if people are currently doing the practitioner sample papers?"
+  it('records an anonymous sitting when it starts, how far through it is, and the score at the end', async () => {
+    render(<ExamPlayer exam={exam({ shuffle: false })} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /exam mode/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /exam mode/i }));
+    await screen.findByText('Question 1');
+    await waitFor(() => expect(rpc.calls.find(([n]) => n === 'exam_sitting_start')?.[1]).toEqual({ p_exam_id: 'e1', p_mode: 'exam', p_total: 12 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Answer A' }));
+    await waitFor(() => expect(rpc.calls.some(([n, a]) => n === 'exam_sitting_touch' && a.p_id === 'sit-1' && a.p_answered === 1)).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: /finish the exam/i }));
+    await waitFor(() => expect(rpc.calls.find(([n]) => n === 'exam_sitting_finish')?.[1]).toEqual({ p_id: 'sit-1', p_answered: 1, p_score: 1, p_passed: false }));
+    expect(rpc.calls.filter(([n]) => n === 'exam_sitting_finish'), 'the finish was recorded twice').toHaveLength(1);
   });
 });

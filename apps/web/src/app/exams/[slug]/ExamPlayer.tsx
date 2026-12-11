@@ -193,6 +193,9 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
    *  mount, because the server render has no browser storage. */
   const [saved, setSaved] = useState<Sitting | null>(null);
   const [resumeGone, setResumeGone] = useState(false);
+  /** This sitting's anonymous row in exam_sittings, so Admin can see who is sitting a paper now.
+   *  Null if the row could not be made; the paper works the same either way. */
+  const sittingIdRef = useRef<string | null>(null);
   useEffect(() => { setSaved(loadSitting(exam.id, paperVersion)); }, [exam.id, paperVersion]);
 
   const grouped = !!exam.scenario;
@@ -269,8 +272,11 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
     endsAtRef.current = m === 'exam' ? Date.now() + secs * 1000 : null;
     if (m === 'exam') setRemaining(secs);
     setSaved(null); setResumeGone(false);
+    sittingIdRef.current = null;
+    supabase.rpc('exam_sitting_start', { p_exam_id: exam.id, p_mode: m, p_total: limited.length })
+      .then(({ data }) => { sittingIdRef.current = (data as string | null) ?? null; }, () => {});
     setPhase('playing'); setLoading(false);
-  }, [exam, fetchRows, mayReorder, reorder]);
+  }, [exam, fetchRows, mayReorder, reorder, supabase]);
 
   /** Picks the kept sitting back up: the same questions in the same order, the answers and flags,
    *  the question they were on, and the clock where it would be had they never left. */
@@ -285,6 +291,7 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
     setQuestions(rows); setAnswers(restored); setMode(saved.mode);
     setCurrentIdx(Math.min(Math.max(saved.currentIdx, 0), rows.length - 1));
     setPracticeRevealed(false); setScenarioTab('question'); setSaved(null);
+    sittingIdRef.current = saved.sittingId ?? null;
     endsAtRef.current = saved.mode === 'exam' ? saved.endsAt : null;
     const left = saved.mode === 'exam' && saved.endsAt !== null ? secondsLeft(saved.endsAt) : 0;
     // Time ran out while they were away: mark it, as the clock would have on screen.
@@ -295,7 +302,7 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
   // Kept as it goes, so a refresh loses nothing; cleared once the paper is marked.
   useEffect(() => {
     if (phase === 'playing' && questions.length) {
-      saveSitting(exam.id, { version: paperVersion, mode, ids: questions.map((qq) => qq.id), answers, currentIdx, endsAt: mode === 'exam' ? endsAtRef.current : null });
+      saveSitting(exam.id, { version: paperVersion, mode, ids: questions.map((qq) => qq.id), answers, currentIdx, endsAt: mode === 'exam' ? endsAtRef.current : null, sittingId: sittingIdRef.current });
     } else if (phase === 'review') clearSitting(exam.id);
   }, [phase, questions, answers, currentIdx, mode, exam.id, paperVersion]);
 
@@ -306,6 +313,18 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [phase]);
+
+  // Tells Admin the sitting is still going, and how far through: when the answered count changes
+  // and once a minute while the paper is open, so someone reading the scenario still shows.
+  const answeredNow = Object.values(answers).filter((a) => a.selected.length > 0).length;
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    const touch = () => { if (sittingIdRef.current) supabase.rpc('exam_sitting_touch', { p_id: sittingIdRef.current, p_answered: answeredNow }).then(() => {}, () => {}); };
+    touch();
+    const id = setInterval(touch, 60_000);
+    return () => clearInterval(id);
+  }, [phase, answeredNow, supabase]);
+
 
   const q = questions[currentIdx];
   const answer = answers[currentIdx];
@@ -352,6 +371,12 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
     return { correct, incorrect, unanswered, passed: correct >= exam.pass_mark };
   }, [questions, answers, exam.pass_mark]);
   const byArea = useMemo(() => areaScores(questions.map((qq, i) => ({ area: qq.area, question_number: qq.question_number, ok: isCorrect(qq, answers[i]) }))), [questions, answers]);
+  // Marked, by Finish or by the clock: the row records the score.
+  useEffect(() => {
+    if (phase !== 'review' || !sittingIdRef.current) return;
+    const id = sittingIdRef.current; sittingIdRef.current = null;
+    supabase.rpc('exam_sitting_finish', { p_id: id, p_answered: answeredNow, p_score: results.correct, p_passed: results.passed }).then(() => {}, () => {});
+  }, [phase, answeredNow, results.correct, results.passed, supabase]);
 
   const saveAttempt = useCallback(async (correct: number, passed: boolean) => {
     try {

@@ -118,6 +118,7 @@ const AdminBlogPost = lazy(() => import('@/pages/admin/AdminBlogPost'));
 
 // Admin Pages - Exam Question Bank
 const AdminExams = lazy(() => import('@/pages/admin/AdminExams'));
+const AdminExamActivity = lazy(() => import('@/pages/admin/AdminExamActivity'));
 const AdminReadingList = lazy(() => import('@/pages/admin/AdminReadingList'));
 const AdminBookings = lazy(() => import('@/pages/admin/AdminBookings'));
 const AdminSEO = lazy(() => import('@/pages/admin/AdminSEO'));
@@ -706,6 +707,11 @@ export const AdminRoutes = () => {
         <Route path="exams" element={
           <Suspense fallback={<LoadingFallback />}>
             <AdminExams />
+          </Suspense>
+        } />
+        <Route path="exam-activity" element={
+          <Suspense fallback={<LoadingFallback />}>
+            <AdminExamActivity />
           </Suspense>
         } />
         <Route path="reading-list" element={

@@ -20,6 +20,8 @@ export type Sitting = {
   /** When the clock runs out (ms since epoch), in exam mode. The end, not the time left, so a
    *  refresh neither pauses nor resets it. */
   endsAt: number | null;
+  /** The anonymous exam_sittings row, so a resumed sitting carries on the same row. */
+  sittingId?: string | null;
   savedAt: number;
 };
 
