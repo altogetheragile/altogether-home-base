@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { byPaper, isLive, since, type SittingRow } from './examActivity';
 
 const now = Date.parse('2026-12-11T15:00:00');
-const row = (over: Partial<SittingRow>): SittingRow => ({ id: 'x', exam_id: 'e', mode: 'exam', total: 60, answered: 0, started_at: '2026-12-11T14:00:00',
+const row = (over: Partial<SittingRow>): SittingRow => ({ id: 'x', exam_id: 'e', mode: 'exam', total: 60, answered: 0, correct: 0, started_at: '2026-12-11T14:00:00',
   last_seen_at: '2026-12-11T14:58:00', finished_at: null, score: null, passed: null, exams: { title: 'AgilePM3 Practitioner - Paper 3' }, ...over });
 
 describe('exam activity', () => {
