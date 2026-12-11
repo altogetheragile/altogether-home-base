@@ -485,7 +485,7 @@ const STATIC_PAGES = {
   },
   '/blog': {
     title: 'Blog - Altogether Agile',
-    description: 'Expert insights, practical tips, and thought leadership on agile methodologies, team dynamics, and organizational transformation.',
+    description: 'Expert insights, practical tips, and thought leadership on agile frameworks, team dynamics, and organisational transformation.',
   },
   '/exams': {
     title: 'AgilePM & Scrum Practice Exams - Altogether Agile',
