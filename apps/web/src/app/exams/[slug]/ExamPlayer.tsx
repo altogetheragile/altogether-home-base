@@ -11,6 +11,7 @@ import {
 import { colors as c } from '@/lib/brand';
 import { buildResultsPdf, resultsFileName, type PdfColours } from './resultsPdf';
 import { areaScores, isWeak } from './areaScores';
+import { clearSitting, inSavedOrder, loadSitting, saveSitting, secondsLeft, type Sitting } from './sitting';
 import registry from '@/lib/copy/exam.json';
 
 // The player's words, which the page reads from this site's copy and passes in. Falling back to
@@ -184,6 +185,15 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
   }, [exam.id, supabase]);
   const [remaining, setRemaining] = useState(0);
   const expiredRef = useRef(false);
+  /** When the exam-mode clock runs out. The clock counts down to this rather than ticking a number
+   *  down, so a refresh, a sleeping laptop or a background tab cannot stop it. */
+  const endsAtRef = useRef<number | null>(null);
+  const paperVersion = exam.version ?? '';
+  /** A sitting this browser kept from before a refresh, offered back on the start card. Read after
+   *  mount, because the server render has no browser storage. */
+  const [saved, setSaved] = useState<Sitting | null>(null);
+  const [resumeGone, setResumeGone] = useState(false);
+  useEffect(() => { setSaved(loadSitting(exam.id, paperVersion)); }, [exam.id, paperVersion]);
 
   const grouped = !!exam.scenario;
   const scenarioHtml = useMemo(() => renderMarkdown(exam.scenario), [exam.scenario]);
@@ -213,23 +223,26 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
   useEffect(() => {
     if (phase !== 'playing' || mode !== 'exam') return;
     const id = setInterval(() => {
-      setRemaining((prev) => {
-        if (prev <= 1) { clearInterval(id); if (!expiredRef.current) { expiredRef.current = true; setPhase('review'); } return 0; }
-        return prev - 1;
-      });
+      const left = endsAtRef.current === null ? 0 : secondsLeft(endsAtRef.current);
+      setRemaining(left);
+      if (left <= 0) { clearInterval(id); if (!expiredRef.current) { expiredRef.current = true; setPhase('review'); } }
     }, 1000);
     return () => clearInterval(id);
   }, [phase, mode]);
 
-  const start = useCallback(async (m: Mode) => {
-    setLoading(true);
+  const fetchRows = useCallback(async () => {
     const { data } = await supabase
       .from('questions')
       .select('id, area, question_number, part, item_type, part_instruction, part_rationale, question_text, option_a, option_b, option_c, option_d, option_e, option_f, option_g, option_h, correct_answer, reference, sort_order')
       .eq('exam_id', exam.id)
       .eq('status', 'published')
       .order('sort_order', { ascending: true, nullsFirst: false });
-    const raw = (data as Question[]) ?? [];
+    return (data as Question[]) ?? [];
+  }, [exam.id, supabase]);
+
+  const start = useCallback(async (m: Mode) => {
+    setLoading(true);
+    const raw = await fetchRows();
     // The order the questions were WRITTEN in, unless somebody asks for them to be jumbled.
     //
     // This used to shuffle every time, and there was no way to stop it - which is wrong for the job
@@ -252,9 +265,47 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
     limited.forEach((_, i) => (init[i] = { selected: [], flagged: false }));
     setQuestions(limited); setAnswers(init); setCurrentIdx(0); setMode(m);
     setPracticeRevealed(false); setScenarioTab('question'); expiredRef.current = false;
-    if (m === 'exam') setRemaining((exam.duration_minutes || 40) * 60);
+    const secs = (exam.duration_minutes || 40) * 60;
+    endsAtRef.current = m === 'exam' ? Date.now() + secs * 1000 : null;
+    if (m === 'exam') setRemaining(secs);
+    setSaved(null); setResumeGone(false);
     setPhase('playing'); setLoading(false);
-  }, [exam, supabase, mayReorder, reorder]);
+  }, [exam, fetchRows, mayReorder, reorder]);
+
+  /** Picks the kept sitting back up: the same questions in the same order, the answers and flags,
+   *  the question they were on, and the clock where it would be had they never left. */
+  const resume = useCallback(async () => {
+    if (!saved) return;
+    setLoading(true);
+    const rows = inSavedOrder(await fetchRows(), saved.ids);
+    setLoading(false);
+    if (!rows) { clearSitting(exam.id); setSaved(null); setResumeGone(true); return; }
+    const restored: Record<number, Answer> = {};
+    rows.forEach((_, i) => (restored[i] = saved.answers[i] ?? { selected: [], flagged: false }));
+    setQuestions(rows); setAnswers(restored); setMode(saved.mode);
+    setCurrentIdx(Math.min(Math.max(saved.currentIdx, 0), rows.length - 1));
+    setPracticeRevealed(false); setScenarioTab('question'); setSaved(null);
+    endsAtRef.current = saved.mode === 'exam' ? saved.endsAt : null;
+    const left = saved.mode === 'exam' && saved.endsAt !== null ? secondsLeft(saved.endsAt) : 0;
+    // Time ran out while they were away: mark it, as the clock would have on screen.
+    if (saved.mode === 'exam' && left <= 0) { expiredRef.current = true; setPhase('review'); return; }
+    expiredRef.current = false; setRemaining(left); setPhase('playing');
+  }, [saved, fetchRows, exam.id]);
+
+  // Kept as it goes, so a refresh loses nothing; cleared once the paper is marked.
+  useEffect(() => {
+    if (phase === 'playing' && questions.length) {
+      saveSitting(exam.id, { version: paperVersion, mode, ids: questions.map((qq) => qq.id), answers, currentIdx, endsAt: mode === 'exam' ? endsAtRef.current : null });
+    } else if (phase === 'review') clearSitting(exam.id);
+  }, [phase, questions, answers, currentIdx, mode, exam.id, paperVersion]);
+
+  // The browser's own "Leave site?" check while a paper is open. Browsers show their own wording.
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [phase]);
 
   const q = questions[currentIdx];
   const answer = answers[currentIdx];
@@ -382,6 +433,23 @@ export function ExamPlayer({ exam, siblings = [], words, siteName = '' }: { exam
               </span>
             </label>
           )}
+          {resumeGone && <p data-resume-gone style={{ fontSize: 13, color: c.body, background: c.skyTeal, borderRadius: 10, padding: '10px 14px', margin: '0 0 16px' }}>{w['start.resumeGone']}</p>}
+          {saved && (() => {
+            const done = Object.values(saved.answers).filter((a) => a?.selected?.length).length;
+            const left = saved.mode === 'exam' && saved.endsAt !== null ? secondsLeft(saved.endsAt) : 0;
+            const time = `${Math.floor(left / 3600)}:${String(Math.floor((left % 3600) / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+            const line = saved.mode === 'practice' ? w['start.resumePractice'] : left > 0 ? w['start.resumeExam'] : w['start.resumeTimeUp'];
+            return (
+              <div data-resume style={{ border: `2px solid ${c.orange}`, borderRadius: 12, padding: '16px 18px', marginBottom: 20 }}>
+                <p style={{ margin: 0, fontSize: 15, fontWeight: 800, color: c.deepTeal }}>{w['start.resumeTitle']}</p>
+                <p style={{ margin: '4px 0 12px', fontSize: 13, color: c.body, lineHeight: 1.5 }}>{fill(line, { answered: done, total: saved.ids.length, time })}</p>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <button onClick={resume} disabled={loading} style={{ padding: '10px 20px', borderRadius: 8, border: 'none', background: c.orange, color: c.deepTeal, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>{w['start.resume']}</button>
+                  <button onClick={() => { clearSitting(exam.id); setSaved(null); }} style={{ padding: '10px 20px', borderRadius: 8, border: `2px solid ${c.deepTeal}`, background: c.white, color: c.deepTeal, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>{w['start.startAgain']}</button>
+                </div>
+              </div>
+            );
+          })()}
           <div style={{ display: 'flex', gap: 12 }}>
             <button onClick={() => start('exam')} disabled={loading} style={{ flex: 1, padding: '14px 20px', borderRadius: 10, border: 'none', background: c.orange, color: c.deepTeal, fontWeight: 700, fontSize: 15, cursor: 'pointer' }}><Timer size={16} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 6 }} /> {w['start.examMode']}</button>
             <button onClick={() => start('practice')} disabled={loading} style={{ flex: 1, padding: '14px 20px', borderRadius: 10, border: `2px solid ${c.deepTeal}`, background: c.white, color: c.deepTeal, fontWeight: 700, fontSize: 15, cursor: 'pointer' }}><BookOpen size={16} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 6 }} /> {w['start.practiceMode']}</button>

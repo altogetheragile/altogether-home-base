@@ -70,7 +70,7 @@ async function paperOrder(opts: { shuffled?: boolean; exam?: Record<string, unkn
 
 const WRITTEN = BANK.map((q) => q.question_text);
 
-beforeEach(() => { cleanup(); bankSize.current = 12; });
+beforeEach(() => { cleanup(); bankSize.current = 12; localStorage.clear(); });
 
 describe('the question order is a choice', () => {
   it('gives everybody the same paper unless somebody asks otherwise', async () => {
@@ -390,5 +390,48 @@ describe('a paper says which syllabus area each question is from', () => {
     expect(rows[0].textContent).toContain('0 / 8');
     expect(rows[1].textContent).toContain('0 / 4');
     expect(rows.every((li) => li.hasAttribute('data-weak')), 'an unanswered area was not flagged to revise').toBe(true);
+  });
+});
+
+describe('a sitting survives a refresh', () => {
+  // Al, December 2026: "If a learner accidentally refreshes the screen during an exam can they
+  // retain their progress?" They could not. A remount is what a refresh looks like to the player.
+  it('offers the sitting back with its answers, flags, place and clock', async () => {
+    render(<ExamPlayer exam={exam({ shuffle: false })} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /exam mode/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /exam mode/i }));
+    await screen.findByText('Question 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Answer C' }));
+    fireEvent.click(screen.getByRole('button', { name: /^next$/i }));
+    await screen.findByText('Question 2');
+
+    cleanup();
+    render(<ExamPlayer exam={exam({ shuffle: false })} />);
+    const card = await waitFor(() => { const el = document.querySelector('[data-resume]'); expect(el, 'no resume offered after a refresh').toBeTruthy(); return el!; });
+    expect(card.textContent).toContain('1 of 12 answered');
+    fireEvent.click(screen.getByRole('button', { name: /^resume$/i }));
+    await screen.findByText('Question 2');
+    fireEvent.click(screen.getByRole('button', { name: /^prev$/i }));
+    await screen.findByText('Question 1');
+    expect(screen.getByRole('button', { name: 'Answer C' }).getAttribute('aria-pressed'), 'the answer was lost').toBe('true');
+  });
+
+  it('takes a sitting whose time ran out while away straight to the marks', async () => {
+    localStorage.setItem('aa-exam-sitting:e1', JSON.stringify({ v: 1, version: '', mode: 'exam', ids: BANK.map((q) => q.id),
+      answers: { 0: { selected: ['A'], flagged: false } }, currentIdx: 0, endsAt: Date.now() - 1000, savedAt: Date.now() - 5000 }));
+    render(<ExamPlayer exam={exam({ shuffle: false })} />);
+    await waitFor(() => expect(document.querySelector('[data-resume]')?.textContent).toMatch(/time ran out/i));
+    fireEvent.click(screen.getByRole('button', { name: /^resume$/i }));
+    await waitFor(() => expect(document.querySelector('[data-area-scores]'), 'it did not go to the marks').toBeTruthy());
+    expect(localStorage.getItem('aa-exam-sitting:e1'), 'a marked sitting was still kept').toBeNull();
+  });
+
+  it('can be thrown away instead', async () => {
+    localStorage.setItem('aa-exam-sitting:e1', JSON.stringify({ v: 1, version: '', mode: 'practice', ids: ['q1'], answers: {}, currentIdx: 0, endsAt: null, savedAt: Date.now() }));
+    render(<ExamPlayer exam={exam()} />);
+    await waitFor(() => expect(document.querySelector('[data-resume]')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /start again/i }));
+    expect(document.querySelector('[data-resume]')).toBeNull();
+    expect(localStorage.getItem('aa-exam-sitting:e1')).toBeNull();
   });
 });
