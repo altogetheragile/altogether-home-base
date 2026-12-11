@@ -88,6 +88,11 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         .blog-html-body a { color:${c.midTeal}; font-weight:600; text-decoration:underline; }
         .blog-html-body ul, .blog-html-body ol { color:${c.body}; font-size:16px; line-height:1.8; padding-left:24px; margin-bottom:16px; }
         .blog-html-body li { margin-bottom:4px; }
+        /* The app's CSS reset removes list markers, so a list read as loose indented lines (Al, December 2026). */
+        .blog-html-body ul { list-style:disc; }
+        .blog-html-body ol { list-style:decimal; }
+        .blog-html-body ul ul { list-style:circle; }
+        .blog-html-body li::marker { color:${c.orange}; }
         .blog-html-body blockquote { border-left:3px solid ${c.orange}; padding-left:16px; margin:24px 0; color:${c.heroTeal}; font-style:italic; }
         .blog-html-body code { background:${c.skyTeal}; padding:2px 6px; border-radius:4px; font-size:14px; }
         .blog-html-body img { max-width:100%; border-radius:10px; margin:16px 0; }
