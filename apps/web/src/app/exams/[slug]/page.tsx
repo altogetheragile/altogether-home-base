@@ -109,7 +109,7 @@ export default async function ExamDetailPage({
     'start.minutes': t('exam.start.minutes'), 'start.shuffle': t('exam.start.shuffle'),
     'start.shuffleHint': t('exam.start.shuffleHint'), 'start.examMode': t('exam.start.examMode'),
     'start.practiceMode': t('exam.start.practiceMode'), 'start.modesHint': t('exam.start.modesHint'),
-    'start.version': t('exam.start.version'),
+    'start.version': t('exam.start.version'), 'start.resumeTitle': t('exam.start.resumeTitle'), 'start.resumeExam': t('exam.start.resumeExam'), 'start.resumeTimeUp': t('exam.start.resumeTimeUp'), 'start.resumePractice': t('exam.start.resumePractice'), 'start.resume': t('exam.start.resume'), 'start.startAgain': t('exam.start.startAgain'), 'start.resumeGone': t('exam.start.resumeGone'),
     'others.one': t('exam.others.one'), 'others.many': t('exam.others.many'), 'others.questions': t('exam.others.questions'),
     'play.loading': t('exam.play.loading'), 'play.question': t('exam.play.question'),
     'play.answered': t('exam.play.answered'), 'play.flagged': t('exam.play.flagged'),

@@ -52,6 +52,41 @@
       "label": "Modes explanation",
       "hint": "Under the two buttons"
     },
+    "exam.start.resumeTitle": {
+      "value": "Pick Up Where You Left Off",
+      "label": "Resume: heading",
+      "hint": "On the start card when this browser kept a sitting of this paper, after a refresh or a closed tab"
+    },
+    "exam.start.resumeExam": {
+      "value": "Exam mode · {answered} of {total} answered · {time} left on the clock",
+      "label": "Resume: exam line",
+      "hint": "Under the resume heading. {answered}, {total} and {time} (h:mm:ss) are filled in. The clock keeps running while they are away"
+    },
+    "exam.start.resumeTimeUp": {
+      "value": "Exam mode · {answered} of {total} answered · the time ran out while you were away, so resuming takes you to your marks",
+      "label": "Resume: time up line",
+      "hint": "Under the resume heading when the clock ran out while they were away. {answered} and {total} are filled in"
+    },
+    "exam.start.resumePractice": {
+      "value": "Practice mode · {answered} of {total} answered",
+      "label": "Resume: practice line",
+      "hint": "Under the resume heading for a practice sitting. {answered} and {total} are filled in"
+    },
+    "exam.start.resume": {
+      "value": "Resume",
+      "label": "Resume button",
+      "hint": "Picks the kept sitting back up"
+    },
+    "exam.start.startAgain": {
+      "value": "Start again",
+      "label": "Start again button",
+      "hint": "Beside Resume. Throws the kept sitting away"
+    },
+    "exam.start.resumeGone": {
+      "value": "This paper has changed since you started it, so your earlier sitting could not be picked up. Please start again.",
+      "label": "Resume: paper changed",
+      "hint": "On the start card when a kept sitting no longer matches the paper"
+    },
     "exam.start.version": {
       "value": "Version {version} · {date}",
       "label": "Paper version",
