@@ -11,7 +11,7 @@
       "path": "show_blog"
     },
     "blog.meta.description": {
-      "value": "Expert insights, practical tips, and thought leadership on agile methodologies, team dynamics, and organizational transformation.",
+      "value": "Expert insights, practical tips, and thought leadership on agile frameworks, team dynamics, and organisational transformation.",
       "label": "Search description",
       "hint": "The sentence Google shows under the page title in search results. Around 150 to 160 characters; longer is cut off mid-word."
     },
