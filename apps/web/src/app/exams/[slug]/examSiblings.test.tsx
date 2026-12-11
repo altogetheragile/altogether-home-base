@@ -27,6 +27,7 @@ vi.mock('@/lib/supabase/client', () => ({
       insert: vi.fn(),
     }),
     auth: { getUser: () => Promise.resolve({ data: { user: null } }) },
+    rpc: () => Promise.resolve({ data: null }),
   }),
 }));
 

@@ -16,3 +16,7 @@ verify_jwt = false
 # honeypot, spam check and per-IP / per-email limits (see _shared/bookingGuards.ts).
 [functions.booking-create]
 verify_jwt = false
+
+[functions.exam-activity-digest]
+# Called by pg_cron with no user. It can only send one summary a day, so it needs no caller secret.
+verify_jwt = false
