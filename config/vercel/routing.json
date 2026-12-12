@@ -622,6 +622,16 @@
       "source": "/exams/c031d99d-8e0a-4fe5-ae71-501c5df53372",
       "destination": "/exams/professional-scrum-master",
       "statusCode": 301
+    },
+    {
+      "source": "/10",
+      "destination": "/",
+      "statusCode": 301
+    },
+    {
+      "source": "/10/",
+      "destination": "/",
+      "statusCode": 301
     }
   ],
   "rewrites": [
