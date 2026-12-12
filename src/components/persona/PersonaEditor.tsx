@@ -26,6 +26,7 @@ import { ToolBar } from '@/components/tools/ToolBar';
 import { useExample } from '@/components/tools/useExample';
 import { confirmReplace } from '@/utils/confirmDiscard';
 import { colors } from '@/theme/colors';
+import { signInFirst } from '@/lib/auth/signInFirst';
 
 const STORAGE_KEY = 'persona.v1';
 
@@ -134,8 +135,7 @@ export function PersonaEditor({ initialData, artifactId, projectId }: PersonaEdi
 
   const handleSaveToProject = () => {
     if (!user) {
-      toast.error('Please sign in to save to an initiative');
-      navigate('/auth');
+      signInFirst(navigate);
       return;
     }
     setSaveDialogOpen(true);

@@ -23,6 +23,9 @@ import {
 import { toolForStep, prettySlug } from '@/config/pathTools';
 import { colors } from '@/theme/colors';
 import { ToolBar } from '@/components/tools/ToolBar';
+import { signInFirst, peekStash, clearStash, SAVE_REASON, COACH_REASON } from '@/lib/auth/signInFirst';
+
+const STASH_KEY = 'coaching-studio';
 
 const TEAL = colors.deepTeal;
 const ORANGE = colors.orange;
@@ -49,14 +52,21 @@ interface CoachingStudioEditorProps {
 
 export function CoachingStudioEditor({ initialData, artifactId, projectId }: CoachingStudioEditorProps = {}) {
   const isArtifact = Boolean(artifactId && projectId);
-  const [session, setSession] = useState<CoachingSession>(() =>
-    initialData ? parseCoachingSession(initialData) ?? emptyCoachingSession() : emptyCoachingSession(),
-  );
+  // Coaching Studio keeps no draft, so work put aside before signing in comes back from the stash.
+  const [session, setSession] = useState<CoachingSession>(() => {
+    if (initialData) return parseCoachingSession(initialData) ?? emptyCoachingSession();
+    const stashed = peekStash<CoachingSession>(STASH_KEY);
+    return (stashed && parseCoachingSession(stashed)) || emptyCoachingSession();
+  });
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [harvesting, setHarvesting] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
-  const [started, setStarted] = useState<boolean>(() => (initialData ? (parseCoachingSession(initialData)?.transcript.length ?? 0) > 0 : false));
+  const [started, setStarted] = useState<boolean>(() => {
+    const from = initialData ?? peekStash<CoachingSession>(STASH_KEY);
+    return from ? (parseCoachingSession(from)?.transcript.length ?? 0) > 0 : false;
+  });
+  useEffect(() => clearStash(STASH_KEY), []);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -117,6 +127,12 @@ export function CoachingStudioEditor({ initialData, artifactId, projectId }: Coa
   };
 
   const begin = () => {
+    // The coach runs on an AI service that needs an account. Signed out, it used to fail with
+    // "The coach is unavailable right now", which was not true and told them nothing.
+    if (!user) {
+      signInFirst(navigate, COACH_REASON, { key: STASH_KEY, data: session });
+      return;
+    }
     setStarted(true);
     callCoach([]);
   };
@@ -260,8 +276,7 @@ export function CoachingStudioEditor({ initialData, artifactId, projectId }: Coa
 
   const handleSaveToProject = () => {
     if (!user) {
-      toast.error('Please sign in to save to an initiative');
-      navigate('/auth');
+      signInFirst(navigate, SAVE_REASON, { key: STASH_KEY, data: session });
       return;
     }
     setSaveDialogOpen(true);
@@ -309,9 +324,14 @@ export function CoachingStudioEditor({ initialData, artifactId, projectId }: Coa
         <Input value={session.topic} onChange={(e) => setSession((s) => ({ ...s, topic: e.target.value }))} placeholder="A decision, a stuck conversation, a goal you are circling" className="mt-1" disabled={started} />
       </div>
 
+      {!started && !user && (
+        <p className="text-sm text-muted-foreground" data-testid="coach-needs-account">
+          The coach needs a free account. Sign in or create one, and you come straight back here with your topic kept.
+        </p>
+      )}
       {!started ? (
         <Button onClick={begin} className="text-white" style={{ backgroundColor: TEAL }}>
-          <Sparkles className="mr-1.5 h-4 w-4" /> Start the conversation
+          <Sparkles className="mr-1.5 h-4 w-4" /> {user ? 'Start the conversation' : 'Sign in to start'}
         </Button>
       ) : (
         <div className="rounded-lg border border-border bg-white">

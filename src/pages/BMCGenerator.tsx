@@ -18,6 +18,7 @@ import { SaveToProjectDialog } from '@/components/projects/SaveToProjectDialog';
 import BusinessModelCanvas, { BusinessModelCanvasRef } from '@/components/bmc/BusinessModelCanvas';
 import BMCExportDialog from '@/components/bmc/BMCExportDialog';
 import { CoachedBMCEditor } from '@/components/bmc/CoachedBMCEditor';
+import { signInFirst } from '@/lib/auth/signInFirst';
 
 interface BMCData {
   keyPartners: string[];
@@ -146,8 +147,7 @@ const BMCGenerator = () => {
 
   const handleSaveToProject = () => {
     if (!user) {
-      toast.error('Please sign in to save to an initiative');
-      navigate('/auth');
+      signInFirst(navigate);
       return;
     }
     setSaveDialogOpen(true);

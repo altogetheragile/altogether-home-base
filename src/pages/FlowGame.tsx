@@ -18,6 +18,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
+import { signInFirst, GAME_REASON } from '@/lib/auth/signInFirst';
 
 // Auto-save the in-progress game to the browser so an accidental refresh never
 // loses it. Kept separate from the named Supabase saves; the draft is just the
@@ -122,8 +123,7 @@ export default function FlowGame() {
 
   const requestSave = () => {
     if (!user) {
-      toast.info('Sign in to save your game');
-      navigate('/auth');
+      signInFirst(navigate, GAME_REASON);
       return;
     }
     setSaveDialogOpen(true);

@@ -28,6 +28,7 @@ import { toFreeMind, toOpml, toMarkdown, toJson, downloadText, fileStem } from '
 import { exportCanvas, downloadFile } from '@/utils/canvas/canvasExporter';
 import { ToolBar } from '@/components/tools/ToolBar';
 import { useExample } from '@/components/tools/useExample';
+import { signInFirst, AI_REASON } from '@/lib/auth/signInFirst';
 
 const STORAGE_KEY = 'impactMap.v1';
 
@@ -164,8 +165,7 @@ export function ImpactMapEditor({ initialData, artifactId, projectId }: ImpactMa
 
   const handleSaveToProject = () => {
     if (!user) {
-      toast.error('Please sign in to save to an initiative');
-      navigate('/auth');
+      signInFirst(navigate);
       return;
     }
     setSaveDialogOpen(true);
@@ -232,8 +232,7 @@ export function ImpactMapEditor({ initialData, artifactId, projectId }: ImpactMa
     apply: (labels: string[]) => void,
   ) => {
     if (!user) {
-      toast.error('Please sign in to use AI suggestions');
-      navigate('/auth');
+      signInFirst(navigate, AI_REASON);
       return;
     }
     setAiBusy(busyKey);

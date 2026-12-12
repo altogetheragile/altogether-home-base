@@ -48,6 +48,7 @@ import { sendToBacklog, sentMessage, sourceLabel, type PbiToSend } from '@/lib/b
 import { STORY_MAP_SEED_KEY } from '@/lib/journeyMap/seedStoryMap';
 import { ToolBar } from '@/components/tools/ToolBar';
 import { useExample } from '@/components/tools/useExample';
+import { signInFirst } from '@/lib/auth/signInFirst';
 
 /** A slice's cells sit straight in the map's grid, so the slice itself is only a grouping. */
 const SliceRow = ({ children }: { children: React.ReactNode }) => <>{children}</>;
@@ -217,8 +218,7 @@ export function StoryMapEditor({ initialData, artifactId, projectId }: StoryMapE
 
   const handleSaveToProject = () => {
     if (!user) {
-      toast.error('Please sign in to save to an initiative');
-      navigate('/auth');
+      signInFirst(navigate);
       return;
     }
     setSaveDialogOpen(true);

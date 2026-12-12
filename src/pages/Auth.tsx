@@ -19,6 +19,8 @@ import { cleanupAuthState } from "@/utils/authCleanup";
 import type { Factor } from "@supabase/auth-js";
 import type { MfaAuthError } from "@/types/supabaseMfa";
 import { useCompanyName } from '@/hooks/useCompanyName';
+import { Helmet } from 'react-helmet-async';
+import { readSignInReason, clearSignInReason } from '@/lib/auth/signInFirst';
 
 const Auth = () => {
   const companyName = useCompanyName();
@@ -30,6 +32,10 @@ const Auth = () => {
   // on screen; a toast that faded was the only sign anything had happened.
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
+  // Why a tool sent them here, if one did (src/lib/auth/signInFirst.ts). Shown above the form until
+  // they leave, and it opens on Sign Up: most people a tool sends here do not have an account yet.
+  const [reason] = useState(() => readSignInReason());
+  useEffect(() => () => clearSignInReason(), []);
 
   // MFA state
   const [mfaRequired, setMfaRequired] = useState(false);
@@ -45,6 +51,7 @@ const Auth = () => {
   // Helper to navigate after successful auth
   const navigateAfterAuth = () => {
     const returnTo = sessionStorage.getItem('auth:returnTo');
+    clearSignInReason();
     if (returnTo) {
       sessionStorage.removeItem('auth:returnTo');
       navigate(returnTo);
@@ -362,11 +369,20 @@ useEffect(() => {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
+      <Helmet>
+        <title>{`Sign In or Create an Account - ${companyName}`}</title>
+        <meta name="robots" content="noindex" />
+      </Helmet>
       <Navigation />
-      
+
       <div id="main-content" className="flex-1 flex items-center justify-center py-12">
         <div className="w-full max-w-md">
-          <Tabs defaultValue="signin" className="space-y-6">
+          {reason && (
+            <div role="status" data-testid="sign-in-reason" className="mb-6 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm text-foreground">
+              {reason}
+            </div>
+          )}
+          <Tabs defaultValue={reason ? 'signup' : 'signin'} className="space-y-6">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="signin">Sign In</TabsTrigger>
               <TabsTrigger value="signup">Sign Up</TabsTrigger>
@@ -377,7 +393,7 @@ useEffect(() => {
                 <CardHeader>
                   <CardTitle>Welcome Back</CardTitle>
                   <CardDescription>
-                    Sign in to your {companyName} account to access your courses and events.
+                    Sign in to get back to your Initiatives and the work you have saved.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -389,6 +405,7 @@ useEffect(() => {
                           <Input
                             id="email"
                             type="email"
+                            autoComplete="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             required
@@ -400,6 +417,7 @@ useEffect(() => {
                           <Input
                             id="password"
                             type="password"
+                            autoComplete="current-password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             required
@@ -456,10 +474,18 @@ useEffect(() => {
             <TabsContent value="signup">
               <Card>
                 <CardHeader>
-                  <CardTitle>Create Account</CardTitle>
+                  <CardTitle>Create a Free Account</CardTitle>
                   <CardDescription>
-                    Join {companyName} to register for events and access exclusive content.
+                    An account keeps the work you do in the tools. With one you can:
                   </CardDescription>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground" data-testid="account-benefits">
+                    <li>save your canvases, maps, personas and backlogs into Initiatives, linked together</li>
+                    <li>talk things through with the AI coach in Coaching Studio and in each tool</li>
+                    <li>save Flow Game sessions and come back to them</li>
+                  </ul>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    You do not need an account to browse, take the practice exams or ask about a course.
+                  </p>
                 </CardHeader>
                 <CardContent>
                   {sentTo ? (
@@ -489,6 +515,7 @@ useEffect(() => {
                       <Input
                         id="fullName"
                         type="text"
+                        autoComplete="name"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         required
@@ -500,6 +527,7 @@ useEffect(() => {
                       <Input
                         id="email-signup"
                         type="email"
+                        autoComplete="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         required
@@ -514,9 +542,12 @@ useEffect(() => {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
-                        minLength={6}
+                        minLength={8}
+                        autoComplete="new-password"
+                        aria-describedby="password-signup-hint"
                         data-testid="password-signup-input"
                       />
+                      <p id="password-signup-hint" className="text-xs text-muted-foreground">At least 8 characters.</p>
                     </div>
                     <Button 
                       type="submit" 
@@ -524,8 +555,12 @@ useEffect(() => {
                       disabled={loading}
                       data-testid="signup-submit-button"
                     >
-                      {loading ? "Creating account..." : "Sign Up"}
+                      {loading ? "Creating account..." : "Create Account"}
                     </Button>
+                    <p className="text-xs text-muted-foreground" data-testid="signup-privacy">
+                      The <AppLink to="/privacy" className="underline hover:text-primary">Privacy Notice</AppLink> explains what is kept and why.
+                      See also the <AppLink to="/terms" className="underline hover:text-primary">Terms and Conditions</AppLink>.
+                    </p>
                   </form>
                   )}
                 </CardContent>
