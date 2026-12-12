@@ -2,7 +2,7 @@ import { Helmet } from 'react-helmet-async';
 import { AppLink } from '@/components/AppLink';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
-import { colors as p } from '@/theme/colors';
+import { colors as p, fonts } from '@/theme/colors';
 import { useCompanyName } from '@/hooks/useCompanyName';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 
@@ -28,7 +28,7 @@ export function usePublishesLegal(): boolean {
 export function UnpublishedLegal({ title }: { title: string }) {
   const companyName = useCompanyName();
   return (
-    <div style={{ fontFamily: "'Segoe UI', system-ui, sans-serif", background: '#FFFFFF', minHeight: '100vh' }}>
+    <div style={{ fontFamily: fonts.sans, background: '#FFFFFF', minHeight: '100vh' }}>
       <Helmet>
         <title>{`${title} - ${companyName}`}</title>
         <meta name="robots" content="noindex, nofollow" />

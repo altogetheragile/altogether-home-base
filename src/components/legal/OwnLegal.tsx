@@ -2,7 +2,7 @@ import { Helmet } from 'react-helmet-async';
 import ReactMarkdown from 'react-markdown';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
-import { colors as p } from '@/theme/colors';
+import { colors as p, fonts } from '@/theme/colors';
 import { useCompanyName } from '@/hooks/useCompanyName';
 import { SITE_URL } from '@/config/featureFlags';
 import type { LegalPage } from './legalText';
@@ -23,14 +23,14 @@ const para = { color: p.body, fontSize: 15, lineHeight: 1.75, marginBottom: 16 }
 export function OwnLegal({ page, title, text }: { page: LegalPage; title: string; text: string }) {
   const companyName = useCompanyName();
   return (
-    <div style={{ fontFamily: "'Segoe UI', system-ui, sans-serif", background: '#FFFFFF', minHeight: '100vh' }}>
+    <div style={{ fontFamily: fonts.sans, background: '#FFFFFF', minHeight: '100vh' }}>
       <Helmet>
         <title>{`${title} - ${companyName}`}</title>
         <link rel="canonical" href={`${SITE_URL}/${page}`} />
       </Helmet>
       <Navigation />
       <div style={{ maxWidth: 800, margin: '0 auto', padding: '64px 24px' }}>
-        <h1 style={{ color: p.deepTeal, fontSize: 32, fontWeight: 800, marginBottom: 24 }}>{title}</h1>
+        <h1 style={{ color: p.deepTeal, fontFamily: fonts.serif, fontSize: 36, fontWeight: 400, marginBottom: 24 }}>{title}</h1>
         {/* No raw HTML: what is written here is shown as text, so a pasted document cannot carry a
             script or a form onto the site. */}
         <ReactMarkdown

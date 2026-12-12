@@ -39,7 +39,7 @@ export function GameIntro({ onStart, workflow, onSetWorkflow, canResume, onOpenS
     // scroll. The two info boxes go side by side to keep it short vertically.
     <div className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-4xl flex-col items-center justify-center gap-6 px-4 py-8 text-center">
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold text-foreground md:text-4xl">Kanban Flow Simulation</h1>
+        <h1 className="aa-heading text-3xl md:text-5xl">Kanban Flow Simulation</h1>
         <p className="mx-auto max-w-2xl text-muted-foreground">
           Experience why limiting work-in-progress improves flow. You'll play two rounds
           managing a Kanban board - first without constraints, then with WIP limits you choose.
@@ -48,7 +48,7 @@ export function GameIntro({ onStart, workflow, onSetWorkflow, canResume, onOpenS
 
       <div className="grid w-full items-start gap-4 text-left sm:grid-cols-[3fr_2fr]">
         <div className="rounded-lg bg-muted/50 p-5 space-y-2">
-          <h2 className="text-lg font-semibold">How it works</h2>
+          <h2 className="aa-heading text-xl">How It Works</h2>
           <ul className="space-y-1.5 text-sm text-muted-foreground">
             <li><strong>20 work items</strong> flow through {stageList(stageNames)}.</li>
             <li><strong>{teamSize} {teamSize === 1 ? 'worker' : 'workers'}</strong> - each specialises in one column (full effectiveness) but can work anywhere (at 60%).</li>
@@ -59,7 +59,7 @@ export function GameIntro({ onStart, workflow, onSetWorkflow, canResume, onOpenS
         </div>
 
         <div className="rounded-lg bg-muted/50 p-5 space-y-2">
-          <h2 className="text-lg font-semibold">Your goal</h2>
+          <h2 className="aa-heading text-xl">Your Goal</h2>
           <p className="text-sm text-muted-foreground">
             Get as many items to Done as possible with the shortest cycle times.
             After both rounds, you'll see Little's Law in action with your own numbers.

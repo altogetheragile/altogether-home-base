@@ -13,7 +13,7 @@ import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import { RecommendationsSection } from '@/components/recommendations/RecommendationsSection';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
-import { colors as p } from '@/theme/colors';
+import { colors as p, fonts } from '@/theme/colors';
 
 // ─── Mobile detection hook ──────────────────────────────────────────────────
 const useIsMobile = () => {
@@ -158,7 +158,7 @@ const Technique: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div style={{ fontFamily: "'Segoe UI', system-ui, sans-serif", background: p.white, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ fontFamily: fonts.sans, background: p.white, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ color: p.muted, fontSize: 16 }}>Loading...</div>
       </div>
     );
@@ -166,7 +166,7 @@ const Technique: React.FC = () => {
 
   if (error || !item) {
     return (
-      <div style={{ fontFamily: "'Segoe UI', system-ui, sans-serif", background: p.white, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ fontFamily: fonts.sans, background: p.white, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ textAlign: 'center' }}>
           <div style={{ color: p.deepTeal, fontSize: 24, fontWeight: 800, marginBottom: 8 }}>Technique not found</div>
           <p style={{ color: p.muted, fontSize: 15, marginBottom: 24 }}>The technique you're looking for doesn't exist.</p>
@@ -198,7 +198,7 @@ const Technique: React.FC = () => {
   const sortedSteps = (steps || []).slice().sort((a, b) => a.position - b.position);
 
   return (
-    <div style={{ fontFamily: "'Segoe UI', system-ui, sans-serif", background: p.white }}>
+    <div style={{ fontFamily: fonts.sans, background: p.white }}>
       <Helmet>
         <title>{item.name} - Knowledge Base</title>
         <meta name="description" content={item.description || `Learn about ${item.name} - a practical agile technique from the Altogether Agile knowledge base.`} />

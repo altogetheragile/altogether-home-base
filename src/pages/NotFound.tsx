@@ -4,7 +4,7 @@ import { AppLink } from '@/components/AppLink';
 import { Helmet } from 'react-helmet-async';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
-import { colors as p } from '@/theme/colors';
+import { colors as p, fonts } from '@/theme/colors';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 
 
@@ -18,7 +18,7 @@ const NotFound: React.FC = () => {
   useEffect(() => {}, [location.pathname]);
 
   return (
-    <div style={{ fontFamily: "'Segoe UI', system-ui, sans-serif", background: '#FFFFFF' }}>
+    <div style={{ fontFamily: fonts.sans, background: '#FFFFFF' }}>
       <Helmet>
         <title>{`Page Not Found - ${companyName}`}</title>
         <meta name="robots" content="noindex, nofollow" />
@@ -30,7 +30,7 @@ const NotFound: React.FC = () => {
       <div style={{ minHeight: 'calc(100vh - 64px - 200px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '64px 20px', background: p.paleTeal }}>
         <div style={{ textAlign: 'center', maxWidth: 480 }}>
           <div style={{ color: p.orange, fontWeight: 800, fontSize: 96, lineHeight: 1, marginBottom: 16 }}>404</div>
-          <h1 style={{ color: p.deepTeal, fontWeight: 700, fontSize: 28, marginBottom: 12 }}>Page not found</h1>
+          <h1 style={{ color: p.deepTeal, fontFamily: fonts.serif, fontWeight: 400, fontSize: 36, marginBottom: 12 }}>Page Not Found</h1>
           <p style={{ color: p.body, fontSize: 15, lineHeight: 1.7, marginBottom: 32 }}>
             The page you're looking for doesn't exist or has been moved. Let's get you back on track.
           </p>

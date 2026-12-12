@@ -13,6 +13,7 @@ import { getCopy } from '@/lib/copy';
 import { getSiteSettings } from '@/lib/site-settings';
 import { ctaHref } from '@/lib/cta';
 import { Editable } from '@/components/edit/Editable';
+import { syllabusHeadings } from '@/lib/syllabus';
 
 /** What a course says about itself when nobody has written a description: its short one, or its
  *  name. It said "Agile training course: <name>." on every site, whatever that site taught. */
@@ -46,7 +47,7 @@ function upcomingEvents(course: EventTemplate, now: number): ScheduledEvent[] {
 
 function renderDescription(text: string | null): string {
   if (!text) return '';
-  const html = /<[a-z][\s\S]*>/i.test(text) ? text : String(marked.parse(text, { async: false }));
+  const html = /<[a-z][\s\S]*>/i.test(text) ? text : String(marked.parse(syllabusHeadings(text), { async: false }));
   return html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
 }
 
@@ -110,6 +111,9 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
         .cd-meta-strip { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
         .cd-md h2 { font-family: ${fonts.serif}; color: ${p.deepTeal}; font-size: 22px; font-weight: 400; margin: 28px 0 12px; }
         .cd-md h3 { color: ${p.deepTeal}; font-size: 18px; font-weight: 700; margin: 24px 0 8px; }
+        .cd-md h3 + h4 { margin-top: 8px; }
+        .cd-md h4 { color: ${p.deepTeal}; font-size: 16px; font-weight: 700; margin: 18px 0 4px; }
+        .cd-md h4 + p { margin-top: 0; }
         .cd-md p { margin: 0 0 16px; }
         .cd-md ul, .cd-md ol { padding-left: 24px; margin: 0 0 16px; }
         .cd-md li { margin-bottom: 6px; }
@@ -126,13 +130,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
           {/* By whatever this site calls the catalogue in its menu. It said "All Events" while the
               menu might say Courses, Training or anything else. */}
           <Link href="/events" style={{ color: p.lightTeal, fontSize: 14, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 20 }}>← {await pageName('events', 'All Events')}</Link>
-          {tags.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-              {tags.map((tag, i) => (
-                <span key={i} style={{ border: `1px solid ${p.lightTeal}`, color: p.lightTeal, fontSize: 12, fontWeight: 600, padding: '4px 12px', borderRadius: 20, background: 'transparent' }}>{tag}</span>
-              ))}
-            </div>
-          )}
+          {/* The tags were here and again under the sidebar. They are shown once, under the sidebar. */}
           <h1 style={{ fontFamily: fonts.serif, color: p.white, fontSize: 'clamp(32px, 5vw, 44px)', fontWeight: 400, lineHeight: 1.15, margin: '0 0 20px', letterSpacing: '-0.01em' }}>{course.title}</h1>
           <div className="cd-meta-strip">
             {duration && <span style={{ color: p.lightTeal, fontSize: 14 }}>{duration}</span>}
@@ -282,6 +280,14 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
                     <span style={{ color: p.deepTeal, fontSize: 14, fontWeight: 700 }}>{course.formats.name === 'Both' ? bothFormats : course.formats.name}</span>
                   </div>
                 )}
+                {/* Buyers look for a price first. A course with no dates has none of its own (prices
+                    belong to dates), so this says how to get one rather than saying nothing. */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: `1px solid ${p.paleTeal}` }}>
+                  <span style={{ color: p.muted, fontSize: 14 }}>{t('training.facts.price')}</span>
+                  <Editable k="training.facts.priceValue" label="the price">
+                    <span style={{ color: p.deepTeal, fontSize: 14, fontWeight: 700 }}>{t('training.facts.priceValue')}</span>
+                  </Editable>
+                </div>
                 {difficulty && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '12px 0' }}>
                     {[1, 2, 3].map((i) => (

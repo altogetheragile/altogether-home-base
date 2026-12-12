@@ -98,6 +98,18 @@
       "hint": "In the same panel, beside how the course is run",
       "group": "No dates yet"
     },
+    "training.facts.price": {
+      "value": "Price",
+      "label": "Price label",
+      "hint": "In the same panel: what the course costs while no dates are set",
+      "group": "No dates yet"
+    },
+    "training.facts.priceValue": {
+      "value": "On request",
+      "label": "Price",
+      "hint": "Shown beside Price when a course has no dates. A dated course shows each date's own price instead.",
+      "group": "No dates yet"
+    },
     "training.facts.bothFormats": {
       "value": "In-person & remote",
       "label": "Both formats",

@@ -1,10 +1,10 @@
-import { colors as p } from '@/theme/colors';
+import { colors as p, fonts } from '@/theme/colors';
 import { Helmet } from 'react-helmet-async';
 import { SITE_URL, CONTACT_EMAIL } from '@/config/featureFlags';
 import { useCompanyName } from '@/hooks/useCompanyName';
 import { useLegalStandIn } from '@/components/legal/legalStandIn';
 
-const h1Style = { color: p.deepTeal, fontSize: 32, fontWeight: 800 as const, marginBottom: 8 };
+const h1Style = { color: p.deepTeal, fontFamily: fonts.serif, fontSize: 36, fontWeight: 400 as const, marginBottom: 8 };
 const h2Style = { color: p.deepTeal, fontSize: 20, fontWeight: 700 as const, marginTop: 40, marginBottom: 12 };
 const pStyle = { color: p.body, fontSize: 15, lineHeight: 1.75, marginBottom: 16 };
 const liStyle = { color: p.body, fontSize: 15, lineHeight: 1.75, marginBottom: 8 };
@@ -14,7 +14,7 @@ const Privacy = () => {
   const standIn = useLegalStandIn('privacy', 'Privacy Notice');
   if (standIn) return standIn;
   return (
-  <div style={{ fontFamily: "'Segoe UI', system-ui, sans-serif", background: '#FFFFFF', minHeight: '100vh' }}>
+  <div style={{ fontFamily: fonts.sans, background: '#FFFFFF', minHeight: '100vh' }}>
     <Helmet>
       <title>{`Privacy Notice - ${companyName}`}</title>
       <meta name="description" content="How Altogether Agile collects, uses, and protects your personal data. Read our full privacy notice." />
