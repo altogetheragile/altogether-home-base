@@ -13,6 +13,8 @@ import { Calendar } from '@/components/ui/calendar';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CalendarDays, Clock, Video, AlertTriangle, Check } from 'lucide-react';
+import { Helmet } from 'react-helmet-async';
+import { useCompanyName } from '@/hooks/useCompanyName';
 
 /**
  * Public booking page, /book/:slug.
@@ -73,6 +75,7 @@ const isoDateIn = (date: Date, tz: string) => {
 };
 
 const BookingPage = () => {
+  const companyName = useCompanyName();
   const { slug } = useParams<{ slug: string }>();
   const tz = useMemo(() => guestTimezone(), []);
 
@@ -210,6 +213,9 @@ const BookingPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
+      <Helmet>
+        <title>{`Book a ${type.name} - ${companyName}`}</title>
+      </Helmet>
       <Navigation />
 
       <main className="flex-1 mx-auto w-full max-w-5xl px-4 py-10">

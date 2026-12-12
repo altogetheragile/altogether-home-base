@@ -95,3 +95,38 @@ describe('Scrum on One Page under Resources', () => {
     expect(screen.queryAllByRole('link', { name: 'Scrum on One Page' })).toHaveLength(0);
   });
 });
+
+// On an iPad wide enough for the desktop menu, a tap sent a synthetic mouseenter (open) and then
+// the click (toggle: closed), so Resources never opened (site review, 12 December 2026).
+describe('the Resources menu', () => {
+  const trigger = () => screen.getByRole('button', { name: /Resources/ });
+  const isOpen = () => trigger().getAttribute('aria-expanded') === 'true';
+
+  it('opens on a tap, and a second tap closes it', () => {
+    render(<Navigation settings={settings} />);
+    fireEvent.pointerEnter(trigger().parentElement!, { pointerType: 'touch' });
+    fireEvent.pointerDown(trigger(), { pointerType: 'touch' });
+    fireEvent.click(trigger());
+    expect(isOpen()).toBe(true);
+    fireEvent.pointerDown(trigger(), { pointerType: 'touch' });
+    fireEvent.click(trigger());
+    expect(isOpen()).toBe(false);
+  });
+
+  it('opens on mouse hover, and a click does not close it again', () => {
+    render(<Navigation settings={settings} />);
+    fireEvent.pointerEnter(trigger().parentElement!, { pointerType: 'mouse' });
+    expect(isOpen()).toBe(true);
+    fireEvent.pointerDown(trigger(), { pointerType: 'mouse' });
+    fireEvent.click(trigger());
+    expect(isOpen()).toBe(true);
+  });
+
+  it('closes on a tap elsewhere', () => {
+    render(<Navigation settings={settings} />);
+    fireEvent.click(trigger());
+    expect(isOpen()).toBe(true);
+    fireEvent.pointerDown(document.body, { pointerType: 'touch' });
+    expect(isOpen()).toBe(false);
+  });
+});

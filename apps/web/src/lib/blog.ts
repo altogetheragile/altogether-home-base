@@ -51,11 +51,27 @@ export async function getPost(slug: string): Promise<BlogPostRow | null> {
 
 const isHtml = (text: string) => /<[a-z][\s\S]*>/i.test(text);
 
+const plain = (html: string) =>
+  html.replace(/<[^>]+>/g, '').replace(/&#39;|&rsquo;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** The page already gives the post its one <h1>, its title. Six posts were pasted in as whole HTML
+ *  documents with their own <h1> title, so the title showed twice and the page had two main
+ *  headings (site review, 12 December 2026). A heading in the content that repeats the title is
+ *  dropped; any other <h1> becomes an <h2>. */
+function oneMainHeading(html: string, title?: string): string {
+  let out = html;
+  if (title) {
+    const want = plain(title);
+    out = out.replace(/<h1\b[^>]*>([\s\S]*?)<\/h1>\s*/i, (whole, inner: string) => (plain(inner) === want ? '' : whole));
+  }
+  return out.replace(/<h1\b([^>]*)>/gi, '<h2$1>').replace(/<\/h1>/gi, '</h2>');
+}
+
 /** Render stored post content (HTML or markdown) to HTML, scripts and inline
  *  event handlers stripped (content is authored by us, not user input). */
-export function renderArticle(content: string | null): string {
+export function renderArticle(content: string | null, title?: string): string {
   if (!content) return '';
-  const html = isHtml(content) ? content : String(marked.parse(content, { async: false }));
+  const html = oneMainHeading(isHtml(content) ? content : String(marked.parse(content, { async: false })), title);
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, '')
     .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')

@@ -76,7 +76,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           // eslint-disable-next-line @next/next/no-img-element
           <img src={post.featured_image_url} alt={post.title} style={{ width: '100%', height: 'auto', borderRadius: 12, marginBottom: 28 }} />
         )}
-        <div className="blog-html-body" dangerouslySetInnerHTML={{ __html: renderArticle(post.content) }} />
+        <div className="blog-html-body" dangerouslySetInnerHTML={{ __html: renderArticle(post.content, post.title) }} />
       </article>
 
       <style>{`

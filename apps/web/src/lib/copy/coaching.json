@@ -36,7 +36,7 @@
       "hint": "What someone gets from working with you, in two or three sentences."
     },
     "coaching.hero.cta": {
-      "value": "Book a free chemistry session",
+      "value": "Book a Free Chemistry Session",
       "label": "Hero button",
       "hint": "The teal hero at the top"
     },
@@ -126,7 +126,7 @@
         {
           "key": "cta",
           "label": "Button wording",
-          "placeholder": "Book a chemistry session"
+          "placeholder": "Book a Chemistry Session"
         },
         {
           "key": "icon",
@@ -209,7 +209,7 @@
       "hint": "The small pills under the chemistry words. One per line, two or three words each. Leave empty and no pills appear."
     },
     "coaching.chemistry.boxHeading": {
-      "value": "Book your chemistry session",
+      "value": "Book Your Chemistry Session",
       "label": "Chemistry box heading",
       "hint": "The dark teal chemistry-session band. The panel on the right"
     },

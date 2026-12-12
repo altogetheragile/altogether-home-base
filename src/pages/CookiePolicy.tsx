@@ -1,3 +1,4 @@
+import { useCompanyName } from '@/hooks/useCompanyName';
 import { colors as p } from '@/theme/colors';
 import { Helmet } from 'react-helmet-async';
 import { SITE_URL, CONTACT_EMAIL } from '@/config/featureFlags';
@@ -24,12 +25,13 @@ const tdStyle: React.CSSProperties = {
 };
 
 const CookiePolicy = () => {
+  const companyName = useCompanyName();
   const standIn = useLegalStandIn('cookies', 'Cookie Policy');
   if (standIn) return standIn;
   return (
   <div style={{ fontFamily: "'Segoe UI', system-ui, sans-serif", background: '#FFFFFF', minHeight: '100vh' }}>
     <Helmet>
-      <title>Cookie Policy</title>
+      <title>{`Cookie Policy - ${companyName}`}</title>
       <meta name="description" content="How Altogether Agile uses cookies and similar technologies on our website." />
       <link rel="canonical" href={`${SITE_URL}/cookies`} />
     </Helmet>
