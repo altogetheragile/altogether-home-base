@@ -200,7 +200,7 @@ const BookingPage = () => {
         <Navigation />
         <main className="flex-1 flex items-center justify-center px-4">
           <div className="max-w-md text-center">
-            <h1 className="mb-2 text-2xl font-bold">Nothing to book here</h1>
+            <h1 className="aa-heading mb-2 text-3xl">Nothing to book here</h1>
             <p className="text-muted-foreground">
               This booking link is not active. Try the contact page instead.
             </p>
@@ -222,7 +222,7 @@ const BookingPage = () => {
         <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,18rem)]">
           {/* Left: what is being booked */}
           <section>
-            <h1 className="text-3xl font-bold">{type.name}</h1>
+            <h1 className="aa-heading text-4xl">{type.name}</h1>
             <ul className="mt-4 space-y-2 text-muted-foreground">
               <li className="flex items-center gap-2">
                 <Clock className="h-4 w-4" /> {type.duration_minutes} minutes

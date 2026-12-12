@@ -32,7 +32,10 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				sans: ['Inter', 'system-ui', 'sans-serif'],
+				// The site's body face, as the Site uses it. It was Inter, so every App page (sign-in,
+				// the tools, the games) read as a different product from the pages around it (site
+				// review, 12 December 2026). A site that picks its own body face gets it here too.
+				sans: ["var(--aa-font-body, 'DM Sans', system-ui, sans-serif)"],
 				serif: ['Merriweather', 'Georgia', 'serif'],
 				mono: ['ui-monospace', 'monospace'],
 				inter: ['Inter', 'sans-serif'],

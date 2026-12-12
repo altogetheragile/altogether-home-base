@@ -524,3 +524,13 @@
 @media (prefers-reduced-motion: reduce) {
   .aa-beacon-a, .aa-beacon-b, .aa-alarm-glow { animation: none; }
 }
+
+/* A page heading in the site's own voice: its heading face, in its deep teal. App pages used bold
+   near-black sans headings while the Site's pages around them used the serif, so moving between the
+   two felt like changing websites (site review, 12 December 2026). */
+.aa-heading {
+  font-family: var(--aa-font-heading, 'DM Serif Display', Georgia, serif);
+  font-weight: 400;
+  color: var(--aa-deep-teal);
+  letter-spacing: -0.01em;
+}

@@ -8,7 +8,7 @@ import { useKnowledgeItems, KnowledgeItem } from '@/hooks/useKnowledgeItems';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { colors as p } from '@/theme/colors';
+import { colors as p, fonts } from '@/theme/colors';
 import { useCompanyName } from '@/hooks/useCompanyName';
 
 const categoryColours: Record<string, { bg: string; text: string; pill: string; light: string }> = {
@@ -161,7 +161,7 @@ const Knowledge: React.FC = () => {
   }, [allItems]);
 
   return (
-    <div style={{ fontFamily: "'Segoe UI', system-ui, sans-serif", background: p.white }}>
+    <div style={{ fontFamily: fonts.sans, background: p.white }}>
       <Helmet>
         <title>Knowledge Base</title>
         <meta name="description" content="Explore 80+ agile techniques, frameworks, and practices. Practical guides for Scrum, Kanban, facilitation, and team coaching." />

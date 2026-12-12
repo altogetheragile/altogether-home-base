@@ -377,6 +377,7 @@ useEffect(() => {
 
       <div id="main-content" className="flex-1 flex items-center justify-center py-12">
         <div className="w-full max-w-md">
+          <h1 className="aa-heading mb-6 text-center text-3xl md:text-4xl">Your Account</h1>
           {reason && (
             <div role="status" data-testid="sign-in-reason" className="mb-6 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm text-foreground">
               {reason}
@@ -391,7 +392,7 @@ useEffect(() => {
             <TabsContent value="signin">
               <Card>
                 <CardHeader>
-                  <CardTitle>Welcome Back</CardTitle>
+                  <CardTitle className="aa-heading text-2xl">Welcome Back</CardTitle>
                   <CardDescription>
                     Sign in to get back to your Initiatives and the work you have saved.
                   </CardDescription>
@@ -474,7 +475,7 @@ useEffect(() => {
             <TabsContent value="signup">
               <Card>
                 <CardHeader>
-                  <CardTitle>Create a Free Account</CardTitle>
+                  <CardTitle className="aa-heading text-2xl">Create a Free Account</CardTitle>
                   <CardDescription>
                     An account keeps the work you do in the tools. With one you can:
                   </CardDescription>
