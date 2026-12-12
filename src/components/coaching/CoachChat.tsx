@@ -6,6 +6,9 @@ import { Loader2, Send, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CoachTurn, CoachMode } from '@/types/coaching';
 import { colors } from '@/theme/colors';
+import { useAuth } from '@/contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
+import { signInFirst, COACH_REASON } from '@/lib/auth/signInFirst';
 
 interface CoachChatProps {
   /** Tool key, e.g. 'impact-map', for the coach prompt context. */
@@ -17,6 +20,8 @@ interface CoachChatProps {
   /** Called when the user accepts the coach's drafted value for the cell. */
   onAccept: (text: string) => void;
   onClose?: () => void;
+  /** Work to keep across sign-in, for a tool that has no draft of its own. */
+  stash?: { key: string; data: unknown };
 }
 
 const TEAL = colors.deepTeal;
@@ -27,7 +32,9 @@ const ORANGE = colors.orange;
  * words, via the coach-reflect edge function. Includes the Contracted Mode
  * Switch (coach vs guide) with legible, colour-distinct voices.
  */
-export function CoachChat({ tool, cell, intentStatement, onAccept, onClose }: CoachChatProps) {
+export function CoachChat({ tool, cell, intentStatement, onAccept, onClose, stash }: CoachChatProps) {
+  const { user, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
   const [turns, setTurns] = useState<CoachTurn[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -61,13 +68,14 @@ export function CoachChat({ tool, cell, intentStatement, onAccept, onClose }: Co
     }
   };
 
-  // Open with the first question.
+  // Open with the first question. The coach needs an account (coach-reflect refuses a signed-out
+  // call), so a signed-out visitor is offered sign-in instead of a misleading "unavailable".
   useEffect(() => {
-    if (startedRef.current) return;
+    if (startedRef.current || authLoading || !user) return;
     startedRef.current = true;
     void callCoach([], 'coach');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [authLoading, user]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
@@ -88,6 +96,27 @@ export function CoachChat({ tool, cell, intentStatement, onAccept, onClose }: Co
     setMode('guide');
     void callCoach(turns, 'guide');
   };
+
+  if (!authLoading && !user) {
+    return (
+      <div className="rounded-lg border border-border bg-background p-3" data-testid="coach-needs-account">
+        <div className="mb-2 flex items-center justify-between">
+          <span className="text-xs font-semibold" style={{ color: TEAL }}>Coaching conversation</span>
+          {onClose && (
+            <button aria-label="Close coach" className="text-muted-foreground hover:text-foreground" onClick={onClose}>
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+        <p className="mb-3 text-sm text-muted-foreground">
+          The coach needs a free account. Sign in or create one, and you come straight back here with your work kept.
+        </p>
+        <Button size="sm" className="text-white" style={{ backgroundColor: TEAL }} onClick={() => signInFirst(navigate, COACH_REASON, stash)}>
+          <Sparkles className="mr-1.5 h-4 w-4" /> Sign in to use the coach
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-lg border border-border bg-background p-3">

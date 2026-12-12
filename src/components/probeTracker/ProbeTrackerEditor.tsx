@@ -23,6 +23,7 @@ import {
   newProbe,
   parseProbeTracker,
 } from '@/types/probeTracker';
+import { signInFirst } from '@/lib/auth/signInFirst';
 
 const STORAGE_KEY = 'probeTracker.v1';
 const TEAL = colors.deepTeal;
@@ -134,8 +135,7 @@ export function ProbeTrackerEditor({ initialData, artifactId, projectId }: Probe
 
   const handleSaveToProject = () => {
     if (!user) {
-      toast.error('Please sign in to save to an initiative');
-      navigate('/auth');
+      signInFirst(navigate);
       return;
     }
     setSaveDialogOpen(true);

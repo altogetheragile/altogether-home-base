@@ -35,6 +35,7 @@ import { exportCanvas, downloadFile } from '@/utils/canvas/canvasExporter';
 import { colors } from '@/theme/colors';
 import { ToolBar } from '@/components/tools/ToolBar';
 import { useExample } from '@/components/tools/useExample';
+import { signInFirst } from '@/lib/auth/signInFirst';
 
 const STORAGE_KEY = 'journeyMap.v1';
 const TEAL = colors.deepTeal;
@@ -140,8 +141,7 @@ export function JourneyMapEditor({ initialData, artifactId, projectId }: Journey
 
   const handleSaveToProject = () => {
     if (!user) {
-      toast.error('Please sign in to save to an initiative');
-      navigate('/auth');
+      signInFirst(navigate);
       return;
     }
     setSaveDialogOpen(true);

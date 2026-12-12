@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Save, MessageCircle, ArrowLeft } from 'lucide-react';
@@ -12,6 +12,9 @@ import BMCExportDialog from '@/components/bmc/BMCExportDialog';
 import type { CellCoach } from '@/types/coaching';
 import { colors } from '@/theme/colors';
 import { INITIATIVE_EXPLAINED } from '@/components/tools/ToolBar';
+import { signInFirst, peekStash, clearStash, SAVE_REASON } from '@/lib/auth/signInFirst';
+
+const STASH_KEY = 'coached-bmc';
 
 const TEAL = colors.deepTeal;
 const MIDTEAL = '#1A9090';
@@ -67,8 +70,11 @@ interface CoachedBMCEditorProps {
 }
 
 export function CoachedBMCEditor({ initialData, initialCompanyName, preselectedProjectId, onBack }: CoachedBMCEditorProps) {
-  const [companyName, setCompanyName] = useState(initialCompanyName ?? '');
-  const [bmc, setBmc] = useState<BMCData>(() => ({ ...emptyBMC(), ...(initialData ?? {}) }));
+  // No draft of its own, so work put aside before signing in comes back from the stash.
+  const [stashed] = useState(() => (initialData ? null : peekStash<{ companyName: string; bmc: BMCData }>(STASH_KEY)));
+  const [companyName, setCompanyName] = useState(initialCompanyName ?? stashed?.companyName ?? '');
+  const [bmc, setBmc] = useState<BMCData>(() => ({ ...emptyBMC(), ...(initialData ?? stashed?.bmc ?? {}) }));
+  useEffect(() => clearStash(STASH_KEY), []);
   const [coachFor, setCoachFor] = useState<BMCKey | null>(null);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const bmcRef = useRef<BusinessModelCanvasRef>(null);
@@ -80,8 +86,7 @@ export function CoachedBMCEditor({ initialData, initialCompanyName, preselectedP
 
   const handleSaveToProject = () => {
     if (!user) {
-      toast.error('Please sign in to save to an initiative');
-      navigate('/auth');
+      signInFirst(navigate, SAVE_REASON, { key: STASH_KEY, data: { companyName, bmc } });
       return;
     }
     setSaveDialogOpen(true);
@@ -134,6 +139,7 @@ export function CoachedBMCEditor({ initialData, initialCompanyName, preselectedP
               <div className="mt-2">
                 <CoachChat
                   tool="bmc"
+                  stash={{ key: STASH_KEY, data: { companyName, bmc } }}
                   cell={{ tag: cell.coach.tag, question: cell.coach.question, stretch: cell.coach.stretch }}
                   onAccept={(text) => { setBlock(cell.key, [...bmc[cell.key], ...toLines(text)]); setCoachFor(null); }}
                   onClose={() => setCoachFor(null)}

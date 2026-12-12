@@ -23,6 +23,7 @@ import {
   newReading,
   parseBenefitsScorecard,
 } from '@/types/benefitsScorecard';
+import { signInFirst } from '@/lib/auth/signInFirst';
 
 const STORAGE_KEY = 'benefitsScorecard.v1';
 const TEAL = colors.deepTeal;
@@ -165,8 +166,7 @@ export function BenefitsScorecardEditor({ initialData, artifactId, projectId }: 
 
   const handleSaveToProject = () => {
     if (!user) {
-      toast.error('Please sign in to save to an initiative');
-      navigate('/auth');
+      signInFirst(navigate);
       return;
     }
     setSaveDialogOpen(true);

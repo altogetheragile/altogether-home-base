@@ -22,6 +22,7 @@ import {
   newRetroAction,
   parseWaysOfWorking,
 } from '@/types/waysOfWorking';
+import { signInFirst } from '@/lib/auth/signInFirst';
 
 const STORAGE_KEY = 'waysOfWorking.v1';
 const TEAL = colors.deepTeal;
@@ -135,8 +136,7 @@ export function WaysOfWorkingEditor({ initialData, artifactId, projectId }: Ways
 
   const handleSaveToProject = () => {
     if (!user) {
-      toast.error('Please sign in to save to an initiative');
-      navigate('/auth');
+      signInFirst(navigate);
       return;
     }
     setSaveDialogOpen(true);

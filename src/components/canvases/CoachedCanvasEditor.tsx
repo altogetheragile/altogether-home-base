@@ -13,6 +13,7 @@ import { confirmReplace } from '@/utils/confirmDiscard';
 import type { CanvasDef } from '@/config/canvases';
 import { colors } from '@/theme/colors';
 import { ToolBar } from '@/components/tools/ToolBar';
+import { signInFirst } from '@/lib/auth/signInFirst';
 
 type CanvasData = Record<string, string>;
 
@@ -103,8 +104,7 @@ export function CoachedCanvasEditor({ def, initialData, artifactId, projectId }:
 
   const handleSaveToProject = () => {
     if (!user) {
-      toast.error('Please sign in to save to an initiative');
-      navigate('/auth');
+      signInFirst(navigate);
       return;
     }
     setSaveDialogOpen(true);
