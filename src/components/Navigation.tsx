@@ -118,6 +118,9 @@ const Navigation = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isResourcesOpen, setIsResourcesOpen] = useState(false);
   const [isDashOpen, setIsDashOpen] = useState(false);
+  // How the last press on each trigger arrived: a mouse has already opened it by hovering.
+  const resourcesPointer = useRef('');
+  const dashPointer = useRef('');
   const { user, signOut, loading } = useAuth();
   const { data: userRole, isLoading: roleLoading } = useUserRole();
   const { settings } = useSiteSettings();
@@ -245,19 +248,22 @@ const Navigation = () => {
               </AppLink>
             ))}
 
-            {/* Resources dropdown */}
+            {/* Resources dropdown. Hover opens it for a mouse only. On a touch screen a tap sent a
+                synthetic mouseenter (open) and then the click (toggle: closed), so on an iPad wide
+                enough for this menu it never opened (site review, 12 December 2026). */}
             {visibleResourceLinks.length > 0 && (
               <div
                 style={{ position: 'relative' }}
-                onMouseEnter={() => setIsResourcesOpen(true)}
-                onMouseLeave={() => setIsResourcesOpen(false)}
+                onPointerEnter={(e) => { if (e.pointerType === 'mouse') setIsResourcesOpen(true); }}
+                onPointerLeave={(e) => { if (e.pointerType === 'mouse') setIsResourcesOpen(false); }}
               >
                 <button
                   ref={resourcesTriggerRef}
                   aria-haspopup="true"
                   aria-expanded={isResourcesOpen}
                   onKeyDown={resourcesKb.handleTriggerKeyDown}
-                  onClick={() => setIsResourcesOpen(!isResourcesOpen)}
+                  onPointerDown={(e) => { resourcesPointer.current = e.pointerType; }}
+                  onClick={() => { setIsResourcesOpen(resourcesPointer.current === 'mouse' ? true : !isResourcesOpen); resourcesPointer.current = ''; }}
                   style={{
                     background: 'none',
                     border: 'none',
@@ -313,15 +319,16 @@ const Navigation = () => {
               ) : user ? (
                 <div
                   style={{ position: 'relative' }}
-                  onMouseEnter={() => setIsDashOpen(true)}
-                  onMouseLeave={() => setIsDashOpen(false)}
+                  onPointerEnter={(e) => { if (e.pointerType === 'mouse') setIsDashOpen(true); }}
+                  onPointerLeave={(e) => { if (e.pointerType === 'mouse') setIsDashOpen(false); }}
                 >
                   <button
                     ref={dashTriggerRef}
                     aria-haspopup="true"
                     aria-expanded={isDashOpen}
                     onKeyDown={dashKb.handleTriggerKeyDown}
-                    onClick={() => setIsDashOpen(!isDashOpen)}
+                    onPointerDown={(e) => { dashPointer.current = e.pointerType; }}
+                  onClick={() => { setIsDashOpen(dashPointer.current === 'mouse' ? true : !isDashOpen); dashPointer.current = ''; }}
                     style={{
                       background: p.orange,
                       color: p.deepTeal,

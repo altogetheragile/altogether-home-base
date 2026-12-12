@@ -17,6 +17,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import Navigation from '@/components/Navigation';
+import { Helmet } from 'react-helmet-async';
+import { useCompanyName } from '@/hooks/useCompanyName';
 import Footer from '@/components/Footer';
 import { signInFirst, GAME_REASON } from '@/lib/auth/signInFirst';
 
@@ -43,6 +45,7 @@ function progressLabel(s: GameState): string {
 }
 
 export default function FlowGame() {
+  const companyName = useCompanyName();
   const {
     state,
     pullItem,
@@ -233,6 +236,9 @@ export default function FlowGame() {
 
   return (
     <div className="min-h-dvh flex flex-col">
+      <Helmet>
+        <title>{`Flow Game: Kanban Flow Simulation - ${companyName}`}</title>
+      </Helmet>
       <Navigation />
       <main className="flex-1">{renderPhase()}</main>
       <Footer />

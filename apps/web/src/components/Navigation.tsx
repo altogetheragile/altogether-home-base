@@ -1,7 +1,7 @@
 'use client';
 
 import { moduleIsOn } from '@altogether/ui/modules';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from '@/app/actions/signOut';
@@ -74,15 +74,23 @@ export function Navigation({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [resourcesOpen, setResourcesOpen] = useState(false);
+  const resourcesRef = useRef<HTMLDivElement>(null);
+  const resourcesPointer = useRef('');
 
   // An open Resources menu stayed over the page on Escape and on scroll. It closes on both now.
   useEffect(() => {
     if (!resourcesOpen) return;
     const close = () => setResourcesOpen(false);
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    const onOutside = (e: PointerEvent) => { if (!resourcesRef.current?.contains(e.target as Node)) close(); };
     window.addEventListener('keydown', onKey);
     window.addEventListener('scroll', close, { passive: true });
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('scroll', close); };
+    document.addEventListener('pointerdown', onOutside);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', close);
+      document.removeEventListener('pointerdown', onOutside);
+    };
   }, [resourcesOpen]);
 
   // Read from the real session on the server (lib/auth.ts), not from the presence cookie this
@@ -138,11 +146,25 @@ export function Navigation({
           ))}
 
           {resourceLinks.length > 0 && (
-            <div className="relative" onMouseEnter={() => setResourcesOpen(true)} onMouseLeave={() => setResourcesOpen(false)}>
+            // Hover opens it for a mouse only. On a touch screen a tap sent a synthetic mouseenter
+            // (open) and then the click (toggle: closed), so on an iPad wide enough for this menu it
+            // never opened (site review, 12 December 2026). A tap elsewhere closes it.
+            <div
+              ref={resourcesRef}
+              className="relative"
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') setResourcesOpen(true); }}
+              onPointerLeave={(e) => { if (e.pointerType === 'mouse') setResourcesOpen(false); }}
+            >
               <button
                 className="flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:text-primary"
                 aria-expanded={resourcesOpen}
-                onClick={() => setResourcesOpen((o) => !o)}
+                // A mouse has already opened it by hovering, so its click must not close it again.
+                onPointerDown={(e) => { resourcesPointer.current = e.pointerType; }}
+                onClick={() => {
+                  if (resourcesPointer.current === 'mouse') setResourcesOpen(true);
+                  else setResourcesOpen((o) => !o);
+                  resourcesPointer.current = '';
+                }}
               >
                 {label('nav.resources')} <ChevronDown size={16} />
               </button>
